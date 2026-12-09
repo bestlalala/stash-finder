@@ -2,8 +2,11 @@ import Anthropic from '@anthropic-ai/sdk';
 import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
 import { z } from 'zod';
 
+import { FREE_LIMITS } from '@/lib/plan';
+import { createQuotaDeps } from '@/lib/server/quota-store';
+import { handleTag, type ModelOutcome, type TagDeps } from '@/lib/server/tag-handler';
 import { cleanTagList } from '@/lib/tag-clean';
-import type { TagErrorCode, TagRequest, TagResult } from '@/lib/tag-types';
+import type { TagResult } from '@/lib/tag-types';
 
 /**
  * 사진 → 태그 (서버에서만 돌아요).
@@ -20,7 +23,7 @@ const SUPPORTS_FALLBACK = /^claude-(opus|sonnet|fable)/.test(MODEL);
 /** base64 기준 약 1.5MB. 앱은 긴 변 1024px JPEG로 줄여서 보내요 */
 const MAX_IMAGE_CHARS = 2_000_000;
 
-/** 같은 서버 인스턴스 안에서만 세는 간단한 제한이에요. 실제 월 한도는 DB가 필요해요 */
+/** 같은 서버 인스턴스 안에서만 세는 분당 제한이에요. 월 한도는 Supabase(quota-store)가 세요 */
 const WINDOW_MS = 60_000;
 const MAX_PER_WINDOW = 12;
 const recent = new Map<string, number[]>();
@@ -58,32 +61,15 @@ const SYSTEM = `당신은 한국 가정용 수납 기록 앱 "어디 뒀지"의 
    - 사진에 안 보이는 다른 물건을 적지 마세요. 같은 물건을 부르는 다른 말만 적어요.
    - tags와 같은 말은 반복하지 않고, 번호·이름 같은 개인정보는 적지 않아요.`;
 
-function fail(code: TagErrorCode, status: number) {
-  return Response.json({ error: code }, { status });
-}
-
-function rateLimited(installId: string) {
+function rateLimited(key: string) {
   const now = Date.now();
-  const hits = (recent.get(installId) ?? []).filter((t) => now - t < WINDOW_MS);
+  const hits = (recent.get(key) ?? []).filter((t) => now - t < WINDOW_MS);
   hits.push(now);
-  recent.set(installId, hits);
+  recent.set(key, hits);
   return hits.length > MAX_PER_WINDOW;
 }
 
-export async function POST(request: Request) {
-  if (!process.env.ANTHROPIC_API_KEY) return fail('not_configured', 503);
-
-  let body: TagRequest;
-  try {
-    body = (await request.json()) as TagRequest;
-  } catch {
-    return fail('bad_request', 400);
-  }
-  const { image, installId } = body ?? {};
-  if (typeof image !== 'string' || !image || image.length > MAX_IMAGE_CHARS) return fail('bad_request', 400);
-  if (typeof installId !== 'string' || installId.length < 8 || installId.length > 64) return fail('bad_request', 400);
-  if (rateLimited(installId)) return fail('rate_limited', 429);
-
+async function callModel(image: string): Promise<ModelOutcome> {
   const client = new Anthropic();
   try {
     const response = await client.beta.messages.parse({
@@ -103,9 +89,9 @@ export async function POST(request: Request) {
       ],
     });
 
-    if (response.stop_reason === 'refusal') return fail('refused', 422);
+    if (response.stop_reason === 'refusal') return { ok: false, code: 'refused', status: 422 };
     const parsed = response.parsed_output;
-    if (!parsed) return fail('ai_error', 502);
+    if (!parsed) return { ok: false, code: 'ai_error', status: 502 };
 
     const tags = cleanTagList(parsed.tags, 8);
     const result: TagResult = {
@@ -116,14 +102,45 @@ export async function POST(request: Request) {
       guesses: cleanTagList(parsed.guesses, 4),
       memoPrompt: parsed.memoPrompt.trim(),
     };
-    return Response.json(result);
+    return { ok: true, result };
   } catch (error) {
-    if (error instanceof Anthropic.RateLimitError) return fail('rate_limited', 429);
-    if (error instanceof Anthropic.APIError) {
-      console.error(`AI tag error ${error.status}:`, error.message);
-      return fail('ai_error', 502);
-    }
-    console.error('AI tag error:', error);
-    return fail('ai_error', 502);
+    if (error instanceof Anthropic.RateLimitError) return { ok: false, code: 'rate_limited', status: 429 };
+    if (error instanceof Anthropic.APIError) console.error(`AI tag error ${error.status}:`, error.message);
+    else console.error('AI tag error:', error);
+    return { ok: false, code: 'ai_error', status: 502 };
   }
+}
+
+function positiveInt(value: string | undefined, fallback: number) {
+  const n = Number(value);
+  return Number.isInteger(n) && n > 0 ? n : fallback;
+}
+
+let cachedDeps: TagDeps | null = null;
+
+/**
+ * SUPABASE_URL(없으면 EXPO_PUBLIC_SUPABASE_URL)과 SUPABASE_SERVICE_ROLE_KEY가 둘 다 있으면 서버가 월 한도를 세요.
+ * 없으면 개발 모드라서 분당 제한만 있어요.
+ */
+function getDeps(): TagDeps {
+  if (cachedDeps) return cachedDeps;
+  const url = process.env.SUPABASE_URL || process.env.EXPO_PUBLIC_SUPABASE_URL;
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  cachedDeps = {
+    now: () => new Date(),
+    quota: url && serviceKey ? createQuotaDeps(url, serviceKey, process.env.DEV_UNLIMITED_USER_IDS) : null,
+    localRateLimited: rateLimited,
+    callModel,
+    limits: {
+      freeMonthly: positiveInt(process.env.AI_FREE_MONTHLY_LIMIT, FREE_LIMITS.aiTagsPerMonth),
+      dailyCap: positiveInt(process.env.AI_DAILY_CAP, 2000),
+      maxImageChars: MAX_IMAGE_CHARS,
+    },
+  };
+  return cachedDeps;
+}
+
+export async function POST(request: Request) {
+  if (!process.env.ANTHROPIC_API_KEY) return Response.json({ error: 'not_configured' }, { status: 503 });
+  return handleTag(request, getDeps());
 }

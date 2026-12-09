@@ -1,5 +1,7 @@
 # AI 자동 태그 (1단계) 설계
 
+> **구현 변경 (2026-12-09)**: 다른 세션이 이미 Expo API 라우트(`src/app/api/tag+api.ts`) + Claude 비전 모델로 AI 태깅을 만들어 두어서, 서버는 Supabase Edge Function 대신 **그 라우트**에 한도 검사를 붙였어요. Supabase는 익명 로그인과 사용량 DB로만 써요. 모델은 환경변수(`AI_TAG_MODEL`)라 Gemini Flash로의 전환은 [이슈 #4](https://github.com/bestlalala/stash-finder/issues/4)에서 비용 비교 후 결정해요. 아래 5.2·5.3(Edge Function·Gemini 호출)은 이 변경 전 설계예요. 한도·환불·익명 로그인·동의 설계는 그대로 구현했어요.
+
 작성일 2026-12-09 · 상태: 사용자 승인 대기
 
 ## 1. 의도와 이유

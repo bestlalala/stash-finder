@@ -19,7 +19,11 @@ export type TagResult = {
   guesses: string[];
   /** 사용자에게 메모를 권하는 한 문장 (해요체). 권할 필요 없으면 빈 문자열 */
   memoPrompt: string;
+  /** 서버가 한도를 세는 경우에만 와요. 이번 달 사용량과 한도(플러스는 limit null) */
+  usage?: TagUsage;
 };
+
+export type TagUsage = { used: number; limit: number | null };
 
 export type TagRequest = {
   /** JPEG base64 (data: 접두어 없이) */
@@ -28,4 +32,12 @@ export type TagRequest = {
   installId: string;
 };
 
-export type TagErrorCode = 'not_configured' | 'bad_request' | 'rate_limited' | 'ai_error' | 'refused';
+export type TagErrorCode =
+  | 'not_configured'
+  | 'bad_request'
+  | 'unauthorized'
+  | 'rate_limited'
+  | 'quota_exceeded'
+  | 'service_busy'
+  | 'ai_error'
+  | 'refused';
