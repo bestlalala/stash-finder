@@ -1,0 +1,55 @@
+import { router } from 'expo-router';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+
+import { useEntitlements } from '@/lib/entitlements-context';
+import { FREE_LIMITS } from '@/lib/plan';
+import { useRecords } from '@/lib/records-context';
+
+import { C } from './ui';
+
+/**
+ * 광고 자리.
+ *
+ * 지금은 실제 광고 대신 "광고 없애기"를 알리는 자체 광고를 보여줘요.
+ * 출시 전에 이 안을 AdMob(react-native-google-mobile-ads) 배너/네이티브 광고로 바꿔요.
+ * 규칙: 기록 중 화면, 검색 결과 위쪽에는 넣지 않아요 (급한 순간이에요).
+ */
+export function AdSlot() {
+  const { adFree, ready } = useEntitlements();
+  const { records } = useRecords();
+  if (!ready || adFree) return null;
+  // 첫 경험은 광고 없이
+  if (records.filter((r) => r.status === 'complete').length < FREE_LIMITS.adsAfterRecords) return null;
+
+  return (
+    <View style={s.box} accessibilityLabel="광고">
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text style={s.badgeText}>광고</Text>
+        <Text style={s.title}>광고 없이 쓰고 싶으세요?</Text>
+        <Text style={s.body}>한 번만 사면 광고가 사라져요.</Text>
+      </View>
+      <Pressable accessibilityRole="button" onPress={() => router.push('/plus')} style={s.cta}>
+        <Text style={s.ctaText}>광고 없애기</Text>
+      </Pressable>
+    </View>
+  );
+}
+
+const s = StyleSheet.create({
+  box: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    minHeight: 72,
+    padding: 12,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: C.line,
+    backgroundColor: C.surface,
+  },
+  badgeText: { fontSize: 10, color: C.muted },
+  title: { fontSize: 14, fontWeight: '700', color: C.text },
+  body: { fontSize: 12, color: C.muted },
+  cta: { minHeight: 44, paddingHorizontal: 12, borderRadius: 12, backgroundColor: C.chip, justifyContent: 'center' },
+  ctaText: { fontSize: 13, fontWeight: '700', color: C.text },
+});

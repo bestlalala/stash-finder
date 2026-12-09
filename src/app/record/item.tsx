@@ -4,6 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { CameraScreen } from '@/components/camera-screen';
 import { goBack } from '@/lib/nav';
 import { persistPhoto } from '@/lib/photos';
+import { useEntitlements } from '@/lib/entitlements-context';
 import { newId, useRecords } from '@/lib/records-context';
 import { suggestTags } from '@/lib/tagger';
 
@@ -11,6 +12,7 @@ import { suggestTags } from '@/lib/tagger';
 export default function ItemCapture() {
   const { wanted } = useLocalSearchParams<{ wanted?: string }>();
   const { createRecord, updateRecord, getRecord, removeWanted } = useRecords();
+  const { consumeAiTag } = useEntitlements();
 
   async function onCaptured(uri: string) {
     const photoId = newId();
@@ -18,7 +20,12 @@ export default function ItemCapture() {
     const preset = wanted ? [wanted] : [];
     const record = createRecord({ itemPhotoUri: saved, tags: preset });
     if (wanted) removeWanted(wanted);
-    // AI 태그는 기다리지 않고 뒤에서 채워요
+    // AI 태그는 기다리지 않고 뒤에서 채워요. 무료 한도를 다 썼으면 건너뛰어요
+    if (!consumeAiTag()) {
+      updateRecord(record.id, { aiSkipped: true });
+      router.replace({ pathname: '/record/waiting', params: { id: record.id } });
+      return;
+    }
     suggestTags(saved).then((tags) => {
       const current = getRecord(record.id);
       if (!current) return;

@@ -14,6 +14,8 @@ export type StashRecord = {
   /** 핀에 수납장 그림이 있으면 그 안의 칸 (예: 서랍 2단) */
   cellId?: string | null;
   status: RecordStatus;
+  /** 무료 AI 한도를 다 써서 AI 태그를 건너뛰었어요 */
+  aiSkipped?: boolean;
   createdAt: number;
   /** 검색 결과에서 "여기 있었어요"를 누른 마지막 시각 */
   confirmedAt: number | null;

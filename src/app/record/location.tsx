@@ -6,6 +6,7 @@ import { CameraScreen } from '@/components/camera-screen';
 import { Chip, Photo } from '@/components/ui';
 import { persistPhoto } from '@/lib/photos';
 import { usePlaces } from '@/lib/places-context';
+import { useEntitlements } from '@/lib/entitlements-context';
 import { newId, useRecords } from '@/lib/records-context';
 import { suggestTags } from '@/lib/tagger';
 
@@ -13,6 +14,7 @@ import { suggestTags } from '@/lib/tagger';
 export default function LocationCapture() {
   const params = useLocalSearchParams<{ id?: string; wanted?: string }>();
   const { records, recentPlaces, createRecord, updateRecord, deleteRecord, getRecord, removeWanted } = useRecords();
+  const { consumeAiTag } = useEntitlements();
   const { spotLabel } = usePlaces();
   const [id, setId] = useState(params.id);
   const createdHere = useRef(false);
@@ -47,7 +49,9 @@ export default function LocationCapture() {
     const saved = await persistPhoto(uri, newId());
     updateRecord(record.id, { locationPhotoUri: saved, status: 'complete' });
     if (params.wanted) removeWanted(params.wanted);
-    if (!record.itemPhotoUri) {
+    if (!record.itemPhotoUri && !consumeAiTag()) {
+      updateRecord(record.id, { aiSkipped: true });
+    } else if (!record.itemPhotoUri) {
       // 물건 사진이 없으면 위치 사진에서 태그를 뽑아요
       suggestTags(saved).then((tags) => {
         const current = getRecord(record.id);

@@ -3,7 +3,10 @@ import { ScrollView, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { PlaceView } from '@/components/place-view';
+import { AdSlot } from '@/components/ad-slot';
+import { UpsellNotice } from '@/components/upsell';
 import { Button, C, Photo, SectionTitle, TagEditor, styles } from '@/components/ui';
+import { FREE_LIMITS } from '@/lib/plan';
 import { confirmDelete } from '@/lib/confirm';
 import { useRecords } from '@/lib/records-context';
 
@@ -36,8 +39,17 @@ export default function Saved() {
         </View>
 
         <View style={{ gap: 10 }}>
-          <SectionTitle>{record.itemPhotoUri ? 'AI가 적은 메모 (물건 사진에서)' : 'AI가 찾은 물건'}</SectionTitle>
+          <SectionTitle>
+            {record.aiSkipped ? '태그' : record.itemPhotoUri ? 'AI가 적은 메모 (물건 사진에서)' : 'AI가 찾은 물건'}
+          </SectionTitle>
           <TagEditor tags={record.tags} onChange={(tags) => updateRecord(record.id, { tags })} />
+          {record.aiSkipped && record.tags.length === 0 ? (
+            <UpsellNotice
+              reason="ai"
+              title="이번 달 AI 메모를 다 썼어요"
+              body={`무료는 한 달 ${FREE_LIMITS.aiTagsPerMonth}회예요. 태그는 직접 적어 주세요. 기록은 그대로 저장돼요.`}
+            />
+          ) : null}
         </View>
 
         <View style={{ gap: 10 }}>
@@ -67,6 +79,8 @@ export default function Saved() {
             accessibilityLabel="메모"
           />
         </View>
+
+        <AdSlot />
 
         <Button
           label="이 기록 삭제"
