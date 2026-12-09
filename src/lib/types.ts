@@ -1,0 +1,54 @@
+export type RecordStatus = 'pending_location' | 'complete';
+
+/** 한 번의 "넣어두기" 기록: 물건 사진(선택) + 위치 사진 + 태그 */
+export type StashRecord = {
+  id: string;
+  itemPhotoUri: string | null;
+  locationPhotoUri: string | null;
+  tags: string[];
+  memo: string;
+  /** 화면에 보여주는 위치 이름. 핀을 고르면 "안방 › 붙박이장"처럼 채워져요 */
+  location: string;
+  /** 방 사진 위 핀. 없으면 위치 미정이거나 예전 기록이에요 */
+  spotId?: string | null;
+  /** 핀에 수납장 그림이 있으면 그 안의 칸 (예: 서랍 2단) */
+  cellId?: string | null;
+  status: RecordStatus;
+  createdAt: number;
+  /** 검색 결과에서 "여기 있었어요"를 누른 마지막 시각 */
+  confirmedAt: number | null;
+};
+
+/** 검색했지만 기록이 없어서 "찾으면 알려주세요"로 남긴 검색어 */
+export type WantedItem = {
+  query: string;
+  createdAt: number;
+};
+
+/**
+ * 방. 두 가지 방식 중 하나를 골라요.
+ * - photo: 방 전체 사진 위에 핀을 꽂아요
+ * - drawing: 사진 없이 미리 그려둔 수납장 그림만 늘어놓아요
+ */
+export type RoomMode = 'photo' | 'drawing';
+
+export type Room = {
+  id: string;
+  name: string;
+  /** 예전 데이터엔 없어요. 없으면 photo로 봐요 */
+  mode?: RoomMode;
+  photoUri: string | null;
+  createdAt: number;
+};
+
+/** 수납장 하나. 사진 방에선 사진 위 핀, 그림 방에선 그림 카드로 보여요 */
+export type Spot = {
+  id: string;
+  roomId: string;
+  name: string;
+  /** 사진 기준 0~1 비율. 그림 방이면 null */
+  x: number | null;
+  y: number | null;
+  /** 미리 그려둔 수납장 모양 id (lib/furniture.ts). 없으면 칸 없이 통째로 */
+  furniture?: string | null;
+};

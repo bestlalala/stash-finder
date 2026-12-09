@@ -1,0 +1,79 @@
+import type { StashRecord } from './types';
+
+// 같은 물건을 다르게 부르는 경우. 나중에는 AI나 임베딩 검색으로 바꿔요.
+const SYNONYM_GROUPS = [
+  ['전기장판', '전기요', '온수매트', '전기매트'],
+  ['랜턴', '캠핑 랜턴', '캠핑 조명', '손전등', '후레쉬'],
+  ['이불', '겨울 이불', '여름 이불', '차렵이불'],
+  ['담요', '극세사 담요', '무릎담요'],
+  ['서류', '서류 파일', '보증서', '계약서'],
+  ['공구', '드라이버', '드라이버 세트', '망치'],
+];
+
+export function normalize(s: string) {
+  return s.replace(/\s+/g, '').toLowerCase();
+}
+
+export function expandQuery(query: string): string[] {
+  const q = normalize(query);
+  const terms = new Set([q]);
+  for (const group of SYNONYM_GROUPS) {
+    if (group.some((w) => normalize(w).includes(q) || q.includes(normalize(w)))) {
+      group.forEach((w) => terms.add(normalize(w)));
+    }
+  }
+  return [...terms].filter(Boolean);
+}
+
+/** 검색어에 대해 다른 이름 후보 (결과가 없을 때 제안) */
+export function relatedNames(query: string): string[] {
+  const q = normalize(query);
+  const names: string[] = [];
+  for (const group of SYNONYM_GROUPS) {
+    if (!group.some((w) => normalize(w).includes(q) || q.includes(normalize(w)))) continue;
+    for (const w of group) if (normalize(w) !== q && !names.includes(w)) names.push(w);
+  }
+  return names.slice(0, 4);
+}
+
+export type SearchHit = { record: StashRecord; matchedTags: string[]; score: number };
+
+export function searchRecords(records: StashRecord[], query: string): SearchHit[] {
+  const terms = expandQuery(query);
+  if (terms.length === 0) return [];
+  const exact = normalize(query);
+  const hits: SearchHit[] = [];
+  for (const record of records) {
+    const matchedTags = record.tags.filter((tag) => {
+      const t = normalize(tag);
+      return terms.some((term) => t.includes(term) || term.includes(t));
+    });
+    const inMemo = terms.some((term) => normalize(record.memo).includes(term));
+    const inLocation = normalize(record.location).includes(exact);
+    if (matchedTags.length === 0 && !inMemo && !inLocation) continue;
+    const exactTag = record.tags.some((t) => normalize(t) === exact);
+    const score = (exactTag ? 10 : 0) + matchedTags.length * 3 + (inMemo ? 1 : 0) + (inLocation ? 1 : 0);
+    hits.push({ record, matchedTags, score });
+  }
+  return hits.sort(
+    (a, b) => b.score - a.score || lastSeen(b.record) - lastSeen(a.record),
+  );
+}
+
+export function lastSeen(r: StashRecord) {
+  return Math.max(r.createdAt, r.confirmedAt ?? 0);
+}
+
+export function timeAgo(ts: number, now = Date.now()) {
+  const days = Math.floor((now - ts) / 86_400_000);
+  if (days < 1) return '오늘';
+  if (days < 7) return `${days}일 전`;
+  if (days < 30) return `${Math.floor(days / 7)}주 전`;
+  if (days < 365) return `${Math.floor(days / 30)}개월 전`;
+  return `${Math.floor(days / 365)}년 전`;
+}
+
+/** 1년 넘게 확인 안 된 기록은 믿기 어렵다고 표시해요 */
+export function isStale(r: StashRecord, now = Date.now()) {
+  return now - lastSeen(r) > 365 * 86_400_000;
+}

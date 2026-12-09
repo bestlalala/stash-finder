@@ -1,98 +1,171 @@
-import * as Device from 'expo-device';
-import { Platform, StyleSheet } from 'react-native';
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { AnimatedIcon } from '@/components/animated-icon';
-import { HintRow } from '@/components/hint-row';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { WebBadge } from '@/components/web-badge';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
+import { Button, C, Photo, SectionTitle, styles } from '@/components/ui';
+import { useRecords } from '@/lib/records-context';
+import { timeAgo } from '@/lib/search';
 
-function getDevMenuHint() {
-  if (Platform.OS === 'web') {
-    return <ThemedText type="small">use browser devtools</ThemedText>;
+const EXAMPLES = ['계절옷 · 이불', '선풍기 · 전기장판', '캠핑 · 여행용품', '명절 · 연말 장식', '보증서 · 서류', '여분 부품 · 공구'];
+
+export default function Home() {
+  const { records, wanted, removeWanted } = useRecords();
+  const [query, setQuery] = useState('');
+  // 물건 사진만 찍고 위치 사진을 아직 안 찍은 기록
+  const pending = records.filter((r) => r.status === 'pending_location' && r.itemPhotoUri);
+  const complete = records.filter((r) => r.status === 'complete');
+  const undecided = complete.filter((r) => !r.location.trim());
+  const firstWanted = wanted[0];
+
+  function search(q: string) {
+    const v = q.trim();
+    if (!v) return;
+    router.push({ pathname: '/search', params: { q: v } });
   }
-  if (Device.isDevice) {
-    return (
-      <ThemedText type="small">
-        shake device or press <ThemedText type="code">m</ThemedText> in terminal
-      </ThemedText>
-    );
-  }
-  const shortcut = Platform.OS === 'android' ? 'cmd+m (or ctrl+m)' : 'cmd+d';
+
   return (
-    <ThemedText type="small">
-      press <ThemedText type="code">{shortcut}</ThemedText>
-    </ThemedText>
+    <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }}>
+      <ScrollView contentContainerStyle={{ padding: 20, gap: 20, paddingBottom: 120 }} keyboardShouldPersistTaps="handled">
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <Text style={{ fontSize: 22, fontWeight: '700', color: C.text }}>우리집</Text>
+          <Pressable accessibilityRole="button" onPress={() => router.push('/places')} style={s.placesBtn}>
+            <Text style={{ fontSize: 14, fontWeight: '600', color: C.text }}>방 · 핀 관리</Text>
+          </Pressable>
+        </View>
+
+        <TextInput
+          value={query}
+          onChangeText={setQuery}
+          onSubmitEditing={() => search(query)}
+          returnKeyType="search"
+          placeholder="뭘 찾으세요?"
+          placeholderTextColor={C.muted}
+          accessibilityLabel="물건 검색"
+          style={s.search}
+        />
+
+        {firstWanted ? (
+          <View style={styles.card}>
+            <View style={{ gap: 2 }}>
+              <Text style={s.cardTitle}>{firstWanted.query} 찾으셨어요?</Text>
+              <Text style={s.cardBody}>검색했는데 기록이 없었어요. 찾은 곳을 한 장 남겨두세요.</Text>
+            </View>
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              <Button
+                label="찍어서 남기기"
+                style={{ flex: 1 }}
+                onPress={() => router.push({ pathname: '/record/item', params: { wanted: firstWanted.query } })}
+              />
+              <Button label="아직요" variant="soft" style={{ width: 96 }} onPress={() => removeWanted(firstWanted.query)} />
+            </View>
+          </View>
+        ) : null}
+
+        {pending.map((r) => (
+          <Pressable
+            key={r.id}
+            accessibilityRole="button"
+            onPress={() => router.push({ pathname: '/record/location', params: { id: r.id } })}
+            style={[s.banner, { backgroundColor: C.accentSoft }]}>
+            <Photo uri={r.itemPhotoUri} size={40} />
+            <Text style={{ flex: 1, fontSize: 15, color: C.text }} numberOfLines={1}>
+              <Text style={{ fontWeight: '700' }}>위치 사진 남음</Text> · {r.tags.slice(0, 2).join(', ') || '물건'}
+            </Text>
+            <Text style={{ color: C.accent, fontWeight: '700' }}>찍기 ›</Text>
+          </Pressable>
+        ))}
+
+        {undecided.length > 0 ? (
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => router.push({ pathname: '/places/pick', params: { recordId: undecided[0].id } })}
+            style={[s.banner, { backgroundColor: C.warnSoft }]}>
+            <Photo uri={undecided[0].itemPhotoUri ?? undecided[0].locationPhotoUri} size={40} />
+            <Text style={{ flex: 1, fontSize: 15, color: C.text }} numberOfLines={1}>
+              <Text style={{ fontWeight: '700' }}>위치 미정 {undecided.length}건</Text> · 핀으로 정해 주세요
+            </Text>
+            <Text style={{ color: C.warnText, fontWeight: '700' }}>정하기 ›</Text>
+          </Pressable>
+        ) : null}
+
+        {complete.length === 0 && pending.length === 0 ? (
+          <View style={styles.card}>
+            <Text style={s.cardTitle}>오래 넣어둘 물건, 한 장 찍어두세요</Text>
+            <Text style={s.cardBody}>몇 달 뒤에 검색하면 어디 있는지 찾아드려요. 이럴 때 찍어두면 좋아요.</Text>
+            <View style={styles.wrap}>
+              {EXAMPLES.map((e) => (
+                <View key={e} style={s.example}>
+                  <Text style={{ fontSize: 13, color: C.text }}>{e}</Text>
+                </View>
+              ))}
+            </View>
+            <Button label="넣어둘 물건 찍기" variant="primary" onPress={() => router.push('/record/item')} />
+          </View>
+        ) : (
+          <View style={{ gap: 12 }}>
+            <SectionTitle>최근 기록</SectionTitle>
+            <View style={s.grid}>
+              {complete.slice(0, 12).map((r) => (
+                <Pressable
+                  key={r.id}
+                  accessibilityRole="button"
+                  onPress={() => router.push({ pathname: '/record/saved', params: { id: r.id } })}
+                  style={s.cell}>
+                  <Photo uri={r.itemPhotoUri ?? r.locationPhotoUri} style={{ height: 96 }} />
+                  <Text style={{ fontSize: 14, fontWeight: '500', color: C.text }} numberOfLines={1}>
+                    {r.tags[0] ?? '태그 없음'}
+                    {r.tags.length > 1 ? ` 외 ${r.tags.length - 1}` : ''}
+                  </Text>
+                  <Text style={{ fontSize: 12, color: C.muted }} numberOfLines={1}>
+                    {r.location || '위치 미정'} · {timeAgo(r.createdAt)}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
+          </View>
+        )}
+      </ScrollView>
+
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="넣어둘 물건 찍기"
+        onPress={() => router.push('/record/item')}
+        style={s.fab}>
+        <Text style={{ color: '#FFFFFF', fontSize: 30, lineHeight: 32 }}>+</Text>
+      </Pressable>
+    </SafeAreaView>
   );
 }
 
-export default function HomeScreen() {
-  return (
-    <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.safeArea}>
-        <ThemedView style={styles.heroSection}>
-          <AnimatedIcon />
-          <ThemedText type="title" style={styles.title}>
-            Welcome to&nbsp;Expo
-          </ThemedText>
-        </ThemedView>
-
-        <ThemedText type="code" style={styles.code}>
-          get started
-        </ThemedText>
-
-        <ThemedView type="backgroundElement" style={styles.stepContainer}>
-          <HintRow
-            title="Try editing"
-            hint={<ThemedText type="code">src/app/index.tsx</ThemedText>}
-          />
-          <HintRow title="Dev tools" hint={getDevMenuHint()} />
-          <HintRow
-            title="Fresh start"
-            hint={<ThemedText type="code">npm run reset-project</ThemedText>}
-          />
-        </ThemedView>
-
-        {Platform.OS === 'web' && <WebBadge />}
-      </SafeAreaView>
-    </ThemedView>
-  );
-}
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    justifyContent: 'center',
-    flexDirection: 'row',
+const s = StyleSheet.create({
+  search: {
+    height: 56,
+    borderRadius: 16,
+    borderWidth: 1.5,
+    borderColor: C.text,
+    backgroundColor: C.surface,
+    paddingHorizontal: 16,
+    fontSize: 17,
+    color: C.text,
   },
-  safeArea: {
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    alignItems: 'center',
-    gap: Spacing.three,
-    paddingBottom: BottomTabInset + Spacing.three,
-    maxWidth: MaxContentWidth,
-  },
-  heroSection: {
+  cardTitle: { fontSize: 16, fontWeight: '700', color: C.text },
+  cardBody: { fontSize: 13, color: C.muted, lineHeight: 19 },
+  banner: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 8 },
+  placesBtn: { minHeight: 40, paddingHorizontal: 12, borderRadius: 20, borderWidth: 1, borderColor: C.line, backgroundColor: C.surface, justifyContent: 'center' },
+  example: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12, backgroundColor: C.chip },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
+  cell: { width: '47%', gap: 6 },
+  fab: {
+    position: 'absolute',
+    right: 20,
+    bottom: 36,
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    backgroundColor: C.accent,
     alignItems: 'center',
     justifyContent: 'center',
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    gap: Spacing.four,
-  },
-  title: {
-    textAlign: 'center',
-  },
-  code: {
-    textTransform: 'uppercase',
-  },
-  stepContainer: {
-    gap: Spacing.three,
-    alignSelf: 'stretch',
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.four,
-    borderRadius: Spacing.four,
+    boxShadow: '0 6px 16px rgba(36,87,230,0.35)',
   },
 });

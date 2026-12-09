@@ -1,18 +1,45 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
+import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { useColorScheme } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { AnimatedSplashOverlay } from '@/components/animated-icon';
-import AppTabs from '@/components/app-tabs';
+import { C } from '@/components/ui';
+import { PlacesProvider, usePlaces } from '@/lib/places-context';
+import { RecordsProvider, useRecords } from '@/lib/records-context';
 
 SplashScreen.preventAutoHideAsync();
 
-export default function TabLayout() {
-  const colorScheme = useColorScheme();
+function HideSplashWhenReady() {
+  const { ready } = useRecords();
+  const places = usePlaces();
+  useEffect(() => {
+    if (ready && places.ready) SplashScreen.hideAsync();
+  }, [ready, places.ready]);
+  return null;
+}
+
+export default function RootLayout() {
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <AnimatedSplashOverlay />
-      <AppTabs />
-    </ThemeProvider>
+    <SafeAreaProvider>
+      <RecordsProvider>
+        <PlacesProvider>
+        <HideSplashWhenReady />
+        <StatusBar style="auto" />
+        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.bg } }}>
+          <Stack.Screen name="index" />
+          <Stack.Screen name="search" />
+          <Stack.Screen name="record/item" options={{ animation: 'slide_from_bottom' }} />
+          <Stack.Screen name="record/waiting" />
+          <Stack.Screen name="record/location" />
+          <Stack.Screen name="record/saved" />
+          <Stack.Screen name="places/index" />
+          <Stack.Screen name="places/new" />
+          <Stack.Screen name="places/[roomId]" />
+          <Stack.Screen name="places/pick" />
+        </Stack>
+        </PlacesProvider>
+      </RecordsProvider>
+    </SafeAreaProvider>
   );
 }

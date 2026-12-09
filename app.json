@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "stash-finder",
+    "name": "어디 뒀지",
     "slug": "stash-finder",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -31,6 +31,19 @@
           "backgroundColor": "#208AEF",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 76
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "넣어둔 물건과 위치를 찍으려면 카메라 권한이 필요해요.",
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "사진첩에서 수납 사진을 가져오려면 사진 접근 권한이 필요해요."
         }
       ]
     ],

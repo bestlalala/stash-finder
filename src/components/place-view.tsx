@@ -1,0 +1,36 @@
+import { Text, View } from 'react-native';
+
+import { findCell } from '@/lib/furniture';
+import { roomMode, usePlaces } from '@/lib/places-context';
+
+import { FurnitureView } from './furniture-view';
+import { RoomPinView } from './room-pin-view';
+import { C } from './ui';
+
+/** 기록의 위치를 그림으로: 방 사진 + 핀, 그리고 수납장 그림이 있으면 칸까지 강조 */
+export function PlaceView({ spotId, cellId }: { spotId: string | null | undefined; cellId: string | null | undefined }) {
+  const { getSpot, getRoom, spotsIn } = usePlaces();
+  const spot = getSpot(spotId);
+  const room = spot ? getRoom(spot.roomId) : undefined;
+  if (!spot || !room) return null;
+
+  const showPhoto = roomMode(room) === 'photo' && !!room.photoUri && spot.x !== null;
+  const cell = findCell(spot.furniture, cellId);
+
+  return (
+    <View style={{ gap: 10 }}>
+      {showPhoto ? <RoomPinView room={room} spots={spotsIn(room.id)} highlightId={spot.id} showLabels={false} /> : null}
+      {spot.furniture ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+          <FurnitureView furnitureId={spot.furniture} size={showPhoto ? 120 : 170} selectedCellId={cellId} />
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={{ fontSize: 13, color: C.muted }}>{spot.name}</Text>
+            <Text style={{ fontSize: 16, fontWeight: '700', color: cell ? C.accent : C.muted }}>
+              {cell ? cell.label : '칸은 안 정했어요'}
+            </Text>
+          </View>
+        </View>
+      ) : null}
+    </View>
+  );
+}

@@ -1,0 +1,148 @@
+import { CameraView, useCameraPermissions } from 'expo-camera';
+import * as ImagePicker from 'expo-image-picker';
+import { useRef, useState } from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { Button, C } from './ui';
+
+type Props = {
+  title: string;
+  step: 1 | 2;
+  hint: string;
+  onClose: () => void;
+  onCaptured: (uri: string) => Promise<void> | void;
+  /** 카메라 위쪽 (예: 위치 선택) */
+  top?: React.ReactNode;
+  /** 셔터 아래 (예: 물건 먼저 찍기 토글) */
+  bottom?: React.ReactNode;
+  /** 셔터 오른쪽 버튼 (예: 건너뛰기) */
+  right?: { label: string; onPress: () => void };
+};
+
+export function CameraScreen({ title, step, hint, onClose, onCaptured, top, bottom, right }: Props) {
+  const [permission, requestPermission] = useCameraPermissions();
+  const cameraRef = useRef<CameraView>(null);
+  const [ready, setReady] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  async function handle(uri: string) {
+    setBusy(true);
+    try {
+      await onCaptured(uri);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function shoot() {
+    if (!cameraRef.current || !ready || busy) return;
+    const pic = await cameraRef.current.takePictureAsync({ quality: 0.5 });
+    if (pic?.uri) await handle(pic.uri);
+  }
+
+  async function pickFromLibrary() {
+    const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.5 });
+    if (!result.canceled && result.assets?.[0]?.uri) await handle(result.assets[0].uri);
+  }
+
+  return (
+    <SafeAreaView style={s.root}>
+      <View style={s.header}>
+        <Pressable accessibilityRole="button" accessibilityLabel="닫기" onPress={onClose} style={s.iconBtn}>
+          <Text style={s.close}>✕</Text>
+        </Pressable>
+        <View style={{ alignItems: 'center', gap: 6 }}>
+          <Text style={s.title}>{title}</Text>
+          <View style={{ flexDirection: 'row', gap: 4 }} accessibilityLabel={`2단계 중 ${step}단계`}>
+            <View style={[s.bar, { backgroundColor: '#FFFFFF' }]} />
+            <View style={[s.bar, { backgroundColor: step === 2 ? '#FFFFFF' : '#555555' }]} />
+          </View>
+        </View>
+        <View style={s.iconBtn} />
+      </View>
+      {top}
+      <View style={s.viewfinder}>
+        {!permission ? null : permission.granted ? (
+          <CameraView
+            ref={cameraRef}
+            style={StyleSheet.absoluteFill}
+            facing="back"
+            onCameraReady={() => setReady(true)}
+          />
+        ) : (
+          <View style={s.permission}>
+            <Text style={s.permissionText}>사진을 찍으려면 카메라 권한이 필요해요.</Text>
+            <Button label="카메라 허용하기" variant="primary" onPress={requestPermission} />
+            <Text style={s.permissionHint}>또는 아래 사진첩 버튼으로 골라도 돼요.</Text>
+          </View>
+        )}
+        <Text style={s.hint}>{hint}</Text>
+        {busy ? (
+          <View style={s.busy}>
+            <ActivityIndicator color="#FFFFFF" />
+          </View>
+        ) : null}
+      </View>
+      {bottom}
+      <View style={s.controls}>
+        <Pressable accessibilityRole="button" onPress={pickFromLibrary} style={s.side}>
+          <View style={s.sideIcon}>
+            <Text style={s.sideGlyph}>▦</Text>
+          </View>
+          <Text style={s.sideText}>사진첩</Text>
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="찍기"
+          onPress={shoot}
+          disabled={!ready || busy}
+          style={[s.shutter, (!ready || busy) && { opacity: 0.4 }]}>
+          <View style={s.shutterInner} />
+        </Pressable>
+        {right ? (
+          <Pressable accessibilityRole="button" onPress={right.onPress} style={s.side}>
+            <View style={s.sideIcon}>
+              <Text style={s.sideGlyph}>›</Text>
+            </View>
+            <Text style={s.sideText}>{right.label}</Text>
+          </Pressable>
+        ) : (
+          <View style={s.side} />
+        )}
+      </View>
+    </SafeAreaView>
+  );
+}
+
+const s = StyleSheet.create({
+  root: { flex: 1, backgroundColor: C.dark },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12, paddingVertical: 8 },
+  iconBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  close: { color: '#FFFFFF', fontSize: 20 },
+  title: { color: '#FFFFFF', fontSize: 16, fontWeight: '700' },
+  bar: { width: 28, height: 4, borderRadius: 2 },
+  viewfinder: { flex: 1, marginHorizontal: 16, marginTop: 8, borderRadius: 20, overflow: 'hidden', backgroundColor: '#2A2A2A' },
+  hint: {
+    position: 'absolute',
+    top: 14,
+    left: 0,
+    right: 0,
+    textAlign: 'center',
+    color: '#FFFFFF',
+    fontSize: 14,
+    textShadowColor: 'rgba(0,0,0,0.6)',
+    textShadowRadius: 4,
+  },
+  permission: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 14, padding: 24 },
+  permissionText: { color: '#FFFFFF', fontSize: 15, textAlign: 'center' },
+  permissionHint: { color: '#BDBDBD', fontSize: 13 },
+  busy: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.4)', alignItems: 'center', justifyContent: 'center' },
+  controls: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 32, paddingVertical: 20 },
+  shutter: { width: 80, height: 80, borderRadius: 40, borderWidth: 4, borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
+  shutterInner: { width: 62, height: 62, borderRadius: 31, backgroundColor: '#FFFFFF' },
+  side: { width: 56, alignItems: 'center', gap: 6 },
+  sideIcon: { width: 48, height: 48, borderRadius: 10, borderWidth: 1.5, borderColor: '#8A8A8A', alignItems: 'center', justifyContent: 'center' },
+  sideGlyph: { color: '#FFFFFF', fontSize: 20 },
+  sideText: { color: '#FFFFFF', fontSize: 12 },
+});

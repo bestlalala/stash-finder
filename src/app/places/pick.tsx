@@ -1,0 +1,198 @@
+import { router, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
+import { Pressable, ScrollView, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { FurnitureView } from '@/components/furniture-view';
+import { RoomPinView } from '@/components/room-pin-view';
+import { ScreenHeader } from '@/components/screen-header';
+import { SpotCard } from '@/components/spot-card';
+import { SpotNamer } from '@/components/spot-namer';
+import { Button, C, Chip, styles } from '@/components/ui';
+import { findCell, placeLabel } from '@/lib/furniture';
+import { goBack } from '@/lib/nav';
+import { roomMode, usePlaces } from '@/lib/places-context';
+import { useRecords } from '@/lib/records-context';
+import { pickRoomPhoto } from '@/lib/room-photo';
+import type { Spot } from '@/lib/types';
+
+/** 기록의 위치 고르기: 방 → 수납장(핀이나 그림) → 그림이 있으면 칸 */
+export default function PickSpot() {
+  const params = useLocalSearchParams<{ recordId: string; roomId?: string }>();
+  const { rooms, spotsIn, getSpot, addSpot, updateRoom } = usePlaces();
+  const { records, updateRecord } = useRecords();
+  const record = records.find((r) => r.id === params.recordId);
+  const current = getSpot(record?.spotId);
+  const [roomId, setRoomId] = useState(params.roomId ?? current?.roomId ?? rooms[0]?.id);
+  const [draft, setDraft] = useState<{ x: number | null; y: number | null } | null>(null);
+  // 칸 고르는 중인 수납장
+  const [cellFor, setCellFor] = useState<Spot | null>(null);
+  const room = rooms.find((r) => r.id === roomId);
+
+  if (!record) {
+    return (
+      <SafeAreaView style={{ flex: 1, padding: 20, gap: 16 }}>
+        <Text>기록을 찾을 수 없어요.</Text>
+        <Button label="뒤로" onPress={goBack} />
+      </SafeAreaView>
+    );
+  }
+
+  function choose(spot: Spot, cellId: string | null) {
+    const cell = findCell(spot.furniture, cellId);
+    updateRecord(record!.id, {
+      spotId: spot.id,
+      cellId: cell ? cell.id : null,
+      location: placeLabel(room?.name, spot.name, cell?.label),
+    });
+    goBack();
+  }
+
+  // 그림이 있는 수납장이면 칸을 한 번 더 물어봐요
+  function pickSpot(spot: Spot) {
+    setDraft(null);
+    if (spot.furniture) setCellFor(spot);
+    else choose(spot, null);
+  }
+
+  const isDrawing = room ? roomMode(room) === 'drawing' : false;
+  const spots = room ? spotsIn(room.id) : [];
+  // 그림 방에서 사진 방으로 바꾼 직후처럼, 사진 위 자리가 아직 없는 수납장
+  const unplaced = !isDrawing ? spots.filter((sp) => sp.x === null || sp.y === null) : [];
+
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }}>
+      <ScreenHeader
+        title={cellFor ? '어느 칸인가요?' : '어디에 넣었나요?'}
+        subtitle={cellFor ? `${room?.name ?? ''} › ${cellFor.name}` : '수납장을 누르면 위치가 정해져요'}
+      />
+      <ScrollView contentContainerStyle={{ padding: 20, paddingTop: 8, gap: 16 }} keyboardShouldPersistTaps="handled">
+        {cellFor ? (
+          <>
+            <View style={[styles.card, { alignItems: 'center', paddingVertical: 20 }]}>
+              <FurnitureView
+                furnitureId={cellFor.furniture!}
+                size={260}
+                selectedCellId={record.spotId === cellFor.id ? record.cellId : null}
+                onPressCell={(cell) => choose(cellFor, cell.id)}
+              />
+            </View>
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              <Button label="‹ 다른 수납장" variant="soft" style={{ flex: 1 }} onPress={() => setCellFor(null)} />
+              <Button label="칸은 안 정할게요" variant="soft" style={{ flex: 1 }} onPress={() => choose(cellFor, null)} />
+            </View>
+          </>
+        ) : (
+          <>
+            <View style={styles.wrap}>
+              {rooms.map((r) => (
+                <Chip
+                  key={r.id}
+                  label={r.name}
+                  selected={r.id === roomId}
+                  onPress={() => {
+                    setRoomId(r.id);
+                    setDraft(null);
+                  }}
+                />
+              ))}
+              <Chip
+                label="+ 방 추가"
+                onPress={() => router.replace({ pathname: '/places/new', params: { recordId: record.id } })}
+              />
+            </View>
+
+            {!room ? (
+              <View style={styles.card}>
+                <Text style={{ fontSize: 16, fontWeight: '700', color: C.text }}>먼저 방을 등록해 주세요</Text>
+                <Text style={{ fontSize: 13, color: C.muted, lineHeight: 19 }}>
+                  방 사진에 핀을 꽂거나, 사진 없이 수납장 그림만 골라 둘 수 있어요. 다음부터는 누르기만 하면 돼요.
+                </Text>
+                <Button
+                  label="방 추가하기"
+                  variant="primary"
+                  onPress={() => router.replace({ pathname: '/places/new', params: { recordId: record.id } })}
+                />
+              </View>
+            ) : isDrawing ? (
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+                {spots.map((sp) => (
+                  <SpotCard key={sp.id} spot={sp} selected={sp.id === record.spotId} onPress={() => pickSpot(sp)} />
+                ))}
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => setDraft({ x: null, y: null })}
+                  style={[styles.card, { width: '47%', minHeight: 150, alignItems: 'center', justifyContent: 'center', gap: 4 }]}>
+                  <Text style={{ fontSize: 28, color: C.accent }}>+</Text>
+                  <Text style={{ fontSize: 13, fontWeight: '600', color: C.accent }}>수납장 추가</Text>
+                </Pressable>
+              </View>
+            ) : !room.photoUri ? (
+              <View style={styles.card}>
+                <Text style={{ fontSize: 16, fontWeight: '700', color: C.text }}>{room.name} 사진이 없어요</Text>
+                <Text style={{ fontSize: 13, color: C.muted }}>방 전체를 한 장 찍으면 그 위에 핀을 꽂을 수 있어요.</Text>
+                <Button
+                  label="방 사진 찍기"
+                  onPress={async () => {
+                    const uri = await pickRoomPhoto('camera');
+                    if (uri) updateRoom(room.id, { photoUri: uri });
+                  }}
+                />
+              </View>
+            ) : (
+              <RoomPinView
+                room={room}
+                spots={spots}
+                highlightId={record.spotId}
+                draft={draft?.x != null && draft.y != null ? { x: draft.x, y: draft.y } : null}
+                onPressSpot={pickSpot}
+                onPressPhoto={(x, y) => setDraft({ x, y })}
+              />
+            )}
+
+            {room && unplaced.length > 0 && !draft ? (
+              <View style={{ gap: 8 }}>
+                <Text style={{ fontSize: 13, color: C.muted }}>사진에 자리가 없는 수납장</Text>
+                <View style={styles.wrap}>
+                  {unplaced.map((sp) => (
+                    <Chip key={sp.id} label={sp.name} selected={sp.id === record.spotId} onPress={() => pickSpot(sp)} />
+                  ))}
+                </View>
+              </View>
+            ) : null}
+
+            {room && draft ? (
+              <SpotNamer
+                key={`${draft.x}-${draft.y}`}
+                title={isDrawing ? '새 수납장' : '이 자리에 있는 수납장'}
+                placeholder="예: 안방 붙박이장"
+                submitLabel={'여기에 넣었어요'}
+                onCancel={() => setDraft(null)}
+                onSubmit={(name, furniture) => pickSpot(addSpot(room.id, { name, x: draft.x, y: draft.y, furniture }))}
+              />
+            ) : room && (room.photoUri || isDrawing) ? (
+              <Text style={{ fontSize: 13, color: C.muted, textAlign: 'center' }}>
+                {isDrawing
+                  ? spots.length > 0
+                    ? '맞는 수납장이 없으면 + 를 눌러 추가해요.'
+                    : '+ 를 눌러 첫 수납장을 골라 주세요.'
+                  : spots.length > 0
+                    ? '맞는 핀이 없으면 사진의 그 자리를 눌러 새 핀을 만들어요.'
+                    : '사진에서 수납장 자리를 눌러 첫 핀을 만들어 주세요.'}
+              </Text>
+            ) : null}
+
+            <Button
+              label="위치 미정으로 두기"
+              variant="ghost"
+              onPress={() => {
+                updateRecord(record.id, { spotId: null, cellId: null, location: '' });
+                goBack();
+              }}
+            />
+          </>
+        )}
+      </ScrollView>
+    </SafeAreaView>
+  );
+}

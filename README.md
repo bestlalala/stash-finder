@@ -1,56 +1,39 @@
-# Welcome to your Expo app 👋
+# 어디 뒀지 (stash-finder)
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+오래 넣어둘 물건을 넣을 때 사진을 찍어 두면, 몇 달 뒤 검색해서 어디 있는지 찾아주는 앱이에요.
 
-## Get started
+## 기록 흐름
 
-1. Install dependencies
+물건 찍기 → 넣기 → 위치 찍기 → 저장 확인
 
-   ```bash
-   npm install
-   ```
+- 물건 사진은 건너뛸 수 있어요 (열린 선반처럼 위치 사진에 다 보일 때).
+- 위치 사진을 나중에 찍으면 홈에 "위치 사진 남음"으로 남아요.
+- 검색해서 못 찾은 물건은 "찾으면 알려주세요"로 남기고, 찾은 뒤 바로 기록해요.
 
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+## 실행
 
 ```bash
-npm run reset-project
+npm install
+npm start          # 휴대폰의 Expo Go 앱으로 QR 코드를 찍어요
+npm run web        # 브라우저 (카메라 없이 화면만 확인할 때)
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+## 구조
 
-### Other setup steps
+| 경로 | 내용 |
+|---|---|
+| `src/app/index.tsx` | 홈 (검색, 찾으셨어요? 카드, 위치 사진 남음, 최근 기록) |
+| `src/app/record/item.tsx` | 기록 1/2: 물건 찍기 |
+| `src/app/record/waiting.tsx` | 넣는 중: AI 메모 확인 |
+| `src/app/record/location.tsx` | 기록 2/2: 위치 찍기 |
+| `src/app/record/saved.tsx` | 저장 확인 / 기록 수정 |
+| `src/app/search.tsx` | 검색 결과 (찾음 / 못 찾음) |
+| `src/lib/tagger.ts` | 사진 → 태그. **지금은 예시 태그를 돌려주는 임시 구현** |
+| `src/lib/search.ts` | 태그·메모·위치 검색, 동의어 |
+| `src/lib/storage.ts` | 기기 안 저장 (AsyncStorage) |
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+## 다음 단계
 
-## Learn more
-
-To learn more about developing your project with Expo, look at the following resources:
-
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+- `src/lib/tagger.ts`를 실제 AI로 교체: 서버 함수가 비전 LLM API를 호출하고 앱은 결과만 받아요. API 키는 앱에 넣지 않아요.
+- 방 사진에 핀 꽂기, 사진첩에서 여러 장 가져오기
+- 서버 저장과 가족 공유

@@ -1,0 +1,128 @@
+import { Image } from 'expo-image';
+import { useRef, useState } from 'react';
+import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+
+import type { Room, Spot } from '@/lib/types';
+
+import { C } from './ui';
+
+type Props = {
+  room: Room;
+  spots: Spot[];
+  /** 강조할 핀 (검색 결과, 선택한 위치) */
+  highlightId?: string | null;
+  onPressSpot?: (spot: Spot) => void;
+  /** 사진 빈 곳을 눌렀을 때. x, y는 0~1 비율 */
+  onPressPhoto?: (x: number, y: number) => void;
+  /** 이름을 붙이는 중인 새 핀 자리 */
+  draft?: { x: number; y: number } | null;
+  /** 핀 옆에 이름표를 보여줄지 */
+  showLabels?: boolean;
+  style?: StyleProp<ViewStyle>;
+};
+
+const PIN = 30;
+
+// 사진은 항상 4:3, cover로 보여줘요. 그래야 어느 화면에서든 핀 좌표가 같은 자리를 가리켜요.
+export function RoomPinView({ room, spots, highlightId, onPressSpot, onPressPhoto, draft, showLabels = true, style }: Props) {
+  const [size, setSize] = useState({ w: 0, h: 0 });
+  const frameRef = useRef<React.ComponentRef<typeof View>>(null);
+
+  return (
+    <View
+      ref={frameRef}
+      style={[s.frame, style]}
+      onLayout={(e) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
+      <Pressable
+        style={StyleSheet.absoluteFill}
+        disabled={!onPressPhoto}
+        accessibilityLabel={onPressPhoto ? '사진에서 수납장 자리를 눌러 핀 추가' : undefined}
+        onPress={(e) => {
+          if (!onPressPhoto || !frameRef.current) return;
+          // 누른 화면 좌표에서 사진의 화면 위치를 빼서 사진 안 비율을 구해요 (웹/앱 모두 같은 방식)
+          const { pageX, pageY } = e.nativeEvent;
+          frameRef.current.measureInWindow((fx, fy, w, h) => {
+            if (!w || !h) return;
+            const clamp = (v: number) => Math.min(1, Math.max(0, v));
+            onPressPhoto(clamp((pageX - fx) / w), clamp((pageY - fy) / h));
+          });
+        }}>
+        {room.photoUri ? (
+          <Image source={{ uri: room.photoUri }} style={StyleSheet.absoluteFill} contentFit="cover" />
+        ) : (
+          <View style={s.empty}>
+            <Text style={{ color: C.muted, fontSize: 13 }}>방 사진이 없어요</Text>
+          </View>
+        )}
+      </Pressable>
+
+      {size.w > 0
+        ? spots.map((spot, i) => {
+            if (spot.x === null || spot.y === null) return null;
+            const active = spot.id === highlightId;
+            return (
+              <View
+                key={spot.id}
+                pointerEvents="box-none"
+                style={[s.pinWrap, { left: spot.x * size.w - 22, top: spot.y * size.h - 22 }]}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`${spot.name} 핀`}
+                  onPress={() => onPressSpot?.(spot)}
+                  disabled={!onPressSpot}
+                  style={s.hit}>
+                  <View style={[s.pin, active && s.pinActive]}>
+                    <Text style={s.pinText}>{i + 1}</Text>
+                  </View>
+                </Pressable>
+                {showLabels || active ? (
+                  <View pointerEvents="none" style={[s.label, active && { backgroundColor: C.accent }]}>
+                    <Text style={[s.labelText, active && { color: '#FFFFFF' }]} numberOfLines={1}>
+                      {spot.name}
+                    </Text>
+                  </View>
+                ) : null}
+              </View>
+            );
+          })
+        : null}
+
+      {draft && size.w > 0 ? (
+        <View
+          pointerEvents="none"
+          style={[s.pin, s.pinDraft, { position: 'absolute', left: draft.x * size.w - PIN / 2, top: draft.y * size.h - PIN / 2 }]}>
+          <Text style={s.pinText}>+</Text>
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+const s = StyleSheet.create({
+  frame: { width: '100%', aspectRatio: 4 / 3, borderRadius: 14, overflow: 'hidden', backgroundColor: C.placeholder },
+  empty: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  pinWrap: { position: 'absolute', flexDirection: 'row', alignItems: 'center' },
+  hit: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  pin: {
+    width: PIN,
+    height: PIN,
+    borderRadius: PIN / 2,
+    backgroundColor: C.text,
+    borderWidth: 2,
+    borderColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  pinActive: { backgroundColor: C.accent, transform: [{ scale: 1.2 }], boxShadow: '0 0 0 6px rgba(36,87,230,0.3)' },
+  pinDraft: { backgroundColor: C.accent, opacity: 0.85 },
+  pinText: { color: '#FFFFFF', fontSize: 13, fontWeight: '700' },
+  label: {
+    marginLeft: -6,
+    maxWidth: 120,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 6,
+    backgroundColor: 'rgba(255,255,255,0.92)',
+  },
+  labelText: { fontSize: 11, color: C.text, fontWeight: '600' },
+});
