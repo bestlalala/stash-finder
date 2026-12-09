@@ -30,6 +30,8 @@ type EntitlementsApi = {
   consumeAiTag: () => boolean;
   /** AI 서버가 실패하면 차감한 1회를 돌려줘요 */
   refundAiTag: () => void;
+  /** 서버가 센 이번 달 사용량으로 앱 카운터를 맞춰요 (서버가 진짜 기준이에요) */
+  syncAiUsage: (used: number) => void;
   purchase: (id: ProductId) => Promise<PurchaseResult>;
   restore: () => Promise<boolean>;
   /** 개발용: 무료 상태로 되돌리기 */
@@ -85,6 +87,15 @@ export function EntitlementsProvider({ children }: { children: React.ReactNode }
     commit({ ...cur, aiUsage: { month: cur.aiUsage.month, count: cur.aiUsage.count - 1 } });
   }, [commit]);
 
+  const syncAiUsage = useCallback(
+    (used: number) => {
+      const cur = normalize(ref.current);
+      if (cur.aiUsage.count === used) return;
+      commit({ ...cur, aiUsage: { month: cur.aiUsage.month, count: used } });
+    },
+    [commit],
+  );
+
   const purchase = useCallback(
     async (id: ProductId) => {
       const result = await storePurchase(id);
@@ -116,11 +127,12 @@ export function EntitlementsProvider({ children }: { children: React.ReactNode }
       roomLimit: plus ? Infinity : FREE_LIMITS.rooms,
       consumeAiTag,
       refundAiTag,
+      syncAiUsage,
       purchase,
       restore,
       resetForDev,
     };
-  }, [ready, state, isPlusNow, consumeAiTag, refundAiTag, purchase, restore, resetForDev]);
+  }, [ready, state, isPlusNow, consumeAiTag, refundAiTag, syncAiUsage, purchase, restore, resetForDev]);
 
   return <EntitlementsContext.Provider value={value}>{children}</EntitlementsContext.Provider>;
 }
