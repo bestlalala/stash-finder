@@ -1,0 +1,28 @@
+name: CI
+
+# 검사(타입·린트·테스트). PR과 develop 푸시에서 돌고, 운영 배포 워크플로가 먼저 불러서 써요.
+on:
+  pull_request:
+    branches: [main, develop]
+  push:
+    branches: [develop]
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npx expo lint
+      # test 스크립트가 없는 브랜치에서도 실패하지 않게 해요
+      - run: npm test --if-present

@@ -1,0 +1,43 @@
+name: Deploy production
+
+# main에 합쳐질 때만 실제 서비스(EAS Hosting 운영 배포)를 갱신해요. develop은 배포하지 않고 로컬에서 테스트해요.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# 배포가 겹치면 먼저 시작한 것을 끝까지 하고 다음 것을 기다려요 (중간에 끊지 않아요)
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  deploy:
+    needs: ci
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # GitHub Settings > Environments > production 에서 승인자를 지정하면 배포 전에 사람이 확인하게 할 수 있어요
+    environment: production
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - uses: expo/expo-github-action@v9
+        with:
+          eas-version: latest
+          packager: npm
+          token: ${{ secrets.EXPO_TOKEN }}
+      - run: npm ci
+      # EAS 'production' 환경의 변수를 .env.local로 받아와요. (EXPO_PUBLIC_ 값이 앱 번들에 들어가요. secret 값은 받아지지 않아요)
+      - run: eas env:pull --environment production --non-interactive
+      - run: npx expo export --platform web
+      # API 라우트(/api/tag)에는 secret 포함 production 변수가 서버에서 주입돼요
+      - run: eas deploy --prod --environment production --non-interactive
