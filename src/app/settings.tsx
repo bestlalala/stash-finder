@@ -79,6 +79,7 @@ export default function Settings() {
         </View>
 
         <View style={{ gap: 8 }}>
+          <Button label="도움말" variant="soft" onPress={() => router.push('/help')} />
           <Button label="구매 복원" variant="soft" onPress={async () => notify((await ent.restore()) ? '구매 내역을 되찾았어요.' : '되찾을 구매 내역이 없어요.')} />
           {LEGAL_URLS.terms ? <Button label="이용약관" variant="ghost" onPress={() => openBrowserAsync(LEGAL_URLS.terms)} /> : null}
           {LEGAL_URLS.privacy ? (

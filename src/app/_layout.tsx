@@ -1,11 +1,12 @@
-import { Stack } from 'expo-router';
+import { router, Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import * as SystemUI from 'expo-system-ui';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 
+import { hasSeenOnboarding, markOnboardingSeen } from '@/lib/onboarding';
 import { EntitlementsProvider } from '@/lib/entitlements-context';
 import { PlacesProvider, usePlaces } from '@/lib/places-context';
 import { RecordsProvider, useRecords } from '@/lib/records-context';
@@ -14,11 +15,23 @@ import { useColors } from '@/theme/theme';
 SplashScreen.preventAutoHideAsync();
 
 function HideSplashWhenReady() {
-  const { ready } = useRecords();
+  const { ready, records } = useRecords();
   const places = usePlaces();
+  const [seen, setSeen] = useState<boolean | null>(null);
   useEffect(() => {
-    if (ready && places.ready) SplashScreen.hideAsync();
-  }, [ready, places.ready]);
+    hasSeenOnboarding().then(setSeen);
+  }, []);
+  const handled = useRef(false);
+  useEffect(() => {
+    if (!ready || !places.ready || seen === null || handled.current) return;
+    handled.current = true;
+    if (!seen) {
+      // 이미 기록이 있는 사람(앱 업데이트)에게는 안 보여줘요
+      if (records.length > 0) markOnboardingSeen();
+      else router.push('/onboarding');
+    }
+    SplashScreen.hideAsync();
+  }, [ready, places.ready, seen, records.length]);
   return null;
 }
 
@@ -48,6 +61,8 @@ export default function RootLayout() {
           <Stack.Screen name="places/pick" />
           <Stack.Screen name="plus" options={{ animation: 'slide_from_bottom' }} />
           <Stack.Screen name="settings" />
+          <Stack.Screen name="help" />
+          <Stack.Screen name="onboarding" options={{ presentation: 'fullScreenModal', animation: 'fade', gestureEnabled: false }} />
         </Stack>
         </PlacesProvider>
       </RecordsProvider>

@@ -31,6 +31,7 @@ export default function ItemCapture() {
     <CameraScreen
       title="넣을 물건 찍기"
       step={1}
+      helpTopic="record"
       hint="넣을 물건을 펼쳐 놓고 한 번에 찍어 주세요"
       onClose={goBack}
       onCaptured={onCaptured}

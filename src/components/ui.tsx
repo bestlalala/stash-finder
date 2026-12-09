@@ -7,7 +7,7 @@ import { hit, radius, type } from '@/theme/tokens';
 type ButtonProps = {
   label: string;
   onPress: () => void;
-  variant?: 'primary' | 'dark' | 'soft' | 'ghost' | 'danger';
+  variant?: 'primary' | 'dark' | 'soft' | 'neutral' | 'ghost' | 'danger';
   disabled?: boolean;
   style?: StyleProp<ViewStyle>;
 };
@@ -33,10 +33,44 @@ export function Button({ label, onPress, variant = 'dark', disabled, style }: Bu
   );
 }
 
+type Action = { label: string; onPress: () => void; disabled?: boolean };
+
+/**
+ * 버튼 두 개를 나란히 둘 때는 이걸 써요.
+ * 사용자가 주로 누를 버튼(primary)은 항상 오른쪽 + 포인트 색, 빠져나가는 버튼(secondary)은 왼쪽 + 옅은 색.
+ * 지우기·취소처럼 되돌릴 수 없는 일이 주 버튼이면 destructive를 켜요.
+ */
+export function ActionRow({
+  secondary,
+  primary,
+  destructive,
+  style,
+}: {
+  secondary: Action;
+  primary: Action;
+  destructive?: boolean;
+  style?: StyleProp<ViewStyle>;
+}) {
+  const C = useColors();
+  return (
+    <View style={[{ flexDirection: 'row', gap: 8 }, style]}>
+      <Button label={secondary.label} variant="neutral" style={{ flex: 1 }} disabled={secondary.disabled} onPress={secondary.onPress} />
+      <Button
+        label={primary.label}
+        variant="primary"
+        style={[{ flex: 1.4 }, destructive && { backgroundColor: C.danger }]}
+        disabled={primary.disabled}
+        onPress={primary.onPress}
+      />
+    </View>
+  );
+}
+
 const buttonSkin = (C: Colors): Record<NonNullable<ButtonProps['variant']>, ViewStyle> => ({
   primary: { backgroundColor: C.accent },
   dark: { backgroundColor: C.text },
   soft: { backgroundColor: C.accentSoft },
+  neutral: { backgroundColor: C.sunk },
   ghost: { backgroundColor: 'transparent', borderWidth: 1.5, borderColor: C.line },
   danger: { backgroundColor: 'transparent', minHeight: hit.min },
 });
@@ -45,6 +79,7 @@ const buttonText = (C: Colors): Record<NonNullable<ButtonProps['variant']>, stri
   primary: C.onAccent,
   dark: C.surface,
   soft: C.accentPressed,
+  neutral: C.text,
   ghost: C.text,
   danger: C.danger,
 });

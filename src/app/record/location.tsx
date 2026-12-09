@@ -4,6 +4,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { CameraScreen } from '@/components/camera-screen';
 import { Chip, Photo } from '@/components/ui';
+import { askLeaveRecord } from '@/lib/confirm';
 import { persistPhoto } from '@/lib/photos';
 import { usePlaces } from '@/lib/places-context';
 import { newId, useRecords } from '@/lib/records-context';
@@ -40,9 +41,17 @@ export default function LocationCapture() {
     if (recent) updateRecord(record.id, { ...recent, location: spotLabel(recent.spotId, recent.cellId)! });
   }, [record, recentPlaces, spotLabel, updateRecord]);
 
-  function close() {
-    // 여기서 만든 빈 기록은 지워요. 물건 사진이 있는 기록은 홈에 "위치 사진 남음"으로 남아요.
-    if (record && createdHere.current && !record.itemPhotoUri && !record.locationPhotoUri) deleteRecord(record.id);
+  async function close() {
+    // 여기서 만든 빈 기록은 그냥 지워요
+    if (!record?.itemPhotoUri) {
+      if (record && createdHere.current && !record.locationPhotoUri) deleteRecord(record.id);
+      router.dismissTo('/');
+      return;
+    }
+    // 물건 사진이 있으면: 나중에 찍기(홈에 "위치 사진 남음") / 기록 취소 / 계속 찍기
+    const choice = await askLeaveRecord();
+    if (choice === 'stay') return;
+    if (choice === 'discard') deleteRecord(record.id);
     router.dismissTo('/');
   }
 
@@ -64,6 +73,7 @@ export default function LocationCapture() {
     <CameraScreen
       title="어디에 넣었는지 찍기"
       step={2}
+      helpTopic="location"
       hint="상자나 수납장이 보이게 찍어 주세요"
       onClose={close}
       onCaptured={onCaptured}

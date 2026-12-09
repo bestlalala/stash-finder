@@ -4,7 +4,7 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AdSlot } from '@/components/ad-slot';
-import { Button, Photo, SectionTitle, useStyles } from '@/components/ui';
+import { ActionRow, Button, Photo, SectionTitle, useStyles } from '@/components/ui';
 import { useEntitlements } from '@/lib/entitlements-context';
 import { useRecords } from '@/lib/records-context';
 import { timeAgo } from '@/lib/search';
@@ -38,6 +38,9 @@ export default function Home() {
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <Text style={{ fontSize: 22, fontWeight: '700', color: C.text }}>우리집</Text>
           <View style={{ flexDirection: 'row', gap: 8 }}>
+            <Pressable accessibilityRole="button" accessibilityLabel="도움말" onPress={() => router.push('/help')} style={[s.placesBtn, s.helpBtn]}>
+              <Text style={{ fontSize: 17, fontWeight: '800', color: C.text }}>?</Text>
+            </Pressable>
             <Pressable accessibilityRole="button" onPress={() => router.push('/places')} style={s.placesBtn}>
               <Text style={{ fontSize: 14, fontWeight: '600', color: C.text }}>방 · 핀 관리</Text>
             </Pressable>
@@ -64,14 +67,13 @@ export default function Home() {
               <Text style={s.cardTitle}>{firstWanted.query} 찾으셨어요?</Text>
               <Text style={s.cardBody}>검색했는데 기록이 없었어요. 찾은 곳을 한 장 남겨두세요.</Text>
             </View>
-            <View style={{ flexDirection: 'row', gap: 8 }}>
-              <Button
-                label="찍어서 남기기"
-                style={{ flex: 1 }}
-                onPress={() => router.push({ pathname: '/record/item', params: { wanted: firstWanted.query } })}
-              />
-              <Button label="아직요" variant="soft" style={{ width: 96 }} onPress={() => removeWanted(firstWanted.query)} />
-            </View>
+            <ActionRow
+              secondary={{ label: '아직요', onPress: () => removeWanted(firstWanted.query) }}
+              primary={{
+                label: '찍어서 남기기',
+                onPress: () => router.push({ pathname: '/record/item', params: { wanted: firstWanted.query } }),
+              }}
+            />
           </View>
         ) : null}
 
@@ -170,6 +172,7 @@ const useS = makeStyles((C) =>
   cardBody: { fontSize: 13, color: C.muted, lineHeight: 19 },
   banner: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 8 },
   placesBtn: { minHeight: 40, paddingHorizontal: 12, borderRadius: 20, borderWidth: 1, borderColor: C.line, backgroundColor: C.surface, justifyContent: 'center' },
+  helpBtn: { width: 40, paddingHorizontal: 0, alignItems: 'center' },
   example: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12, backgroundColor: C.chip },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   cell: { width: '47%', gap: 6 },
