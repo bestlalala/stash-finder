@@ -1,7 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 
-import type { TagErrorCode, TagResult } from './tag-types';
+import { getAccessToken } from './supabase';
+import type { TagErrorCode, TagResult, TagUsage } from './tag-types';
 
 /**
  * 사진 → 태그.
@@ -12,7 +13,7 @@ import type { TagErrorCode, TagResult } from './tag-types';
 
 export type TagOutcome =
   | { ok: true; result: TagResult; mock?: boolean }
-  | { ok: false; reason: TagErrorCode | 'network' };
+  | { ok: false; reason: TagErrorCode | 'network'; /** quota_exceeded일 때 서버가 센 사용량 */ usage?: TagUsage };
 
 const INSTALL_KEY = 'stash/install-id/v1';
 let installIdCache: string | null = null;
@@ -46,9 +47,10 @@ export async function analyzePhoto(photoUri: string): Promise<TagOutcome> {
 
   let res: Response;
   try {
+    const token = await getAccessToken();
     res = await fetch('/api/tag', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
       body: JSON.stringify({ image, installId: await installId() }),
     });
   } catch {
@@ -57,9 +59,10 @@ export async function analyzePhoto(photoUri: string): Promise<TagOutcome> {
 
   if (res.ok) return { ok: true, result: (await res.json()) as TagResult };
 
-  const reason = ((await res.json().catch(() => null)) as { error?: TagErrorCode } | null)?.error ?? 'ai_error';
+  const failure = (await res.json().catch(() => null)) as { error?: TagErrorCode; usage?: TagUsage } | null;
+  const reason = failure?.error ?? 'ai_error';
   if (reason === 'not_configured' && __DEV__) return { ok: true, result: sampleResult(), mock: true };
-  return { ok: false, reason };
+  return { ok: false, reason, usage: failure?.usage };
 }
 
 // ── 개발용 예시 (서버에 ANTHROPIC_API_KEY가 없을 때만) ──

@@ -53,7 +53,35 @@ Haiku 5.5로 운영해요. 플러스(무제한) 사용자가 월 100회 써도 �
 
 비용 안전장치:
 - Claude Console에서 월 사용 한도(spend limit)를 꼭 걸어요.
-- 서버는 같은 기기에서 1분에 12회 넘게 부르면 막아요. 단, 서버 인스턴스 안에서만 세는 간단한 장치라 **진짜 월 한도는 아직 앱 안 카운터뿐**이에요. 출시 규모가 커지면 DB(Supabase, Cloudflare KV 등)에 기기별 사용량을 저장해서 서버에서 막아야 해요.
+- 서버는 같은 사용자(또는 기기)가 1분에 12회 넘게 부르면 막아요. 서버 인스턴스 안에서만 세는 장치예요.
+- **월 한도는 Supabase를 설정하면 서버가 직접 세요** (아래 "서버 한도"). 설정이 없으면 개발 모드라서 앱 안 카운터와 분당 제한뿐이에요.
+
+## 서버 한도 (Supabase)
+
+```
+앱: 익명 로그인(Supabase) → /api/tag 요청에 토큰을 실어요
+서버: 토큰 확인 → 월 한도 예약 → 전체 일일 상한 예약 → AI 호출 → (실패하면 두 예약을 되돌려요)
+앱: 응답의 usage.used로 앱 카운터를 서버 값에 맞춰요
+```
+
+| 상황 | 응답 | 앱 |
+|---|---|---|
+| 정상 | 200 + `usage: { used, limit }` (플러스는 `limit: null`) | 카운터를 서버 값으로 맞춤 |
+| 월 한도 초과 | 429 `quota_exceeded` + `usage` | `skipped`로 표시, 플러스 안내 |
+| 전체 일일 상한 초과 / DB 오류 | 503 `service_busy` | `failed`, 1회 환불 |
+| 토큰 없음·무효 | 401 `unauthorized` | `failed`, 1회 환불 |
+| AI 호출 실패 | 502 등 | `failed`, 서버도 두 예약을 되돌림 |
+
+- 월 키와 일 키는 **서울 시각** 기준이에요 (`src/lib/server/tag-handler.ts`).
+- 전체 일일 상한(`AI_DAILY_CAP`, 기본 2000)은 익명 계정을 마구 만들어 한도를 우회해도 하루 요금이 여기서 막히게 하는 안전장치예요.
+- 플러스 여부는 `entitlements` 테이블에서 읽어요. 결제(RevenueCat) 웹훅이 채울 자리이고 **지금은 비어 있어서 서버는 모두를 무료로 봐요.** 개발 중엔 `DEV_UNLIMITED_USER_IDS`로 예외를 둘 수 있어요 (운영에는 비워 둬요).
+- 코드: 요청 처리 `src/lib/server/tag-handler.ts`(순수 함수, 테스트 있음), Supabase 연결 `src/lib/server/quota-store.ts`, 앱 세션 `src/lib/supabase.ts`, DB `supabase/migrations/20261209000000_ai_usage.sql`.
+
+### 설정
+1. Supabase 프로젝트를 만들고 Authentication > Sign In / Providers에서 **Anonymous sign-ins**를 켜요. (익명 로그인은 기본적으로 IP당 시간당 30회 제한이 있어요. 출시 전에 CAPTCHA/Turnstile도 검토해요.)
+2. `supabase/migrations/20261209000000_ai_usage.sql`을 적용해요 (CLI: `supabase link` 후 `supabase db push`, 또는 SQL Editor에 붙여넣기).
+3. `.env.local`에 `.env.example`의 Supabase 항목을 채워요. `SUPABASE_SERVICE_ROLE_KEY`는 서버(EAS Hosting 환경 변수)에만 넣어요.
+4. 서버 키가 둘 다 있을 때만 한도 검사가 켜져요. 앱도 `EXPO_PUBLIC_SUPABASE_*`가 없으면 토큰 없이 요청해서 401이 나요.
 
 ## 무료로 쓸 수 있는 것 (2026-12 조사)
 
@@ -77,3 +105,7 @@ Haiku 5.5로 운영해요. 플러스(무제한) 사용자가 월 100회 써도 �
 
 ## 테스트
 `npm test` — 태그 정리(`tag-clean`)와 검색(`search`)을 Node 내장 테스트로 확인해요.
+
+## 검증하지 못한 것
+- SQL 함수는 PGlite(Postgres WASM)로 테스트했어요. 실제 Supabase에서의 동시 호출·권한은 프로젝트에 적용한 뒤 확인이 필요해요. (함수는 `UPDATE` 한 문장으로 한도를 확인하고 올려서 동시에 불러도 넘지 않는 구조예요.)
+- 앱의 익명 로그인과 `/api/tag` 연동은 실제 Supabase 프로젝트와 실기기에서 확인하지 못했어요.
