@@ -14,6 +14,7 @@
 
 ```bash
 npm install
+cp .env.example .env.local   # ANTHROPIC_API_KEY를 채우면 실제 AI 태깅이 돼요 (없으면 예시 결과)
 npm start          # 휴대폰의 Expo Go 앱으로 QR 코드를 찍어요
 npm run web        # 브라우저 (카메라 없이 화면만 확인할 때)
 ```
@@ -28,7 +29,8 @@ npm run web        # 브라우저 (카메라 없이 화면만 확인할 때)
 | `src/app/record/location.tsx` | 기록 2/2: 위치 찍기 |
 | `src/app/record/saved.tsx` | 저장 확인 / 기록 수정 |
 | `src/app/search.tsx` | 검색 결과 (찾음 / 못 찾음) |
-| `src/lib/tagger.ts` | 사진 → 태그. **지금은 예시 태그를 돌려주는 임시 구현** |
+| `src/lib/tagger.ts` | 사진을 줄여 `/api/tag`에 보내고 결과를 받아요 |
+| `src/app/api/tag+api.ts` | 서버: Claude 비전으로 태그·수납함 판별·메모 질문 ([docs/ai-tagging.md](docs/ai-tagging.md)) |
 | `src/lib/search.ts` | 태그·메모·위치 검색, 동의어 |
 | `src/lib/storage.ts` | 기기 안 저장 (AsyncStorage) |
 
@@ -47,7 +49,6 @@ npm run web        # 브라우저 (카메라 없이 화면만 확인할 때)
 ## 다음 단계
 
 - 출시 전: 실제 결제(RevenueCat), 실제 광고(AdMob), 약관 URL. 둘 다 네이티브 모듈이라 개발 빌드가 필요해요.
-
-- `src/lib/tagger.ts`를 실제 AI로 교체: 서버 함수가 비전 LLM API를 호출하고 앱은 결과만 받아요. API 키는 앱에 넣지 않아요.
+- 출시 전: AI 서버 배포(EAS Hosting)와 기기별 월 한도를 서버에서 검사 (지금은 앱 안 카운터뿐)
 - 방 사진에 핀 꽂기, 사진첩에서 여러 장 가져오기
 - 서버 저장과 가족 공유

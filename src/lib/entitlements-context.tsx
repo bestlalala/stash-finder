@@ -28,6 +28,8 @@ type EntitlementsApi = {
    * 앱 안 카운터는 UX용이고, 실제 AI 서버도 같은 한도를 검사해야 해요.
    */
   consumeAiTag: () => boolean;
+  /** AI 서버가 실패하면 차감한 1회를 돌려줘요 */
+  refundAiTag: () => void;
   purchase: (id: ProductId) => Promise<PurchaseResult>;
   restore: () => Promise<boolean>;
   /** 개발용: 무료 상태로 되돌리기 */
@@ -77,6 +79,12 @@ export function EntitlementsProvider({ children }: { children: React.ReactNode }
     return true;
   }, [commit, isPlusNow]);
 
+  const refundAiTag = useCallback(() => {
+    const cur = normalize(ref.current);
+    if (cur.aiUsage.count === 0) return;
+    commit({ ...cur, aiUsage: { month: cur.aiUsage.month, count: cur.aiUsage.count - 1 } });
+  }, [commit]);
+
   const purchase = useCallback(
     async (id: ProductId) => {
       const result = await storePurchase(id);
@@ -107,11 +115,12 @@ export function EntitlementsProvider({ children }: { children: React.ReactNode }
       aiLimit: plus ? Infinity : FREE_LIMITS.aiTagsPerMonth,
       roomLimit: plus ? Infinity : FREE_LIMITS.rooms,
       consumeAiTag,
+      refundAiTag,
       purchase,
       restore,
       resetForDev,
     };
-  }, [ready, state, isPlusNow, consumeAiTag, purchase, restore, resetForDev]);
+  }, [ready, state, isPlusNow, consumeAiTag, refundAiTag, purchase, restore, resetForDev]);
 
   return <EntitlementsContext.Provider value={value}>{children}</EntitlementsContext.Provider>;
 }

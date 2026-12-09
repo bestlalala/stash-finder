@@ -6,15 +6,14 @@ import { CameraScreen } from '@/components/camera-screen';
 import { Chip, Photo } from '@/components/ui';
 import { persistPhoto } from '@/lib/photos';
 import { usePlaces } from '@/lib/places-context';
-import { useEntitlements } from '@/lib/entitlements-context';
 import { newId, useRecords } from '@/lib/records-context';
-import { suggestTags } from '@/lib/tagger';
+import { useAutoTag } from '@/lib/use-auto-tag';
 
 /** 기록 2/2: 어디에 넣었는지 찍기. id가 없으면 물건 찍기를 건너뛴 경우라 여기서 기록을 만들어요. */
 export default function LocationCapture() {
   const params = useLocalSearchParams<{ id?: string; wanted?: string }>();
-  const { records, recentPlaces, createRecord, updateRecord, deleteRecord, getRecord, removeWanted } = useRecords();
-  const { consumeAiTag } = useEntitlements();
+  const { records, recentPlaces, createRecord, updateRecord, deleteRecord, removeWanted } = useRecords();
+  const autoTag = useAutoTag();
   const { spotLabel } = usePlaces();
   const [id, setId] = useState(params.id);
   const createdHere = useRef(false);
@@ -49,16 +48,8 @@ export default function LocationCapture() {
     const saved = await persistPhoto(uri, newId());
     updateRecord(record.id, { locationPhotoUri: saved, status: 'complete' });
     if (params.wanted) removeWanted(params.wanted);
-    if (!record.itemPhotoUri && !consumeAiTag()) {
-      updateRecord(record.id, { aiSkipped: true });
-    } else if (!record.itemPhotoUri) {
-      // 물건 사진이 없으면 위치 사진에서 태그를 뽑아요
-      suggestTags(saved).then((tags) => {
-        const current = getRecord(record.id);
-        if (!current) return;
-        updateRecord(record.id, { tags: [...current.tags, ...tags.filter((t) => !current.tags.includes(t))] });
-      });
-    }
+    // 물건 사진이 없으면 위치 사진에서 태그를 뽑아요
+    if (!record.itemPhotoUri) autoTag(record.id, saved);
     router.replace({ pathname: '/record/saved', params: { id: record.id } });
   }
 
