@@ -2,6 +2,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
 import { z } from 'zod';
 
+import { cleanTagList } from '@/lib/tag-clean';
 import type { TagErrorCode, TagRequest, TagResult } from '@/lib/tag-types';
 
 /**
@@ -27,6 +28,7 @@ const recent = new Map<string, number[]>();
 const TagSchema = z.object({
   kind: z.enum(['items', 'container', 'place']),
   tags: z.array(z.string()),
+  aliases: z.array(z.string()),
   labelText: z.string(),
   guesses: z.array(z.string()),
   memoPrompt: z.string(),
@@ -51,7 +53,10 @@ const SYSTEM = `당신은 한국 가정용 수납 기록 앱 "어디 뒀지"의 
 5. memoPrompt: 사진만으로는 나중에 찾기 어려울 때(닫힌 수납함, 내용물이 많음, 같은 상자가 여러 개) 사용자에게 메모를 권하는 한 문장을 해요체로 적어요.
    - 무엇을 적으면 좋은지 구체적으로 물어요. 예: "이 리빙박스 안에 뭘 넣었는지 적어 두면 몇 달 뒤에도 바로 찾아요. 뭐가 들었나요?"
    - 물건이 다 보여서 메모가 필요 없으면 "".
-6. 사람 얼굴, 서류 속 개인정보(이름, 주민번호, 계좌번호 등)는 태그·글씨로 옮기지 마세요. 서류는 "보증서", "계약서 파일"처럼 종류만 적어요.`;
+6. 사람 얼굴, 서류 속 개인정보(이름, 주민번호, 계좌번호 등)는 태그·글씨로 옮기지 마세요. 서류는 "보증서", "계약서 파일"처럼 종류만 적어요.
+7. aliases: tags에 적은 것의 다른 이름·줄임말·사투리를 최대 8개 적어요 (예: "전기장판" → "전기요", "온수매트"). 사용자가 검색창에 칠 법한 말이에요.
+   - 사진에 안 보이는 다른 물건을 적지 마세요. 같은 물건을 부르는 다른 말만 적어요.
+   - tags와 같은 말은 반복하지 않고, 번호·이름 같은 개인정보는 적지 않아요.`;
 
 function fail(code: TagErrorCode, status: number) {
   return Response.json({ error: code }, { status });
@@ -102,11 +107,13 @@ export async function POST(request: Request) {
     const parsed = response.parsed_output;
     if (!parsed) return fail('ai_error', 502);
 
+    const tags = cleanTagList(parsed.tags, 8);
     const result: TagResult = {
       kind: parsed.kind,
-      tags: clean(parsed.tags, 8),
+      tags,
+      aliases: cleanTagList(parsed.aliases, 8, tags),
       labelText: parsed.labelText.trim(),
-      guesses: clean(parsed.guesses, 4),
+      guesses: cleanTagList(parsed.guesses, 4),
       memoPrompt: parsed.memoPrompt.trim(),
     };
     return Response.json(result);
@@ -119,17 +126,4 @@ export async function POST(request: Request) {
     console.error('AI tag error:', error);
     return fail('ai_error', 502);
   }
-}
-
-function clean(list: string[], max: number) {
-  const seen = new Set<string>();
-  const out: string[] = [];
-  for (const raw of list) {
-    const v = raw.trim();
-    if (!v || seen.has(v)) continue;
-    seen.add(v);
-    out.push(v);
-    if (out.length >= max) break;
-  }
-  return out;
 }

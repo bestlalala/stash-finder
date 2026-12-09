@@ -1,10 +1,12 @@
 import { router } from 'expo-router';
 import { openBrowserAsync } from 'expo-web-browser';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ScreenHeader } from '@/components/screen-header';
 import { Button, C, SectionTitle, styles } from '@/components/ui';
+import { type AiPrefs, loadAiPrefs, saveAiPrefs } from '@/lib/ai-prefs';
 import { notify } from '@/lib/confirm';
 import { useEntitlements } from '@/lib/entitlements-context';
 import { usePlaces } from '@/lib/places-context';
@@ -21,6 +23,11 @@ export default function Settings() {
   const ent = useEntitlements();
   const { rooms } = usePlaces();
   const { records } = useRecords();
+  const [aiPrefs, setAiPrefs] = useState<AiPrefs>({ enabled: true, consented: false });
+
+  useEffect(() => {
+    loadAiPrefs().then(setAiPrefs);
+  }, []);
 
   const planName = ent.isPlus ? '플러스' : ent.adFree ? '무료 · 광고 없음' : '무료';
 
@@ -45,6 +52,27 @@ export default function Settings() {
             <UsageRow label="기록" used={records.length} limit={Infinity} unit="건" />
           </View>
           <Text style={{ fontSize: 12, color: C.muted }}>기록과 검색은 요금제와 상관없이 무제한이에요.</Text>
+        </View>
+
+        <View style={{ gap: 10 }}>
+          <SectionTitle>AI 자동 태그</SectionTitle>
+          <View style={[styles.card, { flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
+            <View style={{ flex: 1, gap: 4 }}>
+              <Text style={{ fontSize: 15, color: C.text }}>사진을 보고 메모 적기</Text>
+              <Text style={{ fontSize: 12, color: C.muted }}>
+                켜면 사진이 AI 분석을 위해 서버로 전송돼요. 서버에는 저장하지 않아요.
+              </Text>
+            </View>
+            <Switch
+              accessibilityLabel="AI 자동 태그"
+              value={aiPrefs.enabled}
+              onValueChange={(enabled) => {
+                const next = { ...aiPrefs, enabled };
+                setAiPrefs(next);
+                saveAiPrefs(next);
+              }}
+            />
+          </View>
         </View>
 
         <View style={{ gap: 8 }}>

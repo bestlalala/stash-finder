@@ -12,6 +12,22 @@ export function confirmDelete(message: string, onYes: () => void) {
   ]);
 }
 
+/** 두 갈래 선택을 묻고 고른 쪽을 돌려줘요. 창을 그냥 닫으면 no로 봐요 */
+export function askYesNo(title: string, message: string, yesLabel: string, noLabel: string): Promise<boolean> {
+  if (Platform.OS === 'web') return Promise.resolve(window.confirm(`${title}\n\n${message}`));
+  return new Promise((resolve) => {
+    Alert.alert(
+      title,
+      message,
+      [
+        { text: noLabel, style: 'cancel', onPress: () => resolve(false) },
+        { text: yesLabel, onPress: () => resolve(true) },
+      ],
+      { cancelable: true, onDismiss: () => resolve(false) },
+    );
+  });
+}
+
 /** 짧은 안내 한 줄 */
 export function notify(message: string) {
   if (Platform.OS === 'web') window.alert(message);

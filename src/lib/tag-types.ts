@@ -11,6 +11,8 @@ export type TagResult = {
   kind: PhotoKind;
   /** 사진에서 실제로 보이는 것만 (한국어 일상어) */
   tags: string[];
+  /** 같은 물건의 다른 이름 (예: 전기장판 → 전기요, 온수매트). 화면엔 안 보이고 검색에만 써요 */
+  aliases: string[];
   /** 상자·가방에 적힌 글씨. 없으면 빈 문자열 */
   labelText: string;
   /** 안 보이는 내용물 추측. 자동으로 붙이지 않고, 눌러야 들어가요 */

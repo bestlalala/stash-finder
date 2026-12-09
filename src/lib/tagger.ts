@@ -65,11 +65,26 @@ export async function analyzePhoto(photoUri: string): Promise<TagOutcome> {
 // ── 개발용 예시 (서버에 ANTHROPIC_API_KEY가 없을 때만) ──
 
 const SAMPLES: TagResult[] = [
-  { kind: 'items', tags: ['전기장판', '겨울 이불', '극세사 담요'], labelText: '', guesses: [], memoPrompt: '' },
-  { kind: 'items', tags: ['캠핑 의자', '캠핑 랜턴', '코펠'], labelText: '', guesses: [], memoPrompt: '' },
+  {
+    kind: 'items',
+    tags: ['전기장판', '겨울 이불', '극세사 담요'],
+    aliases: ['전기요', '온수매트'],
+    labelText: '',
+    guesses: [],
+    memoPrompt: '',
+  },
+  {
+    kind: 'items',
+    tags: ['캠핑 의자', '캠핑 랜턴', '코펠'],
+    aliases: ['접이식 의자', '캠핑 조명'],
+    labelText: '',
+    guesses: [],
+    memoPrompt: '',
+  },
   {
     kind: 'container',
     tags: ['파란 리빙박스'],
+    aliases: ['플라스틱 수납함'],
     labelText: '겨울',
     guesses: ['겨울옷', '목도리', '장갑'],
     memoPrompt: '이 리빙박스 안에 뭘 넣었는지 적어 두면 몇 달 뒤에도 바로 찾아요. 뭐가 들었나요?',
@@ -77,6 +92,7 @@ const SAMPLES: TagResult[] = [
   {
     kind: 'container',
     tags: ['수납 가방', '지퍼 백'],
+    aliases: [],
     labelText: '',
     guesses: ['여름 이불'],
     memoPrompt: '가방 안이 안 보여요. 넣은 물건을 몇 개만 적어 주세요.',

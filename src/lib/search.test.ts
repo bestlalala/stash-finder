@@ -1,0 +1,38 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+import { searchRecords } from './search.ts';
+import type { StashRecord } from './types.ts';
+
+function rec(over: Partial<StashRecord>): StashRecord {
+  return {
+    id: 'r',
+    itemPhotoUri: null,
+    locationPhotoUri: null,
+    tags: [],
+    memo: '',
+    location: '',
+    status: 'complete',
+    createdAt: 1,
+    confirmedAt: null,
+    ...over,
+  };
+}
+
+test('finds a record by alias when no tag matches', () => {
+  const r = rec({ tags: ['가습기'], aliases: ['습도조절기'] });
+  assert.equal(searchRecords([r], '습도조절기').length, 1);
+});
+
+test('ranks a tag match above an alias-only match', () => {
+  const tagHit = rec({ id: 'tag', tags: ['전동드릴'] });
+  const aliasHit = rec({ id: 'alias', tags: ['공구함'], aliases: ['전동드릴'], createdAt: 2 });
+  const out = searchRecords([aliasHit, tagHit], '전동드릴');
+  assert.deepEqual(out.map((h) => h.record.id), ['tag', 'alias']);
+});
+
+test('does not break on records without aliases', () => {
+  const r = rec({ tags: ['전기장판'] });
+  assert.equal(searchRecords([r], '온수매트').length, 1); // 기존 동의어 사전
+  assert.equal(searchRecords([r], '전혀없는물건').length, 0);
+});

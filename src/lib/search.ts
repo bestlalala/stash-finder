@@ -48,11 +48,17 @@ export function searchRecords(records: StashRecord[], query: string): SearchHit[
       const t = normalize(tag);
       return terms.some((term) => t.includes(term) || term.includes(t));
     });
+    // AI가 적어 준 다른 이름. 태그보다 약하게 봐요
+    const matchedAliases = (record.aliases ?? []).filter((alias) => {
+      const a = normalize(alias);
+      return terms.some((term) => a.includes(term) || term.includes(a));
+    });
     const inMemo = terms.some((term) => normalize(`${record.memo} ${record.labelText ?? ''}`).includes(term));
     const inLocation = normalize(record.location).includes(exact);
-    if (matchedTags.length === 0 && !inMemo && !inLocation) continue;
+    if (matchedTags.length === 0 && matchedAliases.length === 0 && !inMemo && !inLocation) continue;
     const exactTag = record.tags.some((t) => normalize(t) === exact);
-    const score = (exactTag ? 10 : 0) + matchedTags.length * 3 + (inMemo ? 1 : 0) + (inLocation ? 1 : 0);
+    const score =
+      (exactTag ? 10 : 0) + matchedTags.length * 3 + matchedAliases.length + (inMemo ? 1 : 0) + (inLocation ? 1 : 0);
     hits.push({ record, matchedTags, score });
   }
   return hits.sort(

@@ -26,6 +26,8 @@ export type StashRecord = {
   aiKind?: 'items' | 'container' | 'place';
   /** 상자·가방에 적힌 글씨 (검색에 써요) */
   labelText?: string;
+  /** AI가 적은 다른 이름 (검색에만 써요). 예전 기록엔 없어요 */
+  aliases?: string[];
   /** 안 보이는 내용물 추측. 눌러야 메모에 들어가요 */
   aiGuesses?: string[];
   /** AI가 권하는 메모 질문 */
