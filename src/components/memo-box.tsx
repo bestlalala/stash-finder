@@ -1,0 +1,93 @@
+import { ActivityIndicator, Text, TextInput, View } from 'react-native';
+
+import { useRecords } from '@/lib/records-context';
+import { FREE_LIMITS } from '@/lib/plan';
+import type { StashRecord } from '@/lib/types';
+
+import { C, Chip, SectionTitle, styles } from './ui';
+import { UpsellNotice } from './upsell';
+
+/** AI가 지금 뭘 하고 있는지 한 줄로 */
+export function AiStatusLine({ record }: { record: StashRecord }) {
+  if (record.aiStatus === 'pending') {
+    return (
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <ActivityIndicator size="small" color={C.muted} />
+        <Text style={{ fontSize: 13, color: C.muted }}>AI가 사진을 보고 있어요</Text>
+      </View>
+    );
+  }
+  if (record.aiStatus === 'failed') {
+    return <Text style={{ fontSize: 13, color: C.warnText }}>AI 메모를 만들지 못했어요. 태그를 직접 적어 주세요.</Text>;
+  }
+  if (record.aiStatus === 'skipped') {
+    return (
+      <UpsellNotice
+        reason="ai"
+        title="이번 달 AI 메모를 다 썼어요"
+        body={`무료는 한 달 ${FREE_LIMITS.aiTagsPerMonth}회예요. 태그는 직접 적어 주세요. 기록은 그대로 저장돼요.`}
+      />
+    );
+  }
+  return null;
+}
+
+/**
+ * 메모 칸. 사진만으로 안이 안 보이는 수납함이면 AI 질문과 추측 칩을 함께 보여줘요.
+ * 추측은 자동으로 넣지 않고, 사용자가 눌러야 메모에 들어가요.
+ */
+export function MemoBox({ record }: { record: StashRecord }) {
+  const { updateRecord } = useRecords();
+  const container = record.aiKind === 'container';
+  const prompt = record.memoPrompt || (container ? '안이 안 보이는 수납함이에요. 뭘 넣었는지 적어 두면 나중에 바로 찾아요.' : '');
+  const guesses = (record.aiGuesses ?? []).filter((g) => !record.memo.includes(g));
+
+  function addGuess(g: string) {
+    const memo = record.memo.trim();
+    updateRecord(record.id, { memo: memo ? `${memo}, ${g}` : g });
+  }
+
+  const input = (
+    <TextInput
+      value={record.memo}
+      onChangeText={(memo) => updateRecord(record.id, { memo })}
+      placeholder={container ? '예: 겨울 패딩 2벌, 목도리, 장갑' : '예: 작년 겨울에 넣음'}
+      placeholderTextColor={C.muted}
+      multiline
+      style={[styles.input, { minHeight: container ? 72 : 46, paddingTop: 12, textAlignVertical: 'top' }]}
+      accessibilityLabel="메모"
+    />
+  );
+
+  if (!prompt) {
+    return (
+      <View style={{ gap: 10 }}>
+        <SectionTitle>메모 (선택)</SectionTitle>
+        {input}
+      </View>
+    );
+  }
+
+  return (
+    <View style={[styles.card, { borderColor: C.accent, borderWidth: 1.5 }]}>
+      <View style={{ gap: 4 }}>
+        <Text style={{ fontSize: 13, fontWeight: '700', color: C.accent }}>메모를 남겨 주세요</Text>
+        <Text style={{ fontSize: 16, fontWeight: '600', color: C.text, lineHeight: 23 }}>{prompt}</Text>
+        {record.labelText ? (
+          <Text style={{ fontSize: 13, color: C.muted }}>상자에 적힌 글씨: ‘{record.labelText}’ (검색돼요)</Text>
+        ) : null}
+      </View>
+      {input}
+      {guesses.length > 0 ? (
+        <View style={{ gap: 6 }}>
+          <Text style={{ fontSize: 12, color: C.muted }}>혹시 이건가요? 누르면 메모에 들어가요</Text>
+          <View style={styles.wrap}>
+            {guesses.map((g) => (
+              <Chip key={g} label={`+ ${g}`} onPress={() => addGuess(g)} />
+            ))}
+          </View>
+        </View>
+      ) : null}
+    </View>
+  );
+}

@@ -48,7 +48,7 @@ export function searchRecords(records: StashRecord[], query: string): SearchHit[
       const t = normalize(tag);
       return terms.some((term) => t.includes(term) || term.includes(t));
     });
-    const inMemo = terms.some((term) => normalize(record.memo).includes(term));
+    const inMemo = terms.some((term) => normalize(`${record.memo} ${record.labelText ?? ''}`).includes(term));
     const inLocation = normalize(record.location).includes(exact);
     if (matchedTags.length === 0 && !inMemo && !inLocation) continue;
     const exactTag = record.tags.some((t) => normalize(t) === exact);

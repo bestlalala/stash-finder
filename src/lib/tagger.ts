@@ -1,24 +1,88 @@
-/**
- * 사진 → 물건 태그.
- *
- * 지금은 예시 태그를 돌려주는 임시 구현이에요. 실제 AI를 붙일 때는
- * 서버 함수(예: Supabase Edge Function)가 비전 LLM API를 호출하고,
- * 이 함수는 그 서버에 사진을 보내 결과만 받도록 바꿔요.
- * API 키는 절대 앱 안에 넣지 않아요.
- */
-export const TAGGER_IS_MOCK = true;
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 
-const SAMPLE_SETS = [
-  ['전기장판', '겨울 이불', '극세사 담요'],
-  ['캠핑 의자', '캠핑 랜턴', '코펠'],
-  ['선풍기', '여름 이불'],
-  ['크리스마스 트리', '전구 장식'],
-  ['여권', '보증서', '서류 파일'],
-  ['드라이버 세트', '여분 나사', '전선'],
-  ['패딩', '목도리', '장갑'],
+import type { TagErrorCode, TagResult } from './tag-types';
+
+/**
+ * 사진 → 태그.
+ *
+ * 사진을 줄여서 서버(/api/tag)에 보내고 결과만 받아요. API 키는 서버에만 있어요.
+ * 서버에 키가 없으면(not_configured) 개발 빌드에서만 예시 결과를 돌려줘요.
+ */
+
+export type TagOutcome =
+  | { ok: true; result: TagResult; mock?: boolean }
+  | { ok: false; reason: TagErrorCode | 'network' };
+
+const INSTALL_KEY = 'stash/install-id/v1';
+let installIdCache: string | null = null;
+
+async function installId() {
+  if (installIdCache) return installIdCache;
+  let id = await AsyncStorage.getItem(INSTALL_KEY);
+  if (!id) {
+    id = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 12)}`;
+    await AsyncStorage.setItem(INSTALL_KEY, id);
+  }
+  installIdCache = id;
+  return id;
+}
+
+/** 가로 1024px JPEG로 줄여요. 사진 1장 토큰과 업로드 시간을 크게 줄여요 */
+async function toSmallJpegBase64(uri: string) {
+  const image = await ImageManipulator.manipulate(uri).resize({ width: 1024, height: null }).renderAsync();
+  const saved = await image.saveAsync({ format: SaveFormat.JPEG, compress: 0.7, base64: true });
+  if (!saved.base64) throw new Error('no base64');
+  return saved.base64.replace(/^data:image\/\w+;base64,/, '');
+}
+
+export async function analyzePhoto(photoUri: string): Promise<TagOutcome> {
+  let image: string;
+  try {
+    image = await toSmallJpegBase64(photoUri);
+  } catch {
+    return { ok: false, reason: 'bad_request' };
+  }
+
+  let res: Response;
+  try {
+    res = await fetch('/api/tag', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ image, installId: await installId() }),
+    });
+  } catch {
+    return { ok: false, reason: 'network' };
+  }
+
+  if (res.ok) return { ok: true, result: (await res.json()) as TagResult };
+
+  const reason = ((await res.json().catch(() => null)) as { error?: TagErrorCode } | null)?.error ?? 'ai_error';
+  if (reason === 'not_configured' && __DEV__) return { ok: true, result: sampleResult(), mock: true };
+  return { ok: false, reason };
+}
+
+// ── 개발용 예시 (서버에 ANTHROPIC_API_KEY가 없을 때만) ──
+
+const SAMPLES: TagResult[] = [
+  { kind: 'items', tags: ['전기장판', '겨울 이불', '극세사 담요'], labelText: '', guesses: [], memoPrompt: '' },
+  { kind: 'items', tags: ['캠핑 의자', '캠핑 랜턴', '코펠'], labelText: '', guesses: [], memoPrompt: '' },
+  {
+    kind: 'container',
+    tags: ['파란 리빙박스'],
+    labelText: '겨울',
+    guesses: ['겨울옷', '목도리', '장갑'],
+    memoPrompt: '이 리빙박스 안에 뭘 넣었는지 적어 두면 몇 달 뒤에도 바로 찾아요. 뭐가 들었나요?',
+  },
+  {
+    kind: 'container',
+    tags: ['수납 가방', '지퍼 백'],
+    labelText: '',
+    guesses: ['여름 이불'],
+    memoPrompt: '가방 안이 안 보여요. 넣은 물건을 몇 개만 적어 주세요.',
+  },
 ];
 
-export async function suggestTags(_photoUri: string): Promise<string[]> {
-  await new Promise((r) => setTimeout(r, 600));
-  return SAMPLE_SETS[Math.floor(Math.random() * SAMPLE_SETS.length)];
+function sampleResult() {
+  return SAMPLES[Math.floor(Math.random() * SAMPLES.length)];
 }

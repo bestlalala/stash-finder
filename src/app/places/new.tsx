@@ -4,7 +4,11 @@ import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ScreenHeader } from '@/components/screen-header';
+import { UpsellNotice } from '@/components/upsell';
 import { Button, C, Chip, Photo, SectionTitle, styles } from '@/components/ui';
+import { useEntitlements } from '@/lib/entitlements-context';
+import { goBack } from '@/lib/nav';
+import { FREE_LIMITS } from '@/lib/plan';
 import { usePlaces } from '@/lib/places-context';
 import { pickRoomPhoto } from '@/lib/room-photo';
 import type { RoomMode } from '@/lib/types';
@@ -15,6 +19,7 @@ const ROOM_NAMES = ['원룸', '안방', '작은방', '거실', '주방', '드레
 export default function NewRoom() {
   const { recordId } = useLocalSearchParams<{ recordId?: string }>();
   const { rooms, addRoom } = usePlaces();
+  const { roomLimit } = useEntitlements();
   const [name, setName] = useState('');
   const [mode, setMode] = useState<RoomMode>('photo');
   const [photoUri, setPhotoUri] = useState<string | null>(null);
@@ -33,6 +38,22 @@ export default function NewRoom() {
     } else {
       router.replace({ pathname: '/places/[roomId]', params: { roomId: room.id } });
     }
+  }
+
+  if (rooms.length >= roomLimit) {
+    return (
+      <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }}>
+        <ScreenHeader title="방 추가" />
+        <View style={{ padding: 20, paddingTop: 8, gap: 16 }}>
+          <UpsellNotice
+            reason="rooms"
+            title={`방은 ${FREE_LIMITS.rooms}개까지 무료예요`}
+            body="플러스로 방을 마음껏 늘릴 수 있어요. 지금 있는 방에 수납장 핀을 더 꽂는 건 무료예요."
+          />
+          <Button label="돌아가기" variant="ghost" onPress={goBack} />
+        </View>
+      </SafeAreaView>
+    );
   }
 
   return (

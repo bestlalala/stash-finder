@@ -11,3 +11,9 @@ export function confirmDelete(message: string, onYes: () => void) {
     { text: '삭제', style: 'destructive', onPress: onYes },
   ]);
 }
+
+/** 짧은 안내 한 줄 */
+export function notify(message: string) {
+  if (Platform.OS === 'web') window.alert(message);
+  else Alert.alert(message);
+}

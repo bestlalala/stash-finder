@@ -1,0 +1,90 @@
+import { router } from 'expo-router';
+import { openBrowserAsync } from 'expo-web-browser';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { ScreenHeader } from '@/components/screen-header';
+import { Button, C, SectionTitle, styles } from '@/components/ui';
+import { notify } from '@/lib/confirm';
+import { useEntitlements } from '@/lib/entitlements-context';
+import { usePlaces } from '@/lib/places-context';
+import { LEGAL_URLS } from '@/lib/plan';
+import { useRecords } from '@/lib/records-context';
+
+function formatDate(ms: number) {
+  const d = new Date(ms);
+  return `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일`;
+}
+
+/** 내 플랜: 지금 요금제, 이번 달 사용량, 구매 복원 */
+export default function Settings() {
+  const ent = useEntitlements();
+  const { rooms } = usePlaces();
+  const { records } = useRecords();
+
+  const planName = ent.isPlus ? '플러스' : ent.adFree ? '무료 · 광고 없음' : '무료';
+
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }}>
+      <ScreenHeader title="내 플랜" />
+      <ScrollView contentContainerStyle={{ padding: 20, paddingTop: 8, gap: 20 }}>
+        <View style={styles.card}>
+          <Text style={{ fontSize: 13, color: C.muted }}>지금 쓰는 요금제</Text>
+          <Text style={{ fontSize: 24, fontWeight: '700', color: C.text }}>{planName}</Text>
+          {ent.plusUntil ? <Text style={{ fontSize: 13, color: C.muted }}>{formatDate(ent.plusUntil)}까지</Text> : null}
+          {!ent.isPlus ? (
+            <Button label="플러스 알아보기" variant="primary" onPress={() => router.push('/plus')} />
+          ) : null}
+        </View>
+
+        <View style={{ gap: 10 }}>
+          <SectionTitle>이번 달 사용량</SectionTitle>
+          <View style={styles.card}>
+            <UsageRow label="AI 메모" used={ent.aiUsedThisMonth} limit={ent.aiLimit} unit="회" />
+            <UsageRow label="방" used={rooms.length} limit={ent.roomLimit} unit="개" />
+            <UsageRow label="기록" used={records.length} limit={Infinity} unit="건" />
+          </View>
+          <Text style={{ fontSize: 12, color: C.muted }}>기록과 검색은 요금제와 상관없이 무제한이에요.</Text>
+        </View>
+
+        <View style={{ gap: 8 }}>
+          <Button label="구매 복원" variant="soft" onPress={async () => notify((await ent.restore()) ? '구매 내역을 되찾았어요.' : '되찾을 구매 내역이 없어요.')} />
+          {LEGAL_URLS.terms ? <Button label="이용약관" variant="ghost" onPress={() => openBrowserAsync(LEGAL_URLS.terms)} /> : null}
+          {LEGAL_URLS.privacy ? (
+            <Button label="개인정보처리방침" variant="ghost" onPress={() => openBrowserAsync(LEGAL_URLS.privacy)} />
+          ) : null}
+          {__DEV__ ? <Button label="(개발용) 무료 상태로 되돌리기" variant="danger" onPress={ent.resetForDev} /> : null}
+        </View>
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+function UsageRow({ label, used, limit, unit }: { label: string; used: number; limit: number; unit: string }) {
+  const finite = Number.isFinite(limit);
+  const full = finite && used >= limit;
+  const ratio = finite ? Math.min(1, used / limit) : 0;
+  return (
+    <View style={{ gap: 6 }}>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+        <Text style={{ fontSize: 15, color: C.text }}>{label}</Text>
+        <Text style={{ fontSize: 15, fontWeight: '600', color: full ? C.warnText : C.text }}>
+          {used}
+          {unit}
+          {finite ? ` / ${limit}${unit}` : ' · 무제한'}
+          {full ? ' (다 씀)' : ''}
+        </Text>
+      </View>
+      {finite ? (
+        <View style={s.track}>
+          <View style={[s.fill, { width: `${ratio * 100}%`, backgroundColor: full ? C.warnText : C.accent }]} />
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+const s = StyleSheet.create({
+  track: { height: 6, borderRadius: 3, backgroundColor: C.chip, overflow: 'hidden' },
+  fill: { height: 6, borderRadius: 3 },
+});

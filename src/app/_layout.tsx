@@ -5,6 +5,7 @@ import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { C } from '@/components/ui';
+import { EntitlementsProvider } from '@/lib/entitlements-context';
 import { PlacesProvider, usePlaces } from '@/lib/places-context';
 import { RecordsProvider, useRecords } from '@/lib/records-context';
 
@@ -22,6 +23,7 @@ function HideSplashWhenReady() {
 export default function RootLayout() {
   return (
     <SafeAreaProvider>
+      <EntitlementsProvider>
       <RecordsProvider>
         <PlacesProvider>
         <HideSplashWhenReady />
@@ -37,9 +39,12 @@ export default function RootLayout() {
           <Stack.Screen name="places/new" />
           <Stack.Screen name="places/[roomId]" />
           <Stack.Screen name="places/pick" />
+          <Stack.Screen name="plus" options={{ animation: 'slide_from_bottom' }} />
+          <Stack.Screen name="settings" />
         </Stack>
         </PlacesProvider>
       </RecordsProvider>
+      </EntitlementsProvider>
     </SafeAreaProvider>
   );
 }

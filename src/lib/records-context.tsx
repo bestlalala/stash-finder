@@ -43,7 +43,9 @@ export function RecordsProvider({ children }: { children: React.ReactNode }) {
   const recordsRef = useRef(records);
 
   useEffect(() => {
-    Promise.all([loadRecords(), loadWanted()]).then(([r, w]) => {
+    Promise.all([loadRecords(), loadWanted()]).then(([loaded, w]) => {
+      // 앱이 꺼지는 바람에 AI 응답을 못 받은 기록은 실패로 보여줘요 (계속 도는 표시 방지)
+      const r = loaded.map((x) => (x.aiStatus === 'pending' ? { ...x, aiStatus: 'failed' as const } : x));
       recordsRef.current = r;
       setRecords(r);
       setWanted(w);

@@ -3,7 +3,9 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { AdSlot } from '@/components/ad-slot';
 import { Button, C, Photo, SectionTitle, styles } from '@/components/ui';
+import { useEntitlements } from '@/lib/entitlements-context';
 import { useRecords } from '@/lib/records-context';
 import { timeAgo } from '@/lib/search';
 
@@ -11,6 +13,7 @@ const EXAMPLES = ['계절옷 · 이불', '선풍기 · 전기장판', '캠핑 ·
 
 export default function Home() {
   const { records, wanted, removeWanted } = useRecords();
+  const { isPlus } = useEntitlements();
   const [query, setQuery] = useState('');
   // 물건 사진만 찍고 위치 사진을 아직 안 찍은 기록
   const pending = records.filter((r) => r.status === 'pending_location' && r.itemPhotoUri);
@@ -29,9 +32,14 @@ export default function Home() {
       <ScrollView contentContainerStyle={{ padding: 20, gap: 20, paddingBottom: 120 }} keyboardShouldPersistTaps="handled">
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <Text style={{ fontSize: 22, fontWeight: '700', color: C.text }}>우리집</Text>
-          <Pressable accessibilityRole="button" onPress={() => router.push('/places')} style={s.placesBtn}>
-            <Text style={{ fontSize: 14, fontWeight: '600', color: C.text }}>방 · 핀 관리</Text>
-          </Pressable>
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            <Pressable accessibilityRole="button" onPress={() => router.push('/places')} style={s.placesBtn}>
+              <Text style={{ fontSize: 14, fontWeight: '600', color: C.text }}>방 · 핀 관리</Text>
+            </Pressable>
+            <Pressable accessibilityRole="button" onPress={() => router.push('/settings')} style={s.placesBtn}>
+              <Text style={{ fontSize: 14, fontWeight: '600', color: isPlus ? C.accent : C.text }}>{isPlus ? '플러스' : '내 플랜'}</Text>
+            </Pressable>
+          </View>
         </View>
 
         <TextInput
@@ -125,6 +133,8 @@ export default function Home() {
             </View>
           </View>
         )}
+
+        <AdSlot />
       </ScrollView>
 
       <Pressable

@@ -1,10 +1,10 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { AiStatusLine, MemoBox } from '@/components/memo-box';
 import { Button, C, Photo, SectionTitle, TagEditor, styles } from '@/components/ui';
 import { useRecords } from '@/lib/records-context';
-import { TAGGER_IS_MOCK } from '@/lib/tagger';
 
 /** 넣는 중: 물건 사진과 AI 메모를 보여주고 위치 찍기로 안내 */
 export default function Waiting() {
@@ -23,22 +23,21 @@ export default function Waiting() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }}>
-      <ScrollView contentContainerStyle={{ padding: 20, gap: 18 }}>
+      <ScrollView contentContainerStyle={{ padding: 20, gap: 18 }} keyboardShouldPersistTaps="handled">
         <View style={{ gap: 6 }}>
           <Text style={{ fontSize: 24, fontWeight: '700', color: C.text }}>이제 넣어 주세요</Text>
           <Text style={{ fontSize: 15, color: C.muted }}>넣고 나서 어디에 뒀는지 한 장만 더 찍으면 끝나요.</Text>
         </View>
         <View style={styles.card}>
           <Photo uri={record.itemPhotoUri} label="물건 사진" style={{ height: 200 }} />
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <SectionTitle>AI가 적은 메모</SectionTitle>
-            {record.tags.length === 0 ? <ActivityIndicator size="small" color={C.muted} /> : null}
-          </View>
+          <SectionTitle>{record.aiStatus === 'done' ? 'AI가 사진에서 본 것' : '태그'}</SectionTitle>
           <TagEditor tags={record.tags} onChange={(tags) => updateRecord(record.id, { tags })} />
-          {TAGGER_IS_MOCK ? (
-            <Text style={{ fontSize: 12, color: C.muted }}>AI 연결 전이라 지금은 예시 태그가 붙어요. 틀린 건 눌러서 빼 주세요.</Text>
+          <AiStatusLine record={record} />
+          {record.aiStatus === 'done' ? (
+            <Text style={{ fontSize: 12, color: C.muted }}>사진에 보이는 것만 적어요. 틀린 건 눌러서 빼 주세요.</Text>
           ) : null}
         </View>
+        <MemoBox record={record} />
       </ScrollView>
       <View style={{ padding: 20, gap: 8 }}>
         <Button

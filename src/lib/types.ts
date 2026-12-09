@@ -14,6 +14,22 @@ export type StashRecord = {
   /** 핀에 수납장 그림이 있으면 그 안의 칸 (예: 서랍 2단) */
   cellId?: string | null;
   status: RecordStatus;
+  /**
+   * AI 태깅 상태. 예전 기록엔 없어요.
+   * - pending: 서버에 물어보는 중
+   * - done: 끝남
+   * - skipped: 무료 한도를 다 써서 건너뜀
+   * - failed: 네트워크·서버 문제로 못 함
+   */
+  aiStatus?: 'pending' | 'done' | 'skipped' | 'failed';
+  /** AI가 본 사진 종류. container면 안이 안 보이는 수납함이라 메모를 권해요 */
+  aiKind?: 'items' | 'container' | 'place';
+  /** 상자·가방에 적힌 글씨 (검색에 써요) */
+  labelText?: string;
+  /** 안 보이는 내용물 추측. 눌러야 메모에 들어가요 */
+  aiGuesses?: string[];
+  /** AI가 권하는 메모 질문 */
+  memoPrompt?: string;
   createdAt: number;
   /** 검색 결과에서 "여기 있었어요"를 누른 마지막 시각 */
   confirmedAt: number | null;

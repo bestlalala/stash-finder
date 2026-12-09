@@ -5,12 +5,13 @@ import { CameraScreen } from '@/components/camera-screen';
 import { goBack } from '@/lib/nav';
 import { persistPhoto } from '@/lib/photos';
 import { newId, useRecords } from '@/lib/records-context';
-import { suggestTags } from '@/lib/tagger';
+import { useAutoTag } from '@/lib/use-auto-tag';
 
 /** 기록 1/2: 넣을 물건 찍기 */
 export default function ItemCapture() {
   const { wanted } = useLocalSearchParams<{ wanted?: string }>();
-  const { createRecord, updateRecord, getRecord, removeWanted } = useRecords();
+  const { createRecord, removeWanted } = useRecords();
+  const autoTag = useAutoTag();
 
   async function onCaptured(uri: string) {
     const photoId = newId();
@@ -19,12 +20,7 @@ export default function ItemCapture() {
     const record = createRecord({ itemPhotoUri: saved, tags: preset });
     if (wanted) removeWanted(wanted);
     // AI 태그는 기다리지 않고 뒤에서 채워요
-    suggestTags(saved).then((tags) => {
-      const current = getRecord(record.id);
-      if (!current) return;
-      const merged = [...current.tags, ...tags.filter((t) => !current.tags.includes(t))];
-      updateRecord(record.id, { tags: merged });
-    });
+    autoTag(record.id, saved);
     router.replace({ pathname: '/record/waiting', params: { id: record.id } });
   }
 
