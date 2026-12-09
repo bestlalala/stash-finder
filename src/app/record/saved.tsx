@@ -5,12 +5,15 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { PlaceView } from '@/components/place-view';
 import { AdSlot } from '@/components/ad-slot';
 import { AiStatusLine, MemoBox } from '@/components/memo-box';
-import { Button, C, Photo, SectionTitle, TagEditor, styles } from '@/components/ui';
+import { Button, Photo, SectionTitle, TagEditor, useStyles } from '@/components/ui';
 import { confirmDelete } from '@/lib/confirm';
 import { useRecords } from '@/lib/records-context';
+import { useColors } from '@/theme/theme';
 
 /** 저장 직후: 확인만 하면 되는 화면 */
 export default function Saved() {
+  const C = useColors();
+  const styles = useStyles();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { records, updateRecord, deleteRecord } = useRecords();
   const record = records.find((r) => r.id === id);

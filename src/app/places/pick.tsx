@@ -8,16 +8,19 @@ import { RoomPinView } from '@/components/room-pin-view';
 import { ScreenHeader } from '@/components/screen-header';
 import { SpotCard } from '@/components/spot-card';
 import { SpotNamer } from '@/components/spot-namer';
-import { Button, C, Chip, styles } from '@/components/ui';
+import { Button, Chip, useStyles } from '@/components/ui';
 import { findCell, placeLabel } from '@/lib/furniture';
 import { goBack } from '@/lib/nav';
 import { roomMode, usePlaces } from '@/lib/places-context';
 import { useRecords } from '@/lib/records-context';
 import { pickRoomPhoto } from '@/lib/room-photo';
 import type { Spot } from '@/lib/types';
+import { useColors } from '@/theme/theme';
 
 /** 기록의 위치 고르기: 방 → 수납장(핀이나 그림) → 그림이 있으면 칸 */
 export default function PickSpot() {
+  const C = useColors();
+  const styles = useStyles();
   const params = useLocalSearchParams<{ recordId: string; roomId?: string }>();
   const { rooms, spotsIn, getSpot, addSpot, updateRoom } = usePlaces();
   const { records, updateRecord } = useRecords();

@@ -3,11 +3,14 @@ import { ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AiStatusLine, MemoBox } from '@/components/memo-box';
-import { Button, C, Photo, SectionTitle, TagEditor, styles } from '@/components/ui';
+import { Button, Photo, SectionTitle, TagEditor, useStyles } from '@/components/ui';
 import { useRecords } from '@/lib/records-context';
+import { useColors } from '@/theme/theme';
 
 /** 넣는 중: 물건 사진과 AI 메모를 보여주고 위치 찍기로 안내 */
 export default function Waiting() {
+  const C = useColors();
+  const styles = useStyles();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { records, updateRecord } = useRecords();
   const record = records.find((r) => r.id === id);

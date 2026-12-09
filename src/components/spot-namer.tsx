@@ -4,7 +4,8 @@ import { Text, TextInput, View } from 'react-native';
 import { getFurniture } from '@/lib/furniture';
 
 import { FurniturePicker } from './furniture-view';
-import { Button, C, Chip, styles } from './ui';
+import { Button, Chip, useStyles } from './ui';
+import { useColors } from '@/theme/theme';
 
 const SUGGESTIONS = ['붙박이장', '서랍장', '옷장', '선반', '책장', '수납장', '침대 밑', '창고 선반'];
 
@@ -28,6 +29,8 @@ export function SpotNamer({
   onCancel: () => void;
   onDelete?: () => void;
 }) {
+  const C = useColors();
+  const styles = useStyles();
   const [name, setName] = useState(initial);
   const [furniture, setFurniture] = useState<string | null>(initialFurniture);
   const trimmed = name.trim();

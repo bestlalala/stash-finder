@@ -5,12 +5,13 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ScreenHeader } from '@/components/screen-header';
-import { Button, C, styles } from '@/components/ui';
+import { Button, useStyles } from '@/components/ui';
 import { BILLING_IS_MOCK } from '@/lib/billing';
 import { notify } from '@/lib/confirm';
 import { useEntitlements } from '@/lib/entitlements-context';
 import { goBack } from '@/lib/nav';
 import { FREE_LIMITS, LEGAL_URLS, PLUS_BENEFITS, PRODUCTS, type ProductId } from '@/lib/plan';
+import { makeStyles, useColors } from '@/theme/theme';
 
 const HEADLINES: Record<string, string> = {
   ai: `이번 달 AI 메모 ${FREE_LIMITS.aiTagsPerMonth}회를 다 썼어요`,
@@ -19,6 +20,9 @@ const HEADLINES: Record<string, string> = {
 
 /** 페이월: 플러스 구독 / 광고만 없애기 */
 export default function Plus() {
+  const C = useColors();
+  const styles = useStyles();
+  const s = useS();
   const { from } = useLocalSearchParams<{ from?: string }>();
   const { isPlus, adFree, purchase, restore } = useEntitlements();
   const [selected, setSelected] = useState<ProductId>('plus_yearly');
@@ -65,7 +69,7 @@ export default function Plus() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }}>
-      <ScreenHeader title="어디 뒀지 플러스" />
+      <ScreenHeader title="어따둠 플러스" />
       <ScrollView contentContainerStyle={{ padding: 20, paddingTop: 8, gap: 20 }}>
         <View style={{ gap: 6 }}>
           <Text style={s.headline}>{(from && HEADLINES[from]) || '넣어둔 물건, 끝까지 찾아드려요'}</Text>
@@ -101,7 +105,7 @@ export default function Plus() {
                     <Text style={{ fontSize: 16, fontWeight: '700', color: C.text }}>{p.title}</Text>
                     {p.badge ? (
                       <View style={s.badge}>
-                        <Text style={{ fontSize: 11, fontWeight: '700', color: '#FFFFFF' }}>{p.badge}</Text>
+                        <Text style={{ fontSize: 11, fontWeight: '700', color: C.onAccent }}>{p.badge}</Text>
                       </View>
                     ) : null}
                   </View>
@@ -154,7 +158,8 @@ export default function Plus() {
   );
 }
 
-const s = StyleSheet.create({
+const useS = makeStyles((C) =>
+  StyleSheet.create({
   headline: { fontSize: 24, fontWeight: '700', color: C.text, lineHeight: 32 },
   sub: { fontSize: 15, color: C.muted, lineHeight: 21 },
   option: {
@@ -172,4 +177,5 @@ const s = StyleSheet.create({
   radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: C.accent },
   badge: { paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6, backgroundColor: C.accent },
   legal: { fontSize: 11, color: C.muted, lineHeight: 16 },
-});
+  }),
+);

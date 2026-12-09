@@ -4,14 +4,19 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AdSlot } from '@/components/ad-slot';
-import { Button, C, Photo, SectionTitle, styles } from '@/components/ui';
+import { Button, Photo, SectionTitle, useStyles } from '@/components/ui';
 import { useEntitlements } from '@/lib/entitlements-context';
 import { useRecords } from '@/lib/records-context';
 import { timeAgo } from '@/lib/search';
+import { shadow } from '@/theme/tokens';
+import { makeStyles, useColors } from '@/theme/theme';
 
 const EXAMPLES = ['계절옷 · 이불', '선풍기 · 전기장판', '캠핑 · 여행용품', '명절 · 연말 장식', '보증서 · 서류', '여분 부품 · 공구'];
 
 export default function Home() {
+  const C = useColors();
+  const styles = useStyles();
+  const s = useS();
   const { records, wanted, removeWanted } = useRecords();
   const { isPlus } = useEntitlements();
   const [query, setQuery] = useState('');
@@ -142,21 +147,23 @@ export default function Home() {
         accessibilityLabel="넣어둘 물건 찍기"
         onPress={() => router.push('/record/item')}
         style={s.fab}>
-        <Text style={{ color: '#FFFFFF', fontSize: 30, lineHeight: 32 }}>+</Text>
+        <Text style={{ color: C.onAccent, fontSize: 30, lineHeight: 32 }}>+</Text>
       </Pressable>
     </SafeAreaView>
   );
 }
 
-const s = StyleSheet.create({
+const useS = makeStyles((C) =>
+  StyleSheet.create({
   search: {
-    height: 56,
-    borderRadius: 16,
-    borderWidth: 1.5,
+    height: 64,
+    borderRadius: 22,
+    borderWidth: 2,
     borderColor: C.text,
     backgroundColor: C.surface,
     paddingHorizontal: 16,
-    fontSize: 17,
+    fontSize: 19,
+    fontWeight: '500',
     color: C.text,
   },
   cardTitle: { fontSize: 16, fontWeight: '700', color: C.text },
@@ -176,6 +183,7 @@ const s = StyleSheet.create({
     backgroundColor: C.accent,
     alignItems: 'center',
     justifyContent: 'center',
-    boxShadow: '0 6px 16px rgba(36,87,230,0.35)',
+    boxShadow: shadow.float,
   },
-});
+  }),
+);

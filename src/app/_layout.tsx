@@ -1,13 +1,15 @@
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
+import * as SystemUI from 'expo-system-ui';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { C } from '@/components/ui';
+
 import { EntitlementsProvider } from '@/lib/entitlements-context';
 import { PlacesProvider, usePlaces } from '@/lib/places-context';
 import { RecordsProvider, useRecords } from '@/lib/records-context';
+import { useColors } from '@/theme/theme';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -21,6 +23,11 @@ function HideSplashWhenReady() {
 }
 
 export default function RootLayout() {
+  const C = useColors();
+  // 키보드·모달 전환 때 비치는 뿌리 배경도 지금 모드 색으로
+  useEffect(() => {
+    SystemUI.setBackgroundColorAsync(C.bg);
+  }, [C.bg]);
   return (
     <SafeAreaProvider>
       <EntitlementsProvider>

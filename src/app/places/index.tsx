@@ -3,12 +3,15 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ScreenHeader } from '@/components/screen-header';
-import { Button, C, Photo, styles } from '@/components/ui';
+import { Button, Photo, useStyles } from '@/components/ui';
 import { FurnitureView } from '@/components/furniture-view';
 import { roomMode, usePlaces } from '@/lib/places-context';
+import { useColors } from '@/theme/theme';
 
 /** 우리집 공간: 방 목록 */
 export default function Places() {
+  const C = useColors();
+  const styles = useStyles();
   const { rooms, spotsIn } = usePlaces();
 
   return (

@@ -4,8 +4,9 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useEntitlements } from '@/lib/entitlements-context';
 import { FREE_LIMITS } from '@/lib/plan';
 import { useRecords } from '@/lib/records-context';
+import { makeStyles } from '@/theme/theme';
 
-import { C } from './ui';
+
 
 /**
  * 광고 자리.
@@ -15,6 +16,7 @@ import { C } from './ui';
  * 규칙: 기록 중 화면, 검색 결과 위쪽에는 넣지 않아요 (급한 순간이에요).
  */
 export function AdSlot() {
+  const s = useS();
   const { adFree, ready } = useEntitlements();
   const { records } = useRecords();
   if (!ready || adFree) return null;
@@ -35,7 +37,8 @@ export function AdSlot() {
   );
 }
 
-const s = StyleSheet.create({
+const useS = makeStyles((C) =>
+  StyleSheet.create({
   box: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -52,4 +55,5 @@ const s = StyleSheet.create({
   body: { fontSize: 12, color: C.muted },
   cta: { minHeight: 44, paddingHorizontal: 12, borderRadius: 12, backgroundColor: C.chip, justifyContent: 'center' },
   ctaText: { fontSize: 13, fontWeight: '700', color: C.text },
-});
+  }),
+);

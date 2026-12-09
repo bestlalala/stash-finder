@@ -1,10 +1,13 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { goBack } from '@/lib/nav';
+import { makeStyles, useColors } from '@/theme/theme';
 
-import { C } from './ui';
+
 
 export function ScreenHeader({ title, subtitle, right }: { title: string; subtitle?: string; right?: React.ReactNode }) {
+  const C = useColors();
+  const s = useS();
   return (
     <View style={s.header}>
       <Pressable accessibilityRole="button" accessibilityLabel="뒤로" onPress={goBack} style={s.back}>
@@ -21,9 +24,11 @@ export function ScreenHeader({ title, subtitle, right }: { title: string; subtit
   );
 }
 
-const s = StyleSheet.create({
+const useS = makeStyles((C) =>
+  StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 12, paddingVertical: 8 },
   back: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   title: { fontSize: 18, fontWeight: '700', color: C.text },
   subtitle: { fontSize: 13, color: C.muted },
-});
+  }),
+);

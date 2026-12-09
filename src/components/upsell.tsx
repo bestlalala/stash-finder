@@ -1,10 +1,13 @@
 import { router } from 'expo-router';
 import { Text, View } from 'react-native';
 
-import { Button, C, styles } from './ui';
+import { Button, useStyles } from './ui';
+import { useColors } from '@/theme/theme';
 
 /** 한도에 닿은 순간에만 보여주는 안내. 하던 일은 막지 않아요 */
 export function UpsellNotice({ title, body, reason }: { title: string; body: string; reason: 'ai' | 'rooms' }) {
+  const C = useColors();
+  const styles = useStyles();
   return (
     <View style={[styles.card, { backgroundColor: C.warnSoft, borderColor: C.warnSoft }]}>
       <View style={{ gap: 4 }}>

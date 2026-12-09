@@ -4,11 +4,13 @@ import { useRecords } from '@/lib/records-context';
 import { FREE_LIMITS } from '@/lib/plan';
 import type { StashRecord } from '@/lib/types';
 
-import { C, Chip, SectionTitle, styles } from './ui';
+import { Chip, SectionTitle, useStyles } from './ui';
 import { UpsellNotice } from './upsell';
+import { useColors } from '@/theme/theme';
 
 /** AI가 지금 뭘 하고 있는지 한 줄로 */
 export function AiStatusLine({ record }: { record: StashRecord }) {
+  const C = useColors();
   if (record.aiStatus === 'pending') {
     return (
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -37,6 +39,8 @@ export function AiStatusLine({ record }: { record: StashRecord }) {
  * 추측은 자동으로 넣지 않고, 사용자가 눌러야 메모에 들어가요.
  */
 export function MemoBox({ record }: { record: StashRecord }) {
+  const C = useColors();
+  const styles = useStyles();
   const { updateRecord } = useRecords();
   const container = record.aiKind === 'container';
   const prompt = record.memoPrompt || (container ? '안이 안 보이는 수납함이에요. 뭘 넣었는지 적어 두면 나중에 바로 찾아요.' : '');

@@ -4,12 +4,16 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { PlaceView } from '@/components/place-view';
-import { Button, C, Chip, Photo, SectionTitle, styles } from '@/components/ui';
+import { Button, Chip, Photo, SectionTitle, useStyles } from '@/components/ui';
 import { goBack } from '@/lib/nav';
 import { useRecords } from '@/lib/records-context';
 import { isStale, lastSeen, relatedNames, searchRecords, timeAgo } from '@/lib/search';
+import { makeStyles, useColors } from '@/theme/theme';
 
 export default function Search() {
+  const C = useColors();
+  const styles = useStyles();
+  const s = useS();
   const params = useLocalSearchParams<{ q?: string }>();
   const [input, setInput] = useState(params.q ?? '');
   const [query, setQuery] = useState(params.q ?? '');
@@ -154,6 +158,9 @@ export default function Search() {
 }
 
 function TagsAndDate({ hit }: { hit: ReturnType<typeof searchRecords>[number] }) {
+  const C = useColors();
+  const styles = useStyles();
+  const s = useS();
   const r = hit.record;
   return (
     <View style={{ flex: 1, gap: 8 }}>
@@ -162,7 +169,7 @@ function TagsAndDate({ hit }: { hit: ReturnType<typeof searchRecords>[number] })
           <View
             key={t}
             style={[s.tag, hit.matchedTags.includes(t) && { backgroundColor: C.accentSoft }]}>
-            <Text style={{ fontSize: 13, color: hit.matchedTags.includes(t) ? '#1F49C2' : C.text }}>{t}</Text>
+            <Text style={{ fontSize: 13, color: hit.matchedTags.includes(t) ? C.accentPressed : C.text }}>{t}</Text>
           </View>
         ))}
       </View>
@@ -175,6 +182,8 @@ function TagsAndDate({ hit }: { hit: ReturnType<typeof searchRecords>[number] })
 }
 
 function AgeBadge({ ts, stale }: { ts: number; stale: boolean }) {
+  const C = useColors();
+  const s = useS();
   return (
     <View style={[s.badge, stale && { backgroundColor: C.warnSoft }]}>
       <Text style={{ fontSize: 12, color: stale ? C.warnText : C.muted }}>{timeAgo(ts)} 기록</Text>
@@ -182,7 +191,8 @@ function AgeBadge({ ts, stale }: { ts: number; stale: boolean }) {
   );
 }
 
-const s = StyleSheet.create({
+const useS = makeStyles((C) =>
+  StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 12, paddingTop: 8, paddingBottom: 8 },
   back: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   row: {
@@ -197,4 +207,5 @@ const s = StyleSheet.create({
   },
   tag: { paddingHorizontal: 10, paddingVertical: 3, borderRadius: 12, backgroundColor: C.chip },
   badge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8, backgroundColor: C.chip },
-});
+  }),
+);

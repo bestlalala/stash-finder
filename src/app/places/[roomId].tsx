@@ -8,16 +8,19 @@ import { RoomPinView } from '@/components/room-pin-view';
 import { ScreenHeader } from '@/components/screen-header';
 import { SpotCard } from '@/components/spot-card';
 import { SpotNamer } from '@/components/spot-namer';
-import { Button, C, SectionTitle, styles } from '@/components/ui';
+import { Button, SectionTitle, useStyles } from '@/components/ui';
 import { confirmDelete as confirm } from '@/lib/confirm';
 import { placeLabel } from '@/lib/furniture';
 import { roomMode, usePlaces } from '@/lib/places-context';
 import { useRecords } from '@/lib/records-context';
 import { pickRoomPhoto } from '@/lib/room-photo';
 import type { Spot } from '@/lib/types';
+import { useColors } from '@/theme/theme';
 
 /** 방 하나: 수납장(핀) 추가, 이름·그림 바꾸기, 삭제 */
 export default function RoomDetail() {
+  const C = useColors();
+  const styles = useStyles();
   const { roomId } = useLocalSearchParams<{ roomId: string }>();
   const { rooms, spotsIn, addSpot, updateSpot, deleteSpot, updateRoom, deleteRoom } = usePlaces();
   const { records, relabelSpot } = useRecords();

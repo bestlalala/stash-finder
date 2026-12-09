@@ -4,7 +4,10 @@ import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } fro
 
 import type { Room, Spot } from '@/lib/types';
 
-import { C } from './ui';
+import { pinHalo, shadow } from '@/theme/tokens';
+import { makeStyles, useColors } from '@/theme/theme';
+
+
 
 type Props = {
   room: Room;
@@ -25,6 +28,8 @@ const PIN = 30;
 
 // 사진은 항상 4:3, cover로 보여줘요. 그래야 어느 화면에서든 핀 좌표가 같은 자리를 가리켜요.
 export function RoomPinView({ room, spots, highlightId, onPressSpot, onPressPhoto, draft, showLabels = true, style }: Props) {
+  const C = useColors();
+  const s = useS();
   const [size, setSize] = useState({ w: 0, h: 0 });
   const frameRef = useRef<React.ComponentRef<typeof View>>(null);
 
@@ -77,7 +82,7 @@ export function RoomPinView({ room, spots, highlightId, onPressSpot, onPressPhot
                 </Pressable>
                 {showLabels || active ? (
                   <View pointerEvents="none" style={[s.label, active && { backgroundColor: C.accent }]}>
-                    <Text style={[s.labelText, active && { color: '#FFFFFF' }]} numberOfLines={1}>
+                    <Text style={[s.labelText, active && { color: C.onAccent }]} numberOfLines={1}>
                       {spot.name}
                     </Text>
                   </View>
@@ -98,8 +103,9 @@ export function RoomPinView({ room, spots, highlightId, onPressSpot, onPressPhot
   );
 }
 
-const s = StyleSheet.create({
-  frame: { width: '100%', aspectRatio: 4 / 3, borderRadius: 14, overflow: 'hidden', backgroundColor: C.placeholder },
+const useS = makeStyles((C) =>
+  StyleSheet.create({
+  frame: { width: '100%', aspectRatio: 4 / 3, borderRadius: 20, overflow: 'hidden', backgroundColor: C.placeholder },
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   pinWrap: { position: 'absolute', flexDirection: 'row', alignItems: 'center' },
   hit: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
@@ -109,20 +115,22 @@ const s = StyleSheet.create({
     borderRadius: PIN / 2,
     backgroundColor: C.text,
     borderWidth: 2,
-    borderColor: '#FFFFFF',
+    borderColor: C.surface,
+    boxShadow: shadow.pin,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  pinActive: { backgroundColor: C.accent, transform: [{ scale: 1.2 }], boxShadow: '0 0 0 6px rgba(36,87,230,0.3)' },
-  pinDraft: { backgroundColor: C.accent, opacity: 0.85 },
-  pinText: { color: '#FFFFFF', fontSize: 13, fontWeight: '700' },
+  pinActive: { backgroundColor: C.pin, transform: [{ scale: 1.2 }], boxShadow: pinHalo },
+  pinDraft: { backgroundColor: C.pin, opacity: 0.85 },
+  pinText: { color: C.onAccent, fontSize: 13, fontWeight: '700' },
   label: {
     marginLeft: -6,
     maxWidth: 120,
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 6,
-    backgroundColor: 'rgba(255,255,255,0.92)',
+    backgroundColor: C.surface,
   },
-  labelText: { fontSize: 11, color: C.text, fontWeight: '600' },
-});
+  labelText: { fontSize: 13, color: C.text, fontWeight: '600' },
+  }),
+);

@@ -6,9 +6,12 @@ import { goBack } from '@/lib/nav';
 import { persistPhoto } from '@/lib/photos';
 import { newId, useRecords } from '@/lib/records-context';
 import { useAutoTag } from '@/lib/use-auto-tag';
+import { camera } from '@/theme/tokens';
+import { makeStyles } from '@/theme/theme';
 
 /** 기록 1/2: 넣을 물건 찍기 */
 export default function ItemCapture() {
+  const s = useS();
   const { wanted } = useLocalSearchParams<{ wanted?: string }>();
   const { createRecord, removeWanted } = useRecords();
   const autoTag = useAutoTag();
@@ -51,7 +54,9 @@ export default function ItemCapture() {
   );
 }
 
-const s = StyleSheet.create({
-  banner: { marginHorizontal: 16, marginTop: 12, padding: 12, borderRadius: 14, backgroundColor: '#232323' },
-  bannerText: { color: '#D0D0D0', fontSize: 13, textAlign: 'center' },
-});
+const useS = makeStyles((C) =>
+  StyleSheet.create({
+  banner: { marginHorizontal: 16, marginTop: 12, padding: 12, borderRadius: 14, backgroundColor: camera.panel },
+  bannerText: { color: camera.textSub, fontSize: 15, textAlign: 'center' },
+  }),
+);
