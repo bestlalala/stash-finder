@@ -1,21 +1,8 @@
 import { Image } from 'expo-image';
 import { Pressable, StyleSheet, Text, TextInput, View, type StyleProp, type ViewStyle } from 'react-native';
 
-export const C = {
-  bg: '#F6F6F4',
-  surface: '#FFFFFF',
-  text: '#1A1A1A',
-  muted: '#5F5F5F',
-  line: '#DADAD6',
-  placeholder: '#E4E4E0',
-  chip: '#F0F0EC',
-  accent: '#2457E6',
-  accentSoft: '#EEF2FD',
-  warnSoft: '#FFF3E0',
-  warnText: '#8A4B00',
-  danger: '#C62828',
-  dark: '#161616',
-};
+import { makeStyles, useColors, type Colors } from '@/theme/theme';
+import { hit, radius, type } from '@/theme/tokens';
 
 type ButtonProps = {
   label: string;
@@ -26,29 +13,41 @@ type ButtonProps = {
 };
 
 export function Button({ label, onPress, variant = 'dark', disabled, style }: ButtonProps) {
-  const bg = { primary: C.accent, dark: C.text, soft: C.chip, ghost: 'transparent', danger: 'transparent' }[variant];
-  const fg =
-    variant === 'primary' || variant === 'dark'
-      ? '#FFFFFF'
-      : variant === 'ghost'
-        ? C.muted
-        : variant === 'danger'
-          ? C.danger
-          : C.text;
+  const C = useColors();
+  const styles = useStyles();
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityState={{ disabled }}
       onPress={onPress}
       disabled={disabled}
       style={({ pressed }) => [
         styles.button,
-        { backgroundColor: bg, opacity: disabled ? 0.4 : pressed ? 0.8 : 1 },
+        buttonSkin(C)[variant],
+        variant === 'primary' && pressed && { backgroundColor: C.accentPressed },
+        { opacity: disabled ? 0.4 : 1, transform: [{ scale: pressed && !disabled ? 0.97 : 1 }] },
         style,
       ]}>
-      <Text style={[styles.buttonText, { color: fg }]}>{label}</Text>
+      <Text style={[styles.buttonText, { color: buttonText(C)[variant] }]}>{label}</Text>
     </Pressable>
   );
 }
+
+const buttonSkin = (C: Colors): Record<NonNullable<ButtonProps['variant']>, ViewStyle> => ({
+  primary: { backgroundColor: C.accent },
+  dark: { backgroundColor: C.text },
+  soft: { backgroundColor: C.accentSoft },
+  ghost: { backgroundColor: 'transparent', borderWidth: 1.5, borderColor: C.line },
+  danger: { backgroundColor: 'transparent', minHeight: hit.min },
+});
+
+const buttonText = (C: Colors): Record<NonNullable<ButtonProps['variant']>, string> => ({
+  primary: C.onAccent,
+  dark: C.surface,
+  soft: C.accentPressed,
+  ghost: C.text,
+  danger: C.danger,
+});
 
 export function Chip({
   label,
@@ -61,6 +60,8 @@ export function Chip({
   onRemove?: () => void;
   selected?: boolean;
 }) {
+  const C = useColors();
+  const styles = useStyles();
   return (
     <Pressable
       accessibilityRole="button"
@@ -70,7 +71,7 @@ export function Chip({
         styles.chip,
         selected && { backgroundColor: C.accentSoft, borderColor: C.accent },
       ]}>
-      <Text style={[styles.chipText, selected && { color: C.accent, fontWeight: '600' }]}>
+      <Text style={[styles.chipText, selected && { color: C.accentPressed, fontWeight: '700' }]}>
         {label}
         {onRemove ? '  ×' : ''}
       </Text>
@@ -79,6 +80,8 @@ export function Chip({
 }
 
 export function TagEditor({ tags, onChange }: { tags: string[]; onChange: (tags: string[]) => void }) {
+  const C = useColors();
+  const styles = useStyles();
   return (
     <View style={{ gap: 8 }}>
       <View style={styles.wrap}>
@@ -87,7 +90,7 @@ export function TagEditor({ tags, onChange }: { tags: string[]; onChange: (tags:
         ))}
       </View>
       <TextInput
-        placeholder="+ 태그 추가 (입력 후 완료)"
+        placeholder="+ 태그 더하기 (적고 완료)"
         placeholderTextColor={C.muted}
         style={styles.input}
         returnKeyType="done"
@@ -102,6 +105,7 @@ export function TagEditor({ tags, onChange }: { tags: string[]; onChange: (tags:
 }
 
 export function Photo({ uri, label, size, style }: { uri: string | null; label?: string; size?: number; style?: StyleProp<ViewStyle> }) {
+  const styles = useStyles();
   const box = size ? { width: size, height: size } : null;
   return (
     <View style={[styles.photo, box, style]}>
@@ -110,7 +114,7 @@ export function Photo({ uri, label, size, style }: { uri: string | null; label?:
       ) : null}
       {label ? (
         <View style={styles.photoLabel}>
-          <Text style={{ fontSize: 11, color: C.text }}>{label}</Text>
+          <Text style={styles.photoLabelText}>{label}</Text>
         </View>
       ) : null}
     </View>
@@ -118,43 +122,48 @@ export function Photo({ uri, label, size, style }: { uri: string | null; label?:
 }
 
 export function SectionTitle({ children }: { children: React.ReactNode }) {
+  const styles = useStyles();
   return <Text style={styles.section}>{children}</Text>;
 }
 
-export const styles = StyleSheet.create({
-  button: { minHeight: 52, borderRadius: 14, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
-  buttonText: { fontSize: 16, fontWeight: '700' },
+/** 여러 화면이 같이 쓰는 스타일. 컴포넌트 안에서 const styles = useStyles(); */
+export const useStyles = makeStyles((C) =>
+  StyleSheet.create({
+  button: { minHeight: 56, borderRadius: radius.control, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 },
+  buttonText: { ...type.label },
   chip: {
-    minHeight: 36,
-    paddingHorizontal: 12,
-    borderRadius: 18,
-    borderWidth: 1,
+    minHeight: hit.min,
+    paddingHorizontal: 16,
+    borderRadius: 14,
+    borderWidth: 1.5,
     borderColor: C.line,
-    backgroundColor: C.bg,
+    backgroundColor: C.surface,
     justifyContent: 'center',
   },
-  chipText: { fontSize: 14, color: C.text },
+  chipText: { fontSize: 17, lineHeight: 24, fontWeight: '500', color: C.text },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   input: {
-    minHeight: 46,
-    borderWidth: 1,
+    minHeight: 56,
+    borderWidth: 1.5,
     borderColor: C.line,
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    fontSize: 15,
+    borderRadius: radius.control,
+    paddingHorizontal: 16,
+    fontSize: 17,
     color: C.text,
     backgroundColor: C.surface,
   },
-  photo: { backgroundColor: C.placeholder, borderRadius: 12, overflow: 'hidden' },
+  photo: { backgroundColor: C.sunk, borderRadius: 20, overflow: 'hidden' },
   photoLabel: {
     position: 'absolute',
-    left: 6,
-    bottom: 6,
-    backgroundColor: 'rgba(255,255,255,0.9)',
-    borderRadius: 6,
-    paddingHorizontal: 6,
-    paddingVertical: 1,
+    left: 8,
+    top: 8,
+    backgroundColor: 'rgba(42,33,27,0.78)',
+    borderRadius: radius.pill,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
   },
-  section: { fontSize: 14, fontWeight: '500', color: C.muted },
-  card: { backgroundColor: C.surface, borderRadius: 18, borderWidth: 1, borderColor: C.line, padding: 16, gap: 12 },
-});
+  photoLabelText: { fontSize: 13, lineHeight: 18, fontWeight: '700', color: '#FFFFFF' },
+  section: { ...type.caption, fontWeight: '700', color: C.textSub },
+  card: { backgroundColor: C.surface, borderRadius: radius.card, borderWidth: 1, borderColor: C.line, padding: 20, gap: 12 },
+}),
+);

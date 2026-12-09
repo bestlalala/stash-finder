@@ -5,18 +5,21 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ScreenHeader } from '@/components/screen-header';
 import { UpsellNotice } from '@/components/upsell';
-import { Button, C, Chip, Photo, SectionTitle, styles } from '@/components/ui';
+import { Button, Chip, Photo, SectionTitle, useStyles } from '@/components/ui';
 import { useEntitlements } from '@/lib/entitlements-context';
 import { goBack } from '@/lib/nav';
 import { FREE_LIMITS } from '@/lib/plan';
 import { usePlaces } from '@/lib/places-context';
 import { pickRoomPhoto } from '@/lib/room-photo';
 import type { RoomMode } from '@/lib/types';
+import { useColors } from '@/theme/theme';
 
 const ROOM_NAMES = ['원룸', '안방', '작은방', '거실', '주방', '드레스룸', '베란다', '창고', '현관', '세탁실'];
 
 /** 방 추가: 이름 + 방식(사진/그림). recordId가 있으면 위치 고르기 중에 들어온 거예요 */
 export default function NewRoom() {
+  const C = useColors();
+  const styles = useStyles();
   const { recordId } = useLocalSearchParams<{ recordId?: string }>();
   const { rooms, addRoom } = usePlaces();
   const { roomLimit } = useEntitlements();
@@ -116,6 +119,8 @@ export default function NewRoom() {
 }
 
 function ModeCard({ selected, title, body, onPress }: { selected: boolean; title: string; body: string; onPress: () => void }) {
+  const C = useColors();
+  const styles = useStyles();
   return (
     <Pressable
       accessibilityRole="radio"

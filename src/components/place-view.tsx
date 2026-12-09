@@ -5,10 +5,12 @@ import { roomMode, usePlaces } from '@/lib/places-context';
 
 import { FurnitureView } from './furniture-view';
 import { RoomPinView } from './room-pin-view';
-import { C } from './ui';
+import { useColors } from '@/theme/theme';
+
 
 /** 기록의 위치를 그림으로: 방 사진 + 핀, 그리고 수납장 그림이 있으면 칸까지 강조 */
 export function PlaceView({ spotId, cellId }: { spotId: string | null | undefined; cellId: string | null | undefined }) {
+  const C = useColors();
   const { getSpot, getRoom, spotsIn } = usePlaces();
   const spot = getSpot(spotId);
   const room = spot ? getRoom(spot.roomId) : undefined;

@@ -1,0 +1,99 @@
+// 어따둠 디자인 토큰 — "사진 앨범 + 지도 핀"
+// 크림 종이 바탕 + 토마토 핀 포인트 컬러 1개. 상태는 색 + 아이콘 + 말을 항상 같이 쓴다.
+// 디자인 캔버스의 '토큰' 보드와 같은 값이다. 값을 바꿀 땐 캔버스도 같이 바꾼다.
+
+export const light = {
+  bg: '#F5EFE6',
+  surface: '#FFFBF5',
+  sunk: '#EDE4D6',
+  line: '#E2D8C9',
+  text: '#2A211B',
+  textSub: '#6B5D50',
+  accent: '#C9401A',
+  accentPressed: '#9E3112',
+  accentSoft: '#FBE2D6',
+  onAccent: '#FFFFFF',
+  pin: '#E2502A',
+  pendingBg: '#F8E6BC',
+  pendingFg: '#6A4300',
+  warnBg: '#F7DAD4',
+  warnFg: '#9B2316',
+  wantedBg: '#DCE9E1',
+  wantedFg: '#245544',
+  staleBg: '#E6DED2',
+  staleFg: '#4F443A',
+  cellDrawer: '#F1E3CC',
+  cellShelf: '#F7F0E4',
+  cellDoor: '#EADCC6',
+  stroke: '#4A3E34',
+};
+
+export type Palette = typeof light;
+
+export const dark: Palette = {
+  bg: '#1C1714',
+  surface: '#27201B',
+  sunk: '#14100E',
+  line: '#3D342C',
+  text: '#F3ECE2',
+  textSub: '#BDB0A1',
+  accent: '#FF7A50',
+  accentPressed: '#FF9670',
+  accentSoft: '#4A2418',
+  onAccent: '#1C1714',
+  pin: '#FF7A50',
+  pendingBg: '#3A2C10',
+  pendingFg: '#F2C66B',
+  warnBg: '#3E1A14',
+  warnFg: '#FF9A86',
+  wantedBg: '#17302A',
+  wantedFg: '#8FD0B5',
+  staleBg: '#2E2722',
+  staleFg: '#CBBFB0',
+  cellDrawer: '#3A2F25',
+  cellShelf: '#2F2720',
+  cellDoor: '#43372C',
+  stroke: '#CBBFB0',
+};
+
+/** 카메라 화면처럼 항상 어두운 화면용 */
+export const camera = {
+  bg: '#14100E',
+  viewfinder: '#2A231E',
+  text: '#FFFBF5',
+  textSub: '#CBBFB0',
+  track: '#5A4E44',
+  scrim: 'rgba(20,16,14,0.45)',
+  panel: 'rgba(255,251,245,0.12)',
+};
+
+export const type = {
+  display: { fontSize: 32, lineHeight: 40, fontWeight: '800' },
+  title: { fontSize: 26, lineHeight: 34, fontWeight: '800' },
+  heading: { fontSize: 21, lineHeight: 28, fontWeight: '700' },
+  label: { fontSize: 17, lineHeight: 24, fontWeight: '700' },
+  body: { fontSize: 17, lineHeight: 26, fontWeight: '400' },
+  caption: { fontSize: 15, lineHeight: 22, fontWeight: '500' },
+} as const;
+
+export const space = { xs: 4, s: 8, m: 12, md: 16, l: 20, xl: 24, xxl: 32, screen: 20 } as const;
+export const radius = { chip: 10, control: 18, card: 24, sheet: 28, pill: 999 } as const;
+export const hit = { min: 48, cta: 60 } as const;
+
+/** 그림자는 두 개만. 카드는 그림자 없이 1px line, 떠 있는 것(CTA·시트)만 float. */
+export const shadow = {
+  float: '0 8px 20px rgba(60,36,18,0.14)',
+  pin: '0 2px 4px rgba(60,36,18,0.28)',
+} as const;
+
+/** 고른 핀 둘레 (색 + 크기 + 이름표로 같이 표시) */
+export const pinHalo = '0 0 0 6px rgba(226,80,42,0.28)';
+
+/** ms. 모션 줄이기 설정이면 fade만 쓴다. */
+export const motion = {
+  press: 120,
+  fade: 200,
+  pinDrop: 300,
+  reveal: 350,
+  easing: [0.2, 0.8, 0.2, 1] as const,
+} as const;

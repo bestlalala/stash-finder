@@ -4,7 +4,10 @@ import { useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Button, C } from './ui';
+import { camera, hit } from '@/theme/tokens';
+
+import { Button } from './ui';
+import { makeStyles } from '@/theme/theme';
 
 type Props = {
   title: string;
@@ -21,6 +24,7 @@ type Props = {
 };
 
 export function CameraScreen({ title, step, hint, onClose, onCaptured, top, bottom, right }: Props) {
+  const s = useS();
   const [permission, requestPermission] = useCameraPermissions();
   const cameraRef = useRef<CameraView>(null);
   const [ready, setReady] = useState(false);
@@ -55,8 +59,8 @@ export function CameraScreen({ title, step, hint, onClose, onCaptured, top, bott
         <View style={{ alignItems: 'center', gap: 6 }}>
           <Text style={s.title}>{title}</Text>
           <View style={{ flexDirection: 'row', gap: 4 }} accessibilityLabel={`2단계 중 ${step}단계`}>
-            <View style={[s.bar, { backgroundColor: '#FFFFFF' }]} />
-            <View style={[s.bar, { backgroundColor: step === 2 ? '#FFFFFF' : '#555555' }]} />
+            <View style={[s.bar, { backgroundColor: camera.text }]} />
+            <View style={[s.bar, { backgroundColor: step === 2 ? camera.text : camera.track }]} />
           </View>
         </View>
         <View style={s.iconBtn} />
@@ -115,34 +119,36 @@ export function CameraScreen({ title, step, hint, onClose, onCaptured, top, bott
   );
 }
 
-const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: C.dark },
+const useS = makeStyles((C) =>
+  StyleSheet.create({
+  root: { flex: 1, backgroundColor: camera.bg },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12, paddingVertical: 8 },
-  iconBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  close: { color: '#FFFFFF', fontSize: 20 },
-  title: { color: '#FFFFFF', fontSize: 16, fontWeight: '700' },
+  iconBtn: { width: hit.min, height: hit.min, alignItems: 'center', justifyContent: 'center' },
+  close: { color: camera.text, fontSize: 20 },
+  title: { color: camera.text, fontSize: 17, fontWeight: '700' },
   bar: { width: 28, height: 4, borderRadius: 2 },
-  viewfinder: { flex: 1, marginHorizontal: 16, marginTop: 8, borderRadius: 20, overflow: 'hidden', backgroundColor: '#2A2A2A' },
+  viewfinder: { flex: 1, marginHorizontal: 16, marginTop: 8, borderRadius: 20, overflow: 'hidden', backgroundColor: camera.viewfinder },
   hint: {
     position: 'absolute',
     top: 14,
     left: 0,
     right: 0,
     textAlign: 'center',
-    color: '#FFFFFF',
-    fontSize: 14,
-    textShadowColor: 'rgba(0,0,0,0.6)',
+    color: camera.text,
+    fontSize: 15,
+    textShadowColor: 'rgba(20,16,14,0.6)',
     textShadowRadius: 4,
   },
   permission: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 14, padding: 24 },
-  permissionText: { color: '#FFFFFF', fontSize: 15, textAlign: 'center' },
-  permissionHint: { color: '#BDBDBD', fontSize: 13 },
-  busy: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.4)', alignItems: 'center', justifyContent: 'center' },
+  permissionText: { color: camera.text, fontSize: 15, textAlign: 'center' },
+  permissionHint: { color: camera.textSub, fontSize: 15 },
+  busy: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: camera.scrim, alignItems: 'center', justifyContent: 'center' },
   controls: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 32, paddingVertical: 20 },
-  shutter: { width: 80, height: 80, borderRadius: 40, borderWidth: 4, borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
-  shutterInner: { width: 62, height: 62, borderRadius: 31, backgroundColor: '#FFFFFF' },
+  shutter: { width: 80, height: 80, borderRadius: 40, borderWidth: 4, borderColor: camera.text, alignItems: 'center', justifyContent: 'center' },
+  shutterInner: { width: 62, height: 62, borderRadius: 31, backgroundColor: camera.text },
   side: { width: 56, alignItems: 'center', gap: 6 },
-  sideIcon: { width: 48, height: 48, borderRadius: 10, borderWidth: 1.5, borderColor: '#8A8A8A', alignItems: 'center', justifyContent: 'center' },
-  sideGlyph: { color: '#FFFFFF', fontSize: 20 },
-  sideText: { color: '#FFFFFF', fontSize: 12 },
-});
+  sideIcon: { width: 48, height: 48, borderRadius: 14, borderWidth: 1.5, borderColor: camera.track, alignItems: 'center', justifyContent: 'center' },
+  sideGlyph: { color: camera.text, fontSize: 20 },
+  sideText: { color: camera.text, fontSize: 13 },
+  }),
+);

@@ -1,5 +1,28 @@
 This is an Expo/React Native mobile application. Prioritize mobile-first patterns, performance, and cross-platform compatibility.
 
+## Service overview — 어따둠 (stash-finder)
+
+**One line**: 오래 넣어둘 물건을 넣을 때 사진 한 장 찍어두면, 몇 달 뒤 검색해서 어디 있는지 찾아주는 앱. Korean UI (해요체), data stored on-device (AsyncStorage).
+
+**Problem**: 계절옷·이불·선풍기·캠핑용품·명절 장식·서류·여분 부품 같은 가끔 쓰는 물건은 넣어둔 뒤 위치를 잊는다. 목록을 직접 타이핑하는 앱은 오래 못 가므로 "찍기만 하면" 되게 한다.
+
+**Core flows**
+1. 기록 (넣을 때): 물건 찍기 → 위치 찍기 → 저장 확인. AI가 사진에서 태그·메모를 자동 작성 (`src/lib/tagger.ts`는 아직 임시 구현). 물건 사진은 건너뛸 수 있고, 위치 사진을 나중에 찍으면 홈에 "위치 사진 남음"으로 남는다.
+2. 검색 (찾을 때): "뭘 찾으세요?" → 찾으면 "여기 있어요 · 안방 › 서랍장 › 2단" + 물건/위치 사진 + 위치 그림, "여기 있었어요" 확인 시 기록 날짜 갱신. 못 찾으면 "찾으면 알려주세요"(WantedItem)로 남기고 나중에 바로 기록하게 한다.
+3. 우리집 공간 (위치 체계: 방 › 수납장 › 칸): 방은 두 방식. 사진 방 = 방 전체 사진 위에 핀 꽂기, 그림 방 = 사진 없이 수납장 그림 프리셋(`src/lib/furniture.ts`, 19종) 고르기. 칸은 서랍/선반/문. 프리셋 id·칸 id는 저장된 기록이 참조하므로 바꾸지 않는다.
+
+**Key types** (`src/lib/types.ts`): `StashRecord`(status: `pending_location` | `complete`), `WantedItem`, `Room`, `Spot`.
+
+**Screens**: 홈(검색, 찾으셨어요? 카드, 위치 사진 남음/위치 미정 배너, 최근 기록 그리드), 기록 4단계(`record/item`, `waiting`, `location`, `saved`), 검색 결과(`search`), 방 목록/상세/추가/핀 고르기(`places/*`).
+
+**Users & context**: 부모님 세대까지 쓰는 가정 사용자. 기록은 물건을 손에 든 한 손 조작 순간, 검색은 급한 순간이라 위치가 한눈에 보여야 한다. 사진이 콘텐츠 자체다. 큰 터치 영역(48px+), 읽기 쉬운 글자 크기, 색만으로 상태 구분하지 않기.
+
+**Design direction (initial)**: "사진 앨범 + 지도 핀". 핀과 수납장 일러스트가 브랜드 시각 언어. 따뜻한 종이/크림 계열 중성색 배경, 포인트 컬러 1개, 큰 라운드, 벤토 그리드, 사진 중심. 파란 버튼 + 회색 기본 템플릿 느낌, 보라 그라데이션/글라스모피즘 남발, 차가운 업무용 재고 앱 분위기는 피한다. 포인트 컬러는 토마토 핀(#C9401A, 핀 #E2502A), 바탕은 종이색(#F5EFE6).
+
+**Theming**: 토큰은 `src/theme/tokens.ts`(light/dark/type/space/radius/hit/shadow/motion). 색은 하드코딩하지 말고 컴포넌트 안에서 `const C = useColors()`, 스타일은 파일 밖에 `const useS = makeStyles((C) => StyleSheet.create({...}))`로 만들고 컴포넌트 안에서 `const s = useS()` (`src/theme/theme.ts`). 공통 스타일은 `useStyles()`(`src/components/ui.tsx`). 라이트/다크는 시스템 설정을 따른다. 앱 아이콘·스플래시는 `scripts/make-icons.swift`, `scripts/make-splash.swift`로 다시 만든다.
+
+**Roadmap** (README 기준): 실제 비전 LLM 태깅(서버 함수, API 키는 앱에 넣지 않음), 방 사진 핀 꽂기 개선·사진첩 다중 가져오기, 서버 저장과 가족 공유.
+
 ## Expo has changed — do not trust your training data
 
 Expo ships breaking changes every SDK release. APIs you remember are likely renamed, moved, or removed. Before writing any code that touches an Expo, EAS, or React Native API:

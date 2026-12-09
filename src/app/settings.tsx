@@ -5,13 +5,14 @@ import { ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ScreenHeader } from '@/components/screen-header';
-import { Button, C, SectionTitle, styles } from '@/components/ui';
+import { Button, SectionTitle, useStyles } from '@/components/ui';
 import { type AiPrefs, loadAiPrefs, saveAiPrefs } from '@/lib/ai-prefs';
 import { notify } from '@/lib/confirm';
 import { useEntitlements } from '@/lib/entitlements-context';
 import { usePlaces } from '@/lib/places-context';
 import { LEGAL_URLS } from '@/lib/plan';
 import { useRecords } from '@/lib/records-context';
+import { makeStyles, useColors } from '@/theme/theme';
 
 function formatDate(ms: number) {
   const d = new Date(ms);
@@ -20,6 +21,8 @@ function formatDate(ms: number) {
 
 /** 내 플랜: 지금 요금제, 이번 달 사용량, 구매 복원 */
 export default function Settings() {
+  const C = useColors();
+  const styles = useStyles();
   const ent = useEntitlements();
   const { rooms } = usePlaces();
   const { records } = useRecords();
@@ -89,6 +92,8 @@ export default function Settings() {
 }
 
 function UsageRow({ label, used, limit, unit }: { label: string; used: number; limit: number; unit: string }) {
+  const C = useColors();
+  const s = useS();
   const finite = Number.isFinite(limit);
   const full = finite && used >= limit;
   const ratio = finite ? Math.min(1, used / limit) : 0;
@@ -112,7 +117,9 @@ function UsageRow({ label, used, limit, unit }: { label: string; used: number; l
   );
 }
 
-const s = StyleSheet.create({
+const useS = makeStyles((C) =>
+  StyleSheet.create({
   track: { height: 6, borderRadius: 3, backgroundColor: C.chip, overflow: 'hidden' },
   fill: { height: 6, borderRadius: 3 },
-});
+  }),
+);

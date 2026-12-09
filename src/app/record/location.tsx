@@ -8,9 +8,12 @@ import { persistPhoto } from '@/lib/photos';
 import { usePlaces } from '@/lib/places-context';
 import { newId, useRecords } from '@/lib/records-context';
 import { useAutoTag } from '@/lib/use-auto-tag';
+import { camera } from '@/theme/tokens';
+import { makeStyles } from '@/theme/theme';
 
 /** 기록 2/2: 어디에 넣었는지 찍기. id가 없으면 물건 찍기를 건너뛴 경우라 여기서 기록을 만들어요. */
 export default function LocationCapture() {
+  const s = useS();
   const params = useLocalSearchParams<{ id?: string; wanted?: string }>();
   const { records, recentPlaces, createRecord, updateRecord, deleteRecord, removeWanted } = useRecords();
   const autoTag = useAutoTag();
@@ -108,20 +111,22 @@ export default function LocationCapture() {
   );
 }
 
-const s = StyleSheet.create({
+const useS = makeStyles((C) =>
+  StyleSheet.create({
   top: { paddingHorizontal: 16, gap: 8 },
   picker: {
     minHeight: 48,
     borderRadius: 12,
     paddingHorizontal: 14,
-    backgroundColor: 'rgba(255,255,255,0.12)',
+    backgroundColor: camera.panel,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
   },
-  pickerLabel: { color: '#BDBDBD', fontSize: 13 },
-  pickerValue: { color: '#FFFFFF', fontSize: 15, fontWeight: '600', flex: 1 },
-  pickerAction: { color: '#C9D6FF', fontSize: 14, fontWeight: '600' },
+  pickerLabel: { color: camera.textSub, fontSize: 15 },
+  pickerValue: { color: camera.text, fontSize: 17, fontWeight: '600', flex: 1 },
+  pickerAction: { color: C.accentSoft, fontSize: 15, fontWeight: '600' },
   itemRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginHorizontal: 16, marginTop: 12 },
-  itemText: { color: '#D0D0D0', fontSize: 13, flex: 1 },
-});
+  itemText: { color: camera.textSub, fontSize: 15, flex: 1 },
+  }),
+);
