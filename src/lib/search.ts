@@ -1,6 +1,8 @@
+import type { Language } from '../i18n/languages';
 import type { StashRecord } from './types';
 
 // 같은 물건을 다르게 부르는 경우. 나중에는 AI나 임베딩 검색으로 바꿔요.
+// 언어를 나누지 않고 모두 찾아요. 한국어 사용자가 영어로 쳐도, 기록 언어가 섞여도 찾게요.
 const SYNONYM_GROUPS = [
   ['전기장판', '전기요', '온수매트', '전기매트'],
   ['랜턴', '캠핑 랜턴', '캠핑 조명', '손전등', '후레쉬'],
@@ -8,10 +10,27 @@ const SYNONYM_GROUPS = [
   ['담요', '극세사 담요', '무릎담요'],
   ['서류', '서류 파일', '보증서', '계약서'],
   ['공구', '드라이버', '드라이버 세트', '망치'],
+  ['electric blanket', 'heated blanket', 'heating pad', 'electric mattress pad'],
+  ['comforter', 'duvet', 'quilt', 'bedspread'],
+  ['blanket', 'throw', 'fleece blanket'],
+  ['lantern', 'camping lantern', 'flashlight', 'torch'],
+  ['storage bin', 'storage box', 'tote', 'plastic bin'],
+  ['documents', 'papers', 'warranty', 'paperwork', 'files'],
+  ['tools', 'toolbox', 'screwdriver', 'hammer'],
+  ['christmas decorations', 'holiday decorations', 'ornaments', 'xmas decorations'],
 ];
 
+/**
+ * 비교용 정규화: 전각·반각 통일(NFKC), 공백 제거, 소문자, 악센트 제거(café → cafe).
+ * 한글은 NFKC로 조합형이 되므로 악센트 제거에 영향받지 않아요.
+ */
 export function normalize(s: string) {
-  return s.replace(/\s+/g, '').toLowerCase();
+  return s
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .normalize('NFKC')
+    .replace(/\s+/g, '')
+    .toLowerCase();
 }
 
 export function expandQuery(query: string): string[] {
@@ -70,13 +89,35 @@ export function lastSeen(r: StashRecord) {
   return Math.max(r.createdAt, r.confirmedAt ?? 0);
 }
 
-export function timeAgo(ts: number, now = Date.now()) {
+// 이 파일은 Node 테스트에서도 불러서 i18n 문구 파일을 import하지 않고 여기에 둬요
+const plural = (n: number, unit: string) => `${n} ${unit}${n === 1 ? '' : 's'} ago`;
+type AgoText = { today: string } & Record<'days' | 'weeks' | 'months' | 'years', (n: number) => string>;
+
+const AGO: Record<Language, AgoText> = {
+  ko: {
+    today: '오늘',
+    days: (n) => `${n}일 전`,
+    weeks: (n) => `${n}주 전`,
+    months: (n) => `${n}개월 전`,
+    years: (n) => `${n}년 전`,
+  },
+  en: {
+    today: 'Today',
+    days: (n) => plural(n, 'day'),
+    weeks: (n) => plural(n, 'week'),
+    months: (n) => plural(n, 'month'),
+    years: (n) => plural(n, 'year'),
+  },
+};
+
+export function timeAgo(ts: number, now = Date.now(), language: Language = 'ko') {
+  const t = AGO[language];
   const days = Math.floor((now - ts) / 86_400_000);
-  if (days < 1) return '오늘';
-  if (days < 7) return `${days}일 전`;
-  if (days < 30) return `${Math.floor(days / 7)}주 전`;
-  if (days < 365) return `${Math.floor(days / 30)}개월 전`;
-  return `${Math.floor(days / 365)}년 전`;
+  if (days < 1) return t.today;
+  if (days < 7) return t.days(days);
+  if (days < 30) return t.weeks(Math.floor(days / 7));
+  if (days < 365) return t.months(Math.floor(days / 30));
+  return t.years(Math.floor(days / 365));
 }
 
 /** 1년 넘게 확인 안 된 기록은 믿기 어렵다고 표시해요 */

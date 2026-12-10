@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { needsName, searchRecords } from './search.ts';
+import { needsName, searchRecords, timeAgo } from './search.ts';
 import type { StashRecord } from './types.ts';
 
 function rec(over: Partial<StashRecord>): StashRecord {
@@ -44,4 +44,21 @@ test('needsName: 검색에 걸릴 글자가 하나도 없을 때만', () => {
   assert.equal(needsName(rec({ memo: '겨울 이불' })), false);
   assert.equal(needsName(rec({ labelText: '겨울' })), false);
   assert.equal(needsName(rec({ aliases: ['차렵이불'] })), false);
+});
+
+test('matches English tags case- and accent-insensitively', () => {
+  const r = rec({ tags: ['Café Mugs'] });
+  assert.equal(searchRecords([r], 'cafe mugs').length, 1);
+});
+
+test('expands English synonyms', () => {
+  const r = rec({ tags: ['comforter'] });
+  assert.equal(searchRecords([r], 'duvet').length, 1);
+});
+
+test('timeAgo speaks the requested language', () => {
+  const day = 86_400_000;
+  assert.equal(timeAgo(0, 3 * day), '3일 전');
+  assert.equal(timeAgo(0, 1 * day, 'en'), '1 day ago');
+  assert.equal(timeAgo(0, 14 * day, 'en'), '2 weeks ago');
 });

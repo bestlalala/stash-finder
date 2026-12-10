@@ -169,3 +169,17 @@ test('counts the month in Seoul time', async () => {
   assert.equal(monthKeySeoul(new Date('2026-12-31T14:59:00Z')), '2026-12');
   assert.equal(daySeoul(new Date('2026-12-31T16:00:00Z')), '2027-01-01');
 });
+
+test('passes the requested language to the model, ignoring non-strings', async () => {
+  const seen: (string | undefined)[] = [];
+  const { deps } = setup({
+    callModel: async (_image, language) => {
+      seen.push(language);
+      return { ok: true, result: RESULT };
+    },
+  });
+  await handleTag(req({ ...OK_BODY, language: 'en' }), deps);
+  await handleTag(req({ ...OK_BODY, language: 42 }), deps);
+  await handleTag(req(OK_BODY), deps);
+  assert.deepEqual(seen, ['en', undefined, undefined]);
+});
