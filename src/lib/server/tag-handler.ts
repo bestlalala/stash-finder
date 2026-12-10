@@ -27,7 +27,8 @@ export type TagDeps = {
   quota: QuotaDeps | null;
   /** 인스턴스 안에서만 세는 분당 제한 */
   localRateLimited: (key: string) => boolean;
-  callModel: (image: string) => Promise<ModelOutcome>;
+  /** language는 앱이 보낸 값 그대로예요(없을 수 있어요). 모르는 값이면 callModel이 기본 언어로 처리해요 */
+  callModel: (image: string, language: string | undefined) => Promise<ModelOutcome>;
   limits: { freeMonthly: number; dailyCap: number; maxImageChars: number };
 };
 
@@ -52,9 +53,9 @@ function bearer(request: Request) {
   return header.startsWith('Bearer ') ? header.slice(7).trim() : '';
 }
 
-async function runModel(image: string, deps: TagDeps): Promise<ModelOutcome> {
+async function runModel(image: string, language: string | undefined, deps: TagDeps): Promise<ModelOutcome> {
   try {
-    return await deps.callModel(image);
+    return await deps.callModel(image, language);
   } catch (error) {
     console.error('AI tag error:', error);
     return { ok: false, code: 'ai_error', status: 502 };
@@ -62,7 +63,7 @@ async function runModel(image: string, deps: TagDeps): Promise<ModelOutcome> {
 }
 
 export async function handleTag(request: Request, deps: TagDeps): Promise<Response> {
-  let body: { image?: unknown; installId?: unknown } | null;
+  let body: { image?: unknown; installId?: unknown; language?: unknown } | null;
   try {
     body = (await request.json()) as typeof body;
   } catch {
@@ -71,13 +72,14 @@ export async function handleTag(request: Request, deps: TagDeps): Promise<Respon
   const { image, installId } = body ?? {};
   if (typeof image !== 'string' || !image || image.length > deps.limits.maxImageChars) return fail('bad_request', 400);
   if (typeof installId !== 'string' || installId.length < 8 || installId.length > 64) return fail('bad_request', 400);
+  const language = typeof body?.language === 'string' && body.language.length <= 16 ? body.language : undefined;
 
   const { quota } = deps;
 
   // 개발 모드: 한도 검사 없이 분당 제한만
   if (!quota) {
     if (deps.localRateLimited(installId)) return fail('rate_limited', 429);
-    const outcome = await runModel(image, deps);
+    const outcome = await runModel(image, language, deps);
     return outcome.ok ? Response.json(outcome.result) : fail(outcome.code, outcome.status);
   }
 
@@ -120,7 +122,7 @@ export async function handleTag(request: Request, deps: TagDeps): Promise<Respon
     return fail('service_busy', 503);
   }
 
-  const outcome = await runModel(image, deps);
+  const outcome = await runModel(image, language, deps);
   if (!outcome.ok) {
     await refund(true);
     return fail(outcome.code, outcome.status);
