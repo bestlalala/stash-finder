@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { searchRecords } from './search.ts';
+import { needsName, searchRecords } from './search.ts';
 import type { StashRecord } from './types.ts';
 
 function rec(over: Partial<StashRecord>): StashRecord {
@@ -35,4 +35,13 @@ test('does not break on records without aliases', () => {
   const r = rec({ tags: ['전기장판'] });
   assert.equal(searchRecords([r], '온수매트').length, 1); // 기존 동의어 사전
   assert.equal(searchRecords([r], '전혀없는물건').length, 0);
+});
+
+test('needsName: 검색에 걸릴 글자가 하나도 없을 때만', () => {
+  assert.equal(needsName(rec({})), true);
+  assert.equal(needsName(rec({ memo: '  ' })), true);
+  assert.equal(needsName(rec({ tags: ['이불'] })), false);
+  assert.equal(needsName(rec({ memo: '겨울 이불' })), false);
+  assert.equal(needsName(rec({ labelText: '겨울' })), false);
+  assert.equal(needsName(rec({ aliases: ['차렵이불'] })), false);
 });

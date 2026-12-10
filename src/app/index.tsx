@@ -7,7 +7,8 @@ import { AdSlot } from '@/components/ad-slot';
 import { ActionRow, Button, Photo, SectionTitle, useStyles } from '@/components/ui';
 import { useEntitlements } from '@/lib/entitlements-context';
 import { useRecords } from '@/lib/records-context';
-import { timeAgo } from '@/lib/search';
+import { displayName, needsName, timeAgo } from '@/lib/search';
+import type { StashRecord } from '@/lib/types';
 import { shadow } from '@/theme/tokens';
 import { makeStyles, useColors } from '@/theme/theme';
 
@@ -128,10 +129,7 @@ export default function Home() {
                   onPress={() => router.push({ pathname: '/record/saved', params: { id: r.id } })}
                   style={s.cell}>
                   <Photo uri={r.itemPhotoUri ?? r.locationPhotoUri} style={{ height: 96 }} />
-                  <Text style={{ fontSize: 14, fontWeight: '500', color: C.text }} numberOfLines={1}>
-                    {r.tags[0] ?? '태그 없음'}
-                    {r.tags.length > 1 ? ` 외 ${r.tags.length - 1}` : ''}
-                  </Text>
+                  <RecordName record={r} />
                   <Text style={{ fontSize: 12, color: C.muted }} numberOfLines={1}>
                     {r.location || '위치 미정'} · {timeAgo(r.createdAt)}
                   </Text>
@@ -152,6 +150,28 @@ export default function Home() {
         <Text style={{ color: C.onAccent, fontSize: 30, lineHeight: 32 }}>+</Text>
       </Pressable>
     </SafeAreaView>
+  );
+}
+
+/** 최근 기록 카드의 이름 줄. 이름이 없으면 적어 달라는 표시를 해요 */
+function RecordName({ record: r }: { record: StashRecord }) {
+  const C = useColors();
+  const s = useS();
+  if (needsName(r)) {
+    const pending = r.aiStatus === 'pending';
+    return (
+      <View style={[s.nameTag, pending && { backgroundColor: C.chip }]}>
+        <Text style={{ fontSize: 14, fontWeight: '700', color: pending ? C.muted : C.warnText }} numberOfLines={1}>
+          {pending ? 'AI가 보는 중' : '✎ 이름 적기'}
+        </Text>
+      </View>
+    );
+  }
+  return (
+    <Text style={{ fontSize: 14, fontWeight: '500', color: C.text }} numberOfLines={1}>
+      {displayName(r)}
+      {r.tags.length > 1 ? ` 외 ${r.tags.length - 1}` : ''}
+    </Text>
   );
 }
 
@@ -176,6 +196,7 @@ const useS = makeStyles((C) =>
   example: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12, backgroundColor: C.chip },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   cell: { width: '47%', gap: 6 },
+  nameTag: { alignSelf: 'flex-start', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 8, backgroundColor: C.warnSoft },
   fab: {
     position: 'absolute',
     right: 20,

@@ -95,3 +95,23 @@ export function MemoBox({ record }: { record: StashRecord }) {
     </View>
   );
 }
+
+/**
+ * 검색에 걸릴 이름이 하나도 없을 때 태그 칸을 감싸서 눈에 띄게 해요.
+ * 색만이 아니라 제목과 이유를 글로 적어요.
+ */
+export function NameNeeded({ children }: { children: React.ReactNode }) {
+  const C = useColors();
+  const styles = useStyles();
+  return (
+    <View style={[styles.card, { borderColor: C.warnText, borderWidth: 1.5, backgroundColor: C.warnSoft }]}>
+      <View style={{ gap: 4 }}>
+        <Text style={{ fontSize: 17, fontWeight: '700', color: C.text }}>이 물건 이름을 적어 주세요</Text>
+        <Text style={{ fontSize: 14, color: C.text, lineHeight: 20 }}>
+          이름이 없으면 나중에 검색해도 안 나와요. ‘선풍기’처럼 하나면 충분해요.
+        </Text>
+      </View>
+      {children}
+    </View>
+  );
+}

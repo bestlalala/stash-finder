@@ -7,7 +7,7 @@ import { PlaceView } from '@/components/place-view';
 import { ActionRow, Button, Chip, Photo, SectionTitle, useStyles } from '@/components/ui';
 import { goBack } from '@/lib/nav';
 import { useRecords } from '@/lib/records-context';
-import { isStale, lastSeen, relatedNames, searchRecords, timeAgo } from '@/lib/search';
+import { isStale, lastSeen, needsName, relatedNames, searchRecords, timeAgo } from '@/lib/search';
 import { makeStyles, useColors } from '@/theme/theme';
 
 export default function Search() {
@@ -27,6 +27,8 @@ export default function Search() {
   const top = hits[0];
   const others = hits.slice(1);
   const alreadyWanted = wanted.some((w) => w.query === query);
+  // 이름이 없어서 검색에 안 걸리는 기록. 못 찾았을 때 사진으로 훑어보게 해요
+  const unnamed = records.filter((r) => r.status === 'complete' && r.aiStatus !== 'pending' && needsName(r));
 
   function run(q: string) {
     setInput(q);
@@ -138,6 +140,31 @@ export default function Search() {
                     <Chip key={n} label={n} onPress={() => run(n)} />
                   ))}
                 </View>
+              </View>
+            ) : null}
+            {unnamed.length > 0 ? (
+              <View style={styles.card}>
+                <View style={{ gap: 4 }}>
+                  <Text style={{ fontSize: 16, fontWeight: '700', color: C.text }}>이름 없는 기록 {unnamed.length}건이 있어요</Text>
+                  <Text style={{ fontSize: 14, color: C.muted, lineHeight: 20 }}>
+                    이름이 없어서 검색에 안 나왔을 수 있어요. 사진을 눌러 확인하고 이름을 적어 주세요.
+                  </Text>
+                </View>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
+                  {unnamed.map((r) => (
+                    <Pressable
+                      key={r.id}
+                      accessibilityRole="button"
+                      accessibilityLabel={`이름 없는 기록 · ${r.location || '위치 미정'}`}
+                      onPress={() => router.push({ pathname: '/record/saved', params: { id: r.id } })}
+                      style={{ width: 96, gap: 4 }}>
+                      <Photo uri={r.itemPhotoUri ?? r.locationPhotoUri} size={96} />
+                      <Text style={{ fontSize: 12, color: C.muted }} numberOfLines={1}>
+                        {r.location || '위치 미정'}
+                      </Text>
+                    </Pressable>
+                  ))}
+                </ScrollView>
               </View>
             ) : null}
             {alreadyWanted ? (
