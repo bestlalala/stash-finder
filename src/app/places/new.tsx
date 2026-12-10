@@ -112,7 +112,7 @@ export default function NewRoom() {
         ) : null}
       </ScrollView>
       <View style={{ padding: 20 }}>
-        <Button label={mode === 'drawing' ? '저장하고 수납장 고르기' : photoUri ? '저장하고 핀 꽂기' : '저장'} disabled={!trimmed || taken} onPress={save} />
+        <Button variant="primary" label={mode === 'drawing' ? '저장하고 수납장 고르기' : photoUri ? '저장하고 핀 꽂기' : '저장'} disabled={!trimmed || taken} onPress={save} />
       </View>
     </SafeAreaView>
   );

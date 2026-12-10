@@ -1,5 +1,6 @@
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as ImagePicker from 'expo-image-picker';
+import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -21,9 +22,11 @@ type Props = {
   bottom?: React.ReactNode;
   /** 셔터 오른쪽 버튼 (예: 건너뛰기) */
   right?: { label: string; onPress: () => void };
+  /** 오른쪽 위 ? 를 누르면 여는 도움말 항목 */
+  helpTopic?: string;
 };
 
-export function CameraScreen({ title, step, hint, onClose, onCaptured, top, bottom, right }: Props) {
+export function CameraScreen({ title, step, hint, onClose, onCaptured, top, bottom, right, helpTopic }: Props) {
   const s = useS();
   const [permission, requestPermission] = useCameraPermissions();
   const cameraRef = useRef<CameraView>(null);
@@ -63,7 +66,19 @@ export function CameraScreen({ title, step, hint, onClose, onCaptured, top, bott
             <View style={[s.bar, { backgroundColor: step === 2 ? camera.text : camera.track }]} />
           </View>
         </View>
-        <View style={s.iconBtn} />
+        {helpTopic ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="도움말"
+            onPress={() => router.push({ pathname: '/help', params: { topic: helpTopic } })}
+            style={s.iconBtn}>
+            <View style={s.helpRing}>
+              <Text style={s.helpGlyph}>?</Text>
+            </View>
+          </Pressable>
+        ) : (
+          <View style={s.iconBtn} />
+        )}
       </View>
       {top}
       <View style={s.viewfinder}>
@@ -125,6 +140,8 @@ const useS = makeStyles((C) =>
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12, paddingVertical: 8 },
   iconBtn: { width: hit.min, height: hit.min, alignItems: 'center', justifyContent: 'center' },
   close: { color: camera.text, fontSize: 20 },
+  helpRing: { width: 30, height: 30, borderRadius: 15, borderWidth: 1.5, borderColor: camera.textSub, alignItems: 'center', justifyContent: 'center' },
+  helpGlyph: { color: camera.text, fontSize: 16, fontWeight: '700' },
   title: { color: camera.text, fontSize: 17, fontWeight: '700' },
   bar: { width: 28, height: 4, borderRadius: 2 },
   viewfinder: { flex: 1, marginHorizontal: 16, marginTop: 8, borderRadius: 20, overflow: 'hidden', backgroundColor: camera.viewfinder },

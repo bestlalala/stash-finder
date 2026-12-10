@@ -4,7 +4,7 @@ import { Text, TextInput, View } from 'react-native';
 import { getFurniture } from '@/lib/furniture';
 
 import { FurniturePicker } from './furniture-view';
-import { Button, Chip, useStyles } from './ui';
+import { ActionRow, Button, Chip, useStyles } from './ui';
 import { useColors } from '@/theme/theme';
 
 const SUGGESTIONS = ['붙박이장', '서랍장', '옷장', '선반', '책장', '수납장', '침대 밑', '창고 선반'];
@@ -64,8 +64,11 @@ export function SpotNamer({
       </View>
       <View style={{ flexDirection: 'row', gap: 8 }}>
         {onDelete ? <Button label="삭제" variant="ghost" onPress={onDelete} /> : null}
-        <Button label="취소" variant="soft" style={{ flex: 1 }} onPress={onCancel} />
-        <Button label={submitLabel} style={{ flex: 1 }} disabled={!trimmed} onPress={() => onSubmit(trimmed, furniture)} />
+        <ActionRow
+          style={{ flex: 1 }}
+          secondary={{ label: '취소', onPress: onCancel }}
+          primary={{ label: submitLabel, disabled: !trimmed, onPress: () => onSubmit(trimmed, furniture) }}
+        />
       </View>
     </View>
   );

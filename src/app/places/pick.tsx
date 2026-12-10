@@ -5,7 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { FurnitureView } from '@/components/furniture-view';
 import { RoomPinView } from '@/components/room-pin-view';
-import { ScreenHeader } from '@/components/screen-header';
+import { HelpButton, ScreenHeader } from '@/components/screen-header';
 import { SpotCard } from '@/components/spot-card';
 import { SpotNamer } from '@/components/spot-namer';
 import { Button, Chip, useStyles } from '@/components/ui';
@@ -68,6 +68,7 @@ export default function PickSpot() {
       <ScreenHeader
         title={cellFor ? '어느 칸인가요?' : '어디에 넣었나요?'}
         subtitle={cellFor ? `${room?.name ?? ''} › ${cellFor.name}` : '수납장을 누르면 위치가 정해져요'}
+        right={<HelpButton topic="location" />}
       />
       <ScrollView contentContainerStyle={{ padding: 20, paddingTop: 8, gap: 16 }} keyboardShouldPersistTaps="handled">
         {cellFor ? (

@@ -5,7 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { PlaceView } from '@/components/place-view';
 import { AdSlot } from '@/components/ad-slot';
 import { AiStatusLine, MemoBox } from '@/components/memo-box';
-import { Button, Photo, SectionTitle, TagEditor, useStyles } from '@/components/ui';
+import { ActionRow, Button, Photo, SectionTitle, TagEditor, useStyles } from '@/components/ui';
 import { confirmDelete } from '@/lib/confirm';
 import { useRecords } from '@/lib/records-context';
 import { useColors } from '@/theme/theme';
@@ -80,10 +80,11 @@ export default function Saved() {
           }
         />
       </ScrollView>
-      <View style={{ flexDirection: 'row', gap: 8, padding: 20 }}>
-        <Button label="하나 더 넣기" variant="soft" style={{ flex: 1 }} onPress={() => router.replace('/record/item')} />
-        <Button label="완료" style={{ flex: 1 }} onPress={() => router.dismissTo('/')} />
-      </View>
+      <ActionRow
+        style={{ padding: 20 }}
+        secondary={{ label: '하나 더 넣기', onPress: () => router.replace('/record/item') }}
+        primary={{ label: '완료', onPress: () => router.dismissTo('/') }}
+      />
     </SafeAreaView>
   );
 }

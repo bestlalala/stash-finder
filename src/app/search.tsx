@@ -4,7 +4,7 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { PlaceView } from '@/components/place-view';
-import { Button, Chip, Photo, SectionTitle, useStyles } from '@/components/ui';
+import { ActionRow, Button, Chip, Photo, SectionTitle, useStyles } from '@/components/ui';
 import { goBack } from '@/lib/nav';
 import { useRecords } from '@/lib/records-context';
 import { isStale, lastSeen, relatedNames, searchRecords, timeAgo } from '@/lib/search';
@@ -83,22 +83,19 @@ export default function Search() {
                   ✓ 확인했어요. 기록 날짜를 오늘로 바꿨어요.
                 </Text>
               ) : (
-                <View style={{ flexDirection: 'row', gap: 8 }}>
-                  <Button
-                    label="✓ 여기 있었어요"
-                    style={{ flex: 1 }}
-                    onPress={() => {
+                <ActionRow
+                  secondary={{
+                    label: '없었어요',
+                    onPress: () => router.push({ pathname: '/record/item', params: { wanted: query } }),
+                  }}
+                  primary={{
+                    label: '✓ 여기 있었어요',
+                    onPress: () => {
                       confirmRecord(top.record.id);
                       setConfirmed(top.record.id);
-                    }}
-                  />
-                  <Button
-                    label="없었어요"
-                    variant="soft"
-                    style={{ flex: 1 }}
-                    onPress={() => router.push({ pathname: '/record/item', params: { wanted: query } })}
-                  />
-                </View>
+                    },
+                  }}
+                />
               )}
               <Text style={{ fontSize: 12, color: C.muted }}>‘없었어요’를 누르면 찾은 곳을 바로 찍어 남겨요.</Text>
             </View>

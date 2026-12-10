@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { ScreenHeader } from '@/components/screen-header';
+import { HelpButton, ScreenHeader } from '@/components/screen-header';
 import { Button, Photo, useStyles } from '@/components/ui';
 import { FurnitureView } from '@/components/furniture-view';
 import { roomMode, usePlaces } from '@/lib/places-context';
@@ -16,7 +16,7 @@ export default function Places() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }}>
-      <ScreenHeader title="우리집 공간" subtitle="방 사진에 핀을 꽂거나, 수납장 그림을 골라 둬요" />
+      <ScreenHeader title="우리집 공간" subtitle="방 사진에 핀을 꽂거나, 수납장 그림을 골라 둬요" right={<HelpButton topic="places" />} />
       <ScrollView contentContainerStyle={{ padding: 20, paddingTop: 8, gap: 12 }}>
         {rooms.length === 0 ? (
           <View style={styles.card}>

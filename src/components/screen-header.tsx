@@ -1,5 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { router } from 'expo-router';
+
 import { goBack } from '@/lib/nav';
 import { makeStyles, useColors } from '@/theme/theme';
 
@@ -24,11 +26,29 @@ export function ScreenHeader({ title, subtitle, right }: { title: string; subtit
   );
 }
 
+/** 헤더 오른쪽 ? 버튼. topic을 주면 그 도움말 항목을 펼쳐서 열어요 */
+export function HelpButton({ topic }: { topic?: string }) {
+  const s = useS();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="도움말"
+      onPress={() => router.push({ pathname: '/help', params: topic ? { topic } : {} })}
+      style={s.back}>
+      <View style={s.help}>
+        <Text style={s.helpText}>?</Text>
+      </View>
+    </Pressable>
+  );
+}
+
 const useS = makeStyles((C) =>
   StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 12, paddingVertical: 8 },
   back: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   title: { fontSize: 18, fontWeight: '700', color: C.text },
   subtitle: { fontSize: 13, color: C.muted },
+  help: { width: 32, height: 32, borderRadius: 16, borderWidth: 1.5, borderColor: C.line, backgroundColor: C.surface, alignItems: 'center', justifyContent: 'center' },
+  helpText: { fontSize: 16, fontWeight: '800', color: C.text },
   }),
 );
