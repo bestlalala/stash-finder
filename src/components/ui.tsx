@@ -132,6 +132,7 @@ export function TagEditor({
   const C = useColors();
   const styles = useStyles();
   const [draft, setDraft] = useState('');
+  const inputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
   // 화면을 떠날 때(언마운트) 마지막 값으로 넣으려고 최신 값을 들고 있어요
   const latest = useRef({ draft, tags, onChange });
   useEffect(() => {
@@ -143,6 +144,8 @@ export function TagEditor({
     const v = text.trim();
     latest.current.draft = '';
     setDraft('');
+    // 한글 조합 중인 글자가 남지 않게 입력칸도 직접 비워요
+    inputRef.current?.clear();
     if (v && !current.includes(v)) change([...current, v]);
   }
 
@@ -159,6 +162,7 @@ export function TagEditor({
       ) : null}
       <View style={{ flexDirection: 'row', gap: 8 }}>
         <TextInput
+          ref={inputRef}
           value={draft}
           onChangeText={(text) => {
             latest.current.draft = text;
@@ -171,7 +175,8 @@ export function TagEditor({
           returnKeyType="done"
           onSubmitEditing={commit}
           onBlur={commit}
-          submitBehavior="submit"
+          // 엔터: 태그로 넣고 키보드를 내려요
+          submitBehavior="blurAndSubmit"
         />
         <Button label="추가" variant="soft" disabled={!draft.trim()} onPress={commit} style={{ paddingHorizontal: 18 }} />
       </View>
