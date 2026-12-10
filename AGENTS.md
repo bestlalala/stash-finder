@@ -46,6 +46,38 @@ npx expo install --fix      # fix incompatible package versions
 
 Run lint and typecheck before declaring any task done.
 
+## Git workflow — 브랜치 · PR · 이슈
+
+**브랜치 역할**
+- `main`: 검증이 끝난 배포 버전. main에 머지되면 운영 배포가 돌아간다. 직접 커밋하지 않고 `develop` → `main` PR로만 올린다.
+- `develop`: 작업 브랜치를 모으는 곳. 여기 머지한 뒤 앱이 제대로 동작하는지 확인하고, 확인되면 `main`으로 올린다.
+- 작업 브랜치: `feat/…`, `fix/…`, `docs/…`, `ci/…`. 최신 `origin/develop`에서 만들고 PR도 `develop`으로 연다.
+
+**브랜치 나누기**
+- 기능(또는 수정) 하나에 브랜치 하나. 서로 관계없는 변경을 한 브랜치에 섞지 않는다.
+- 비슷한 기능을 다루는 이슈 여러 개는 한 브랜치에서 묶어 처리해도 된다. 대신 커밋은 이슈별로 나누고, 커밋 메시지에 이슈 번호와 수정 내용을 적는다.
+  - 예: `fix: keep wanted card on 아직요 (#17)`
+- 같은 폴더를 여러 세션이 쓸 수 있다. 다른 세션이 쓰는 체크아웃의 브랜치를 바꾸지 말고, 새 브랜치 작업은 `git worktree`로 별도 폴더에서 한다.
+
+**PR**
+- base: `develop` (릴리스 PR만 `develop` → `main`)
+- Assignee: `bestlalala` (`gh pr create --assignee bestlalala`)
+- 말투: 해요체 쓰지 않음. 제목·본문 모두 개조식으로 간결하게.
+  - 제목 예: `태그 입력 시 미확정 글자 유실 수정`
+  - 본문 항목 예: `영어 동의어 묶음 추가.`
+- 본문 구성
+  - 문제: 사용자 입장에서 불편했던 점, 재현 순서
+  - 변경: 화면·동작 기준
+  - 확인: lint·typecheck·test 결과, 화면 확인 내용
+  - 남은 점: 트레이드오프, 후속 이슈 링크
+  - 관련 이슈: 해결하는 이슈는 `closes #번호`로 한 줄씩. 관련만 있는 이슈는 `관련 #번호`.
+- `closes #번호`는 PR이 기본 브랜치(`main`)에 들어갈 때만 이슈를 자동으로 닫는다. `develop`에 머지될 때는 안 닫히므로, `develop` → `main` 릴리스 PR 본문에 이번에 들어가는 `closes #번호`를 모아 적는다.
+- 푸시 전에 lint·typecheck·test를 통과시킨다. 머지는 사람이 한다.
+
+**이슈**
+- 작업하다 발견했지만 이번 범위 밖이거나 추가 검토·결정이 필요한 것은 이슈로 남긴다 (근거·재현, 제안, 관련 파일).
+- 말투와 Assignee는 PR과 같다.
+
 ## Navigation & Routing
 
 - Use **Expo Router** for all navigation. Routes live in `src/app/` — every file there is a screen, `_layout.tsx` files define navigators. Keep non-route code (components, hooks, utils) outside `src/app/`.
