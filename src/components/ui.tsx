@@ -1,4 +1,5 @@
 import { Image } from 'expo-image';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { makeStyles, useColors, type Colors } from '@/theme/theme';
@@ -114,27 +115,66 @@ export function Chip({
   );
 }
 
-export function TagEditor({ tags, onChange }: { tags: string[]; onChange: (tags: string[]) => void }) {
+/**
+ * 태그 칩 + 더하기 칸.
+ * 적어 둔 글자는 [추가]·완료 키뿐 아니라 칸을 벗어나거나 화면을 떠날 때도 태그로 들어가요.
+ * (적고 바로 다음 버튼을 눌러도 잃어버리지 않게)
+ */
+export function TagEditor({
+  tags,
+  onChange,
+  placeholder = '물건 이름 적기 (예: 선풍기)',
+}: {
+  tags: string[];
+  onChange: (tags: string[]) => void;
+  placeholder?: string;
+}) {
   const C = useColors();
   const styles = useStyles();
+  const [draft, setDraft] = useState('');
+  // 화면을 떠날 때(언마운트) 마지막 값으로 넣으려고 최신 값을 들고 있어요
+  const latest = useRef({ draft, tags, onChange });
+  useEffect(() => {
+    latest.current = { draft, tags, onChange };
+  });
+
+  function commit() {
+    const { draft: text, tags: current, onChange: change } = latest.current;
+    const v = text.trim();
+    latest.current.draft = '';
+    setDraft('');
+    if (v && !current.includes(v)) change([...current, v]);
+  }
+
+  useEffect(() => () => commit(), []);
+
   return (
     <View style={{ gap: 8 }}>
-      <View style={styles.wrap}>
-        {tags.map((t) => (
-          <Chip key={t} label={t} onRemove={() => onChange(tags.filter((x) => x !== t))} />
-        ))}
+      {tags.length > 0 ? (
+        <View style={styles.wrap}>
+          {tags.map((t) => (
+            <Chip key={t} label={t} onRemove={() => onChange(tags.filter((x) => x !== t))} />
+          ))}
+        </View>
+      ) : null}
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        <TextInput
+          value={draft}
+          onChangeText={(text) => {
+            latest.current.draft = text;
+            setDraft(text);
+          }}
+          placeholder={placeholder}
+          placeholderTextColor={C.muted}
+          accessibilityLabel="태그 더하기"
+          style={[styles.input, { flex: 1 }]}
+          returnKeyType="done"
+          onSubmitEditing={commit}
+          onBlur={commit}
+          submitBehavior="submit"
+        />
+        <Button label="추가" variant="soft" disabled={!draft.trim()} onPress={commit} style={{ paddingHorizontal: 18 }} />
       </View>
-      <TextInput
-        placeholder="+ 태그 더하기 (적고 완료)"
-        placeholderTextColor={C.muted}
-        style={styles.input}
-        returnKeyType="done"
-        onSubmitEditing={(e) => {
-          const v = e.nativeEvent.text.trim();
-          if (v && !tags.includes(v)) onChange([...tags, v]);
-        }}
-        blurOnSubmit={false}
-      />
     </View>
   );
 }
