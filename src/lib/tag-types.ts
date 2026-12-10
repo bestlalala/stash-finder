@@ -30,6 +30,8 @@ export type TagRequest = {
   image: string;
   /** 기기마다 한 번 만드는 임의 id. 서버 사용량 제한용 */
   installId: string;
+  /** 태그·메모 권유를 쓸 언어 ('ko' | 'en'). 없거나 모르는 값이면 한국어 */
+  language?: string;
 };
 
 export type TagErrorCode =

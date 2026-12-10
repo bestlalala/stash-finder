@@ -1,8 +1,10 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 
+import { getLanguage } from '@/i18n';
+
 import { getAccessToken } from './supabase';
-import type { TagErrorCode, TagResult, TagUsage } from './tag-types';
+import type { TagErrorCode, TagRequest, TagResult, TagUsage } from './tag-types';
 
 /**
  * 사진 → 태그.
@@ -51,7 +53,7 @@ export async function analyzePhoto(photoUri: string): Promise<TagOutcome> {
     res = await fetch('/api/tag', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-      body: JSON.stringify({ image, installId: await installId() }),
+      body: JSON.stringify({ image, installId: await installId(), language: getLanguage() } satisfies TagRequest),
     });
   } catch {
     return { ok: false, reason: 'network' };
