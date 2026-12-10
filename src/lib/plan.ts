@@ -2,6 +2,9 @@
  * 요금제 숫자는 여기 한 곳에서만 바꿔요. 근거는 docs/business-model.md.
  */
 
+import type { Language } from '@/i18n/languages';
+import { messagesFor } from '@/i18n/messages';
+
 export const FREE_LIMITS = {
   /** 무료 AI 자동 태그 (한 달) */
   aiTagsPerMonth: 30,
@@ -13,53 +16,104 @@ export const FREE_LIMITS = {
 
 export type ProductId = 'plus_monthly' | 'plus_yearly' | 'remove_ads';
 
-export type Product = {
+/**
+ * 가격 기준값. 실제 결제 화면에는 스토어(RevenueCat)가 주는 나라별 가격 문구를 써야 해요.
+ * 스토어 연결 전과 개발 중에만 이 값을 보여줘요. 나라별 가격은 App Store Connect에서 정해요.
+ */
+export type Price = { amount: number; currency: 'KRW' | 'USD' };
+
+type ProductDef = {
   id: ProductId;
   /** 스토어에 등록할 상품 ID */
   storeId: string;
   kind: 'subscription' | 'one_time';
+  basePrice: Price;
+};
+
+const PRODUCT_DEFS: Record<ProductId, ProductDef> = {
+  plus_yearly: {
+    id: 'plus_yearly',
+    storeId: 'stashfinder.plus.yearly',
+    kind: 'subscription',
+    basePrice: { amount: 14900, currency: 'KRW' },
+  },
+  plus_monthly: {
+    id: 'plus_monthly',
+    storeId: 'stashfinder.plus.monthly',
+    kind: 'subscription',
+    basePrice: { amount: 1900, currency: 'KRW' },
+  },
+  remove_ads: {
+    id: 'remove_ads',
+    storeId: 'stashfinder.remove_ads',
+    kind: 'one_time',
+    basePrice: { amount: 9900, currency: 'KRW' },
+  },
+};
+
+export type Product = ProductDef & {
   title: string;
+  /** 화면에 보이는 가격 문구 */
   price: string;
   period?: string;
   badge?: string;
   note?: string;
 };
 
-export const PRODUCTS: Record<ProductId, Product> = {
-  plus_yearly: {
-    id: 'plus_yearly',
-    storeId: 'stashfinder.plus.yearly',
-    kind: 'subscription',
-    title: '플러스 1년',
-    price: '14,900원',
-    period: '1년',
-    badge: '35% 할인',
-    note: '월 1,240원꼴 · 7일 무료 체험',
-  },
-  plus_monthly: {
-    id: 'plus_monthly',
-    storeId: 'stashfinder.plus.monthly',
-    kind: 'subscription',
-    title: '플러스 1개월',
-    price: '1,900원',
-    period: '1개월',
-  },
-  remove_ads: {
-    id: 'remove_ads',
-    storeId: 'stashfinder.remove_ads',
-    kind: 'one_time',
-    title: '광고만 없애기',
-    price: '9,900원',
-    note: '한 번 사면 평생',
-  },
-};
+function groupDigits(n: number) {
+  return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+}
 
-export const PLUS_BENEFITS = [
-  { title: 'AI 메모 무제한', body: `무료는 한 달 ${FREE_LIMITS.aiTagsPerMonth}회까지예요` },
-  { title: '방 무제한', body: `무료는 ${FREE_LIMITS.rooms}개까지예요` },
-  { title: '광고 없음', body: '광고 없애기가 포함돼요' },
-  { title: '백업 · 가족 공유', body: '곧 나와요. 플러스는 추가 요금 없이 써요' },
-];
+/** 14900 KRW → "14,900원"(ko) / "₩14,900"(en), 2.99 USD → "$2.99" */
+export function formatPrice({ amount, currency }: Price, language: Language) {
+  if (currency === 'USD') return `$${amount.toFixed(2)}`;
+  return language === 'ko' ? `${groupDigits(amount)}원` : `₩${groupDigits(amount)}`;
+}
+
+/** 언어에 맞춘 상품 목록 */
+export function getProducts(language: Language): Record<ProductId, Product> {
+  const m = messagesFor(language).plan.products;
+  const { plus_yearly, plus_monthly, remove_ads } = PRODUCT_DEFS;
+  const yearlyPerMonth = { ...plus_yearly.basePrice, amount: Math.round(plus_yearly.basePrice.amount / 12 / 10) * 10 };
+  return {
+    plus_yearly: {
+      ...plus_yearly,
+      title: m.plus_yearly.title,
+      price: formatPrice(plus_yearly.basePrice, language),
+      period: m.plus_yearly.period,
+      badge: m.plus_yearly.badge,
+      note: m.plus_yearly.note(formatPrice(yearlyPerMonth, language)),
+    },
+    plus_monthly: {
+      ...plus_monthly,
+      title: m.plus_monthly.title,
+      price: formatPrice(plus_monthly.basePrice, language),
+      period: m.plus_monthly.period,
+    },
+    remove_ads: {
+      ...remove_ads,
+      title: m.remove_ads.title,
+      price: formatPrice(remove_ads.basePrice, language),
+      note: m.remove_ads.note,
+    },
+  };
+}
+
+/** 한국어 상품 목록. 화면 문구를 옮길 때 getProducts(language)로 바꿔요 */
+export const PRODUCTS = getProducts('ko');
+
+export function getPlusBenefits(language: Language) {
+  const b = messagesFor(language).plan.benefits;
+  return [
+    { title: b.aiUnlimited.title, body: b.aiUnlimited.body(FREE_LIMITS.aiTagsPerMonth) },
+    { title: b.roomsUnlimited.title, body: b.roomsUnlimited.body(FREE_LIMITS.rooms) },
+    { title: b.noAds.title, body: b.noAds.body },
+    { title: b.backupSharing.title, body: b.backupSharing.body },
+  ];
+}
+
+/** 한국어 혜택 목록. 화면 문구를 옮길 때 getPlusBenefits(language)로 바꿔요 */
+export const PLUS_BENEFITS = getPlusBenefits('ko');
 
 /**
  * 앱스토어 심사에 필요한 약관 링크. 출시 전에 꼭 채워요 (Notion 공개 페이지도 괜찮아요).

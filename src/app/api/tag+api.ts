@@ -2,6 +2,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
 import { z } from 'zod';
 
+import { DEFAULT_LANGUAGE, isLanguage, type Language } from '@/i18n/languages';
 import { FREE_LIMITS } from '@/lib/plan';
 import { createQuotaDeps } from '@/lib/server/quota-store';
 import { handleTag, type ModelOutcome, type TagDeps } from '@/lib/server/tag-handler';
@@ -37,7 +38,7 @@ const TagSchema = z.object({
   memoPrompt: z.string(),
 });
 
-const SYSTEM = `당신은 한국 가정용 수납 기록 앱 "어따둠"의 사진 태깅 도우미예요.
+const SYSTEM_KO = `당신은 한국 가정용 수납 기록 앱 "어따둠"의 사진 태깅 도우미예요.
 사용자는 오래 넣어둘 물건(계절옷, 이불, 선풍기, 캠핑용품, 명절 장식, 서류, 공구 등)을 넣을 때 사진을 찍고, 몇 달 뒤 검색해서 찾아요.
 목표는 몇 달 뒤 사용자가 검색창에 칠 법한 말로 태그를 다는 거예요.
 
@@ -61,6 +62,36 @@ const SYSTEM = `당신은 한국 가정용 수납 기록 앱 "어따둠"의 사�
    - 사진에 안 보이는 다른 물건을 적지 마세요. 같은 물건을 부르는 다른 말만 적어요.
    - tags와 같은 말은 반복하지 않고, 번호·이름 같은 개인정보는 적지 않아요.`;
 
+const SYSTEM_EN = `You tag photos for a home storage app.
+People photograph things they put away for a long time (seasonal clothes, bedding, fans, camping gear, holiday decorations, documents, tools) and search for them months later.
+Your goal is to tag the photo with the words the user would type into the search box months from now.
+
+Rules
+1. kind
+   - "items": the things themselves are visible.
+   - "container": the photo centers on a closed container you can't see into, such as a box, storage bin, storage bag, suitcase or shopping bag.
+   - "place": the photo centers on where things were put, such as a cabinet, closet, shelf, drawer or storage room.
+2. tags: only what is actually visible in the photo. Never put anything you can't see in tags.
+   - Use everyday English words people actually say (e.g. "fleece blanket", "electric blanket", "camping chair", "storage bin").
+   - Add color, pattern or size when it helps tell things apart (e.g. "blue storage bin", "plaid comforter").
+   - If it's a container, tag the container itself.
+   - At most 8, most important first. Lowercase unless it's a brand or proper noun.
+3. labelText: copy any writing on the box, bag or label exactly as written. "" if none or unreadable.
+4. guesses: only when kind is "container" or the inside is hard to see, list up to 4 likely contents inferred from the label, shape or see-through gaps. Empty array if there's no basis.
+5. memoPrompt: when the photo alone won't be enough to find things later (a closed container, many items, several identical boxes), write one short, friendly sentence encouraging the user to add a note.
+   - Ask specifically what to write down. Example: "Jot down what's in this bin and you'll find it in seconds months from now. What did you put inside?"
+   - "" if everything is visible and no note is needed.
+6. Never transcribe faces or personal information in documents (names, ID numbers, account numbers, etc.) into tags or text. For documents, write only the type, like "warranty" or "lease folder".
+7. aliases: up to 8 other names, abbreviations or regional words for what you put in tags (e.g. "comforter" → "duvet", "quilt"). Words the user might type into the search box.
+   - Don't list other things that aren't in the photo. Only other words for the same thing.
+   - Don't repeat words already in tags, and don't include personal information like numbers or names.`;
+
+/** 언어별 지시문. 새 언어를 켤 때 여기에도 추가해요 */
+const PROMPTS: Record<Language, { system: string; user: string }> = {
+  ko: { system: SYSTEM_KO, user: '이 사진을 규칙대로 태깅해 주세요.' },
+  en: { system: SYSTEM_EN, user: 'Tag this photo following the rules.' },
+};
+
 function rateLimited(key: string) {
   const now = Date.now();
   const hits = (recent.get(key) ?? []).filter((t) => now - t < WINDOW_MS);
@@ -69,7 +100,8 @@ function rateLimited(key: string) {
   return hits.length > MAX_PER_WINDOW;
 }
 
-async function callModel(image: string): Promise<ModelOutcome> {
+async function callModel(image: string, language: string | undefined): Promise<ModelOutcome> {
+  const prompt = PROMPTS[isLanguage(language) ? language : DEFAULT_LANGUAGE];
   const client = new Anthropic();
   try {
     const response = await client.beta.messages.parse({
@@ -77,13 +109,13 @@ async function callModel(image: string): Promise<ModelOutcome> {
       max_tokens: 4000,
       ...(SUPPORTS_FALLBACK ? { betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' as const } : {}),
       output_config: { effort: 'low', format: betaZodOutputFormat(TagSchema) },
-      system: SYSTEM,
+      system: prompt.system,
       messages: [
         {
           role: 'user',
           content: [
             { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: image } },
-            { type: 'text', text: '이 사진을 규칙대로 태깅해 주세요.' },
+            { type: 'text', text: prompt.user },
           ],
         },
       ],
