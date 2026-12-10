@@ -46,6 +46,19 @@ npx expo install --fix      # fix incompatible package versions
 
 Run lint and typecheck before declaring any task done.
 
+## Git workflow — 브랜치 · PR · 이슈
+
+- **개선 하나에 브랜치 하나.** 기능 개선·버그 수정은 하나씩 따로 브랜치(`feat/…`, `fix/…`, `docs/…`, `ci/…`)를 만들어 커밋하고 푸시한 뒤 PR을 연다. 여러 개선을 한 브랜치·한 커밋에 섞지 않는다.
+- **어디서 시작하나.** 보통 최신 `origin/main`에서 만든다. 아직 main에 머지되지 않은 작업 위에서만 성립하는 변경이면 그 브랜치에서 만들고, PR 본문에 무엇이 먼저 머지돼야 하는지 적는다.
+- **PR 본문(한국어)** 에는 다음을 적는다.
+  - 문제: 사용자 입장에서 무엇이 불편했는지 (재현 순서가 있으면 함께)
+  - 바꾼 것: 화면·동작 기준으로
+  - 확인: lint·typecheck·test 결과, 화면에서 직접 확인한 내용
+  - 남은 점·트레이드오프, 관련 이슈 링크
+- **이슈.** 작업하다 발견했지만 이번 범위 밖이거나 추가 검토·결정이 필요한 것은 GitHub 이슈로 남긴다 (근거·재현, 제안, 관련 파일). 관련 PR에서 링크한다.
+- **같은 폴더를 여러 세션이 쓸 수 있다.** 다른 세션이 쓰는 체크아웃의 브랜치를 바꾸지 말고, 새 브랜치 작업은 `git worktree`로 별도 폴더에서 한다.
+- PR 머지는 사람이 한다. 푸시 전에 lint·typecheck·test를 통과시킨다.
+
 ## Navigation & Routing
 
 - Use **Expo Router** for all navigation. Routes live in `src/app/` — every file there is a screen, `_layout.tsx` files define navigators. Keep non-route code (components, hooks, utils) outside `src/app/`.
