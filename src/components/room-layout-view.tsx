@@ -99,6 +99,8 @@ export function RoomLayoutView({ spots, editable, selectedId, onPressSpot, onMov
                   if (b) {
                     const c = centerOf(b);
                     onMove?.(spot.id, c.x, c.y);
+                    // 옮긴 수납장을 바로 선택해서, 이어서 방향 버튼으로 다듬을 수 있게 해요
+                    onPressSpot?.(spot);
                   }
                 }}
               />

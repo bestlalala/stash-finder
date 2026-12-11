@@ -3,6 +3,8 @@ import type { StashRecord } from './types';
 /** 수납장 하나에 넣어 둔 것들 (최근에 넣은 것이 앞) */
 export type SpotContents = {
   total: number;
+  /** 전부 (최근에 넣은 것이 앞) */
+  all: StashRecord[];
   /** 칸 id → 그 칸의 기록 */
   byCell: Record<string, StashRecord[]>;
   /** 칸을 안 정한 기록 */
@@ -22,7 +24,7 @@ export function spotContents(records: StashRecord[], spotId: string): SpotConten
     if (r.cellId) (byCell[r.cellId] ??= []).push(r);
     else noCell.push(r);
   }
-  return { total: mine.length, byCell, noCell };
+  return { total: mine.length, all: mine, byCell, noCell };
 }
 
 /** 칸마다 대표 사진(가장 최근 것)과 개수. 사진이 하나도 없는 칸은 사진 없이 개수만 남아요 */

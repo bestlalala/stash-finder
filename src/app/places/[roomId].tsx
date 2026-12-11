@@ -160,6 +160,7 @@ export default function RoomDetail() {
           ) : null}
           <SpotNamer
             key={editing.id}
+            autoFocus={!isDrawing}
             title={`수정 · 기록 ${usedCount(editing.id)}건`}
             initial={editing.name}
             initialFurniture={editing.furniture ?? null}

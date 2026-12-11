@@ -30,6 +30,7 @@ test('spotContents: 칸별로 묶고 최근 것이 앞이에요', () => {
   assert.equal(c.total, 3);
   assert.deepEqual(c.byCell.a.map((r) => r.id), ['2', '1']);
   assert.deepEqual(c.noCell.map((r) => r.id), ['3']);
+  assert.deepEqual(c.all.map((r) => r.id), ['2', '3', '1']);
 });
 
 test('cellSummary: 가장 최근 사진과 개수를 줘요. 사진이 없는 칸은 개수만요', () => {
