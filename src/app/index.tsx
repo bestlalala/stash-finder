@@ -4,6 +4,7 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AdSlot } from '@/components/ad-slot';
+import { ArtStrip } from '@/components/step-art';
 import { ActionRow, Button, Photo, SectionTitle, useStyles } from '@/components/ui';
 import { useEntitlements } from '@/lib/entitlements-context';
 import { useRecords } from '@/lib/records-context';
@@ -107,6 +108,7 @@ export default function Home() {
 
         {complete.length === 0 && pending.length === 0 ? (
           <View style={styles.card}>
+            <ArtStrip name="room-canvas" />
             <Text style={s.cardTitle}>오래 넣어둘 물건, 한 장 찍어두세요</Text>
             <Text style={s.cardBody}>몇 달 뒤에 검색하면 어디 있는지 찾아드려요. 이럴 때 찍어두면 좋아요.</Text>
             <View style={styles.wrap}>
