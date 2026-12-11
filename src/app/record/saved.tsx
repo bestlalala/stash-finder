@@ -1,23 +1,32 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { ScrollView, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { PlaceView } from '@/components/place-view';
 import { AdSlot } from '@/components/ad-slot';
 import { AiStatusLine, MemoBox, NameNeeded } from '@/components/memo-box';
-import { ActionRow, Button, Photo, SectionTitle, TagEditor, useStyles } from '@/components/ui';
+import { ScreenHeader } from '@/components/screen-header';
+import { ActionRow, Button, Chip, Photo, SectionTitle, TagEditor, useStyles } from '@/components/ui';
 import { confirmDelete } from '@/lib/confirm';
 import { useRecords } from '@/lib/records-context';
-import { needsName } from '@/lib/search';
+import { displayName, needsName, timeAgo } from '@/lib/search';
 import { useColors } from '@/theme/theme';
 
-/** 저장 직후: 확인만 하면 되는 화면 */
+/**
+ * 기록 하나.
+ * - 방금 저장했을 때(fresh): 바로 고칠 수 있는 확인 화면
+ * - 홈·검색·수납장 목록에서 열었을 때: 정보를 보기만 하는 화면. 고치려면 오른쪽 위 연필을 눌러요
+ */
 export default function Saved() {
   const C = useColors();
   const styles = useStyles();
-  const { id } = useLocalSearchParams<{ id: string }>();
-  const { records, updateRecord, deleteRecord } = useRecords();
+  const { id, fresh } = useLocalSearchParams<{ id: string; fresh?: string }>();
+  const { records, updateRecord, deleteRecord, confirmRecord } = useRecords();
   const record = records.find((r) => r.id === id);
+  const justSaved = fresh === '1';
+  const [editing, setEditing] = useState(justSaved);
+  const [confirmed, setConfirmed] = useState(false);
   // AI가 보는 중이면 기다려요. 끝났는데도 이름이 없으면 적어 달라고 해요
   const askName = !!record && record.aiStatus !== 'pending' && needsName(record);
 
@@ -30,6 +39,86 @@ export default function Saved() {
     );
   }
 
+  if (!editing) {
+    const name = displayName(record);
+    const date = (ts: number) => new Date(ts).toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' });
+    const both = !!record.itemPhotoUri && !!record.locationPhotoUri;
+    return (
+      <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }}>
+        <ScreenHeader
+          title={name ?? '이름 없음'}
+          right={
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="수정"
+              onPress={() => setEditing(true)}
+              style={{ width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' }}>
+              <Text style={{ fontSize: 22, color: C.text }}>✎</Text>
+            </Pressable>
+          }
+        />
+        <ScrollView contentContainerStyle={{ padding: 20, paddingTop: 8, gap: 20 }}>
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            {record.itemPhotoUri ? (
+              <Photo uri={record.itemPhotoUri} label="물건" style={{ flex: 1, height: both ? 170 : 260 }} />
+            ) : null}
+            {record.locationPhotoUri ? (
+              <Photo uri={record.locationPhotoUri} label="위치" style={{ flex: 1, height: both ? 170 : 260 }} />
+            ) : null}
+          </View>
+
+          {record.tags.length > 0 ? (
+            <View style={styles.wrap}>
+              {record.tags.map((t) => (
+                <Chip key={t} label={t} />
+              ))}
+            </View>
+          ) : null}
+
+          {record.memo.trim() ? (
+            <View style={styles.card}>
+              <Text style={{ fontSize: 13, color: C.muted }}>메모</Text>
+              <Text style={{ fontSize: 16, color: C.text, lineHeight: 24 }}>{record.memo.trim()}</Text>
+            </View>
+          ) : null}
+
+          <View style={{ gap: 10 }}>
+            <SectionTitle>어디에 있나요?</SectionTitle>
+            <Text style={{ fontSize: 20, fontWeight: '700', color: record.location ? C.text : C.warnText }}>
+              {record.location || '위치 미정'}
+            </Text>
+            <PlaceView spotId={record.spotId} cellId={record.cellId} />
+          </View>
+
+          <View style={{ gap: 4 }}>
+            <Text style={{ fontSize: 14, color: C.muted }}>
+              넣은 날 · {date(record.createdAt)} ({timeAgo(record.createdAt)})
+            </Text>
+            <Text style={{ fontSize: 14, color: C.muted }}>
+              {record.confirmedAt ? `마지막으로 확인한 날 · ${date(record.confirmedAt)}` : '아직 확인한 적 없어요'}
+            </Text>
+          </View>
+
+          {confirmed ? (
+            <Text style={{ fontSize: 14, color: C.text, textAlign: 'center', paddingVertical: 14 }}>
+              ✓ 확인했어요. 기록 날짜를 오늘로 바꿨어요.
+            </Text>
+          ) : (
+            <Button
+              label="✓ 여기 있었어요"
+              variant="soft"
+              onPress={() => {
+                confirmRecord(record.id);
+                setConfirmed(true);
+              }}
+            />
+          )}
+          <AdSlot />
+        </ScrollView>
+      </SafeAreaView>
+    );
+  }
+
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }}>
       <ScrollView contentContainerStyle={{ padding: 20, gap: 20 }} keyboardShouldPersistTaps="handled">
@@ -38,9 +127,9 @@ export default function Saved() {
           {record.itemPhotoUri ? <Text style={{ color: C.muted }}>›</Text> : null}
           {record.locationPhotoUri ? <Photo uri={record.locationPhotoUri} label="위치" size={64} /> : null}
           <View style={{ flex: 1 }}>
-            <Text style={{ fontSize: 18, fontWeight: '700', color: C.text }}>✓ 저장했어요</Text>
+            <Text style={{ fontSize: 18, fontWeight: '700', color: C.text }}>{justSaved ? '✓ 저장했어요' : '기록 수정'}</Text>
             <Text style={{ fontSize: 13, color: askName ? C.warnText : C.muted }}>
-              {askName ? '물건 이름만 하나 적어 주세요.' : '아래는 확인만 하세요.'}
+              {askName ? '물건 이름만 하나 적어 주세요.' : justSaved ? '아래는 확인만 하세요.' : '고친 내용은 바로 저장돼요.'}
             </Text>
           </View>
         </View>
@@ -99,11 +188,17 @@ export default function Saved() {
           }
         />
       </ScrollView>
-      <ActionRow
-        style={{ padding: 20 }}
-        secondary={{ label: '하나 더 넣기', onPress: () => router.replace('/record/item') }}
-        primary={{ label: '완료', onPress: () => router.dismissTo('/') }}
-      />
+      {justSaved ? (
+        <ActionRow
+          style={{ padding: 20 }}
+          secondary={{ label: '하나 더 넣기', onPress: () => router.replace('/record/item') }}
+          primary={{ label: '완료', onPress: () => router.dismissTo('/') }}
+        />
+      ) : (
+        <View style={{ padding: 20 }}>
+          <Button label="수정 끝" variant="primary" onPress={() => setEditing(false)} />
+        </View>
+      )}
     </SafeAreaView>
   );
 }
