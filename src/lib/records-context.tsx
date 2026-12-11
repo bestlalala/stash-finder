@@ -27,7 +27,7 @@ type RecordsApi = {
   removeWanted: (query: string) => void;
   /** 찾는 중인 건 그대로 두고 홈 카드만 잠시 접어요 */
   snoozeWanted: (query: string, until: number) => void;
-  /** "이거 맞나요?"에 아니라고 한 기록을 적어 둬요 */
+  /** "이 물건이 맞나요?"에 아니라고 한 기록을 적어 둬요 */
   rejectWantedMatch: (query: string, recordId: string) => void;
 };
 

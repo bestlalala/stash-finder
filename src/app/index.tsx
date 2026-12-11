@@ -148,7 +148,7 @@ export default function Home() {
 
 /**
  * "찾으셨어요?" 카드.
- * 찾는 중인 물건 같은 기록이 새로 생겼으면 먼저 "이거 맞나요?"로 물어요 (접어 뒀어도요. 새 소식이라서요).
+ * 찾는 중인 물건 같은 기록이 새로 생겼으면 먼저 "이 물건이 맞나요?"로 물어요 (접어 뒀어도요. 새 소식이라서요).
  */
 function WantedSection() {
   const styles = useStyles();
@@ -168,9 +168,9 @@ function WantedSection() {
           <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
             <Photo uri={record.itemPhotoUri ?? record.locationPhotoUri} size={64} />
             <View style={{ flex: 1, gap: 2 }}>
-              <Text style={s.cardTitle}>찾던 {item.query}, 이거 맞나요?</Text>
+              <Text style={s.cardTitle}>이 물건이 맞나요?</Text>
               <Text style={s.cardBody} numberOfLines={2}>
-                {displayName(record) ?? item.query} · {record.location || '위치 미정'}
+                찾던 {item.query} · {displayName(record) ?? item.query}, {record.location || '위치 미정'}
               </Text>
             </View>
           </View>
