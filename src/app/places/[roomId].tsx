@@ -1,18 +1,19 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { FurnitureView } from '@/components/furniture-view';
+import { layoutBoxes, RoomLayoutView } from '@/components/room-layout-view';
 import { RoomPinView } from '@/components/room-pin-view';
 import { ScreenHeader } from '@/components/screen-header';
-import { SpotCard } from '@/components/spot-card';
 import { SpotNamer } from '@/components/spot-namer';
 import { Button, SectionTitle, useStyles } from '@/components/ui';
 import { confirmDelete as confirm } from '@/lib/confirm';
 import { placeLabel } from '@/lib/furniture';
 import { roomMode, usePlaces } from '@/lib/places-context';
 import { useRecords } from '@/lib/records-context';
+import { clampBox, centerOf } from '@/lib/room-layout';
 import { pickRoomPhoto } from '@/lib/room-photo';
 import type { Spot } from '@/lib/types';
 import { useColors } from '@/theme/theme';
@@ -20,7 +21,6 @@ import { useColors } from '@/theme/theme';
 /** 방 하나: 수납장(핀) 추가, 이름·그림 바꾸기, 삭제 */
 export default function RoomDetail() {
   const C = useColors();
-  const styles = useStyles();
   // spotId: 위치 고르기 화면에서 수납장 모양을 바꾸러 왔을 때 그 수납장을 바로 열어요
   const { roomId, spotId } = useLocalSearchParams<{ roomId: string; spotId?: string }>();
   const { rooms, spotsIn, addSpot, updateSpot, deleteSpot, updateRoom, deleteRoom } = usePlaces();
@@ -29,6 +29,23 @@ export default function RoomDetail() {
   // 새 수납장 자리. 그림 방이면 x, y가 null이에요
   const [draft, setDraft] = useState<{ x: number | null; y: number | null } | null>(null);
   const [editingId, setEditingId] = useState<string | null>(spotId ?? null);
+  // 수납장을 끄는 동안엔 바깥 스크롤을 잠가요
+  const [scrollOn, setScrollOn] = useState(true);
+
+  // 그림 방: 자리가 없는 수납장은 지금 보이는 자리를 저장해 둬요. 안 그러면 다른 수납장을 옮길 때 자동 자리가 같이 움직여요
+  const drawingRoom = room ? roomMode(room) === 'drawing' : false;
+  const roomIdForSpots = room?.id;
+  useEffect(() => {
+    if (!drawingRoom || !roomIdForSpots) return;
+    const roomSpots = spotsIn(roomIdForSpots);
+    const need = roomSpots.filter((sp) => sp.layoutX == null || sp.layoutY == null);
+    if (need.length === 0) return;
+    const boxes = layoutBoxes(roomSpots);
+    for (const sp of need) {
+      const c = centerOf(boxes[sp.id]);
+      updateSpot(sp.id, { layoutX: c.x, layoutY: c.y });
+    }
+  }, [drawingRoom, roomIdForSpots, spotsIn, updateSpot]);
 
   if (!room) {
     return (
@@ -50,7 +67,7 @@ export default function RoomDetail() {
 
   const unplaced = spots.filter((sp) => sp.x === null || sp.y === null).length;
   const subtitle = isDrawing
-    ? '집에 있는 수납장과 비슷한 그림을 골라 두세요'
+    ? '수납장을 끌어서 방처럼 배치해 보세요'
     : !room.photoUri
       ? '먼저 방 사진을 찍어 주세요'
       : unplaced > 0
@@ -67,28 +84,31 @@ export default function RoomDetail() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }}>
       <ScreenHeader title={room.name} subtitle={subtitle} />
-      <ScrollView contentContainerStyle={{ padding: 20, paddingTop: 8, gap: 16 }} keyboardShouldPersistTaps="handled">
+      <ScrollView scrollEnabled={scrollOn} contentContainerStyle={{ padding: 20, paddingTop: 8, gap: 16 }} keyboardShouldPersistTaps="handled">
         {isDrawing ? (
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-            {spots.map((sp) => (
-              <SpotCard
-                key={sp.id}
-                spot={sp}
-                caption={`기록 ${usedCount(sp.id)}건`}
-                selected={sp.id === editingId}
-                onPress={() => startEdit(sp)}
-              />
-            ))}
-            <Pressable
-              accessibilityRole="button"
+          <View style={{ gap: 10 }}>
+            <RoomLayoutView
+              spots={spots}
+              editable
+              selectedId={editingId}
+              onPressSpot={startEdit}
+              onMove={(id, x, y) => updateSpot(id, { layoutX: x, layoutY: y })}
+              onDragChange={(dragging) => setScrollOn(!dragging)}
+              contentsOf={undefined}
+            />
+            <Text style={{ fontSize: 13, color: C.muted, textAlign: 'center', lineHeight: 19 }}>
+              {spots.length > 0
+                ? '끌어서 옮겨요. 다른 수납장이나 벽에 맞으면 선이 나타나고 딱 붙어요.'
+                : '아래 + 수납장 추가로 집에 있는 수납장을 놓아 보세요.'}
+            </Text>
+            <Button
+              label="+ 수납장 추가"
+              variant="soft"
               onPress={() => {
                 setEditingId(null);
                 setDraft({ x: null, y: null });
               }}
-              style={[styles.card, s.addCard]}>
-              <Text style={{ fontSize: 28, color: C.accent }}>+</Text>
-              <Text style={{ fontSize: 13, fontWeight: '600', color: C.accent }}>수납장 추가</Text>
-            </Pressable>
+            />
           </View>
         ) : (
           <RoomPinView
@@ -123,6 +143,16 @@ export default function RoomDetail() {
           />
         ) : editing ? (
           <>
+          {isDrawing ? (
+            <NudgePad
+              onNudge={(dx, dy) => {
+                const box = layoutBoxes(spots)[editing.id];
+                if (!box) return;
+                const c = centerOf(clampBox({ ...box, x: box.x + dx, y: box.y + dy }));
+                updateSpot(editing.id, { layoutX: c.x, layoutY: c.y });
+              }}
+            />
+          ) : null}
           {!isDrawing && room.photoUri ? (
             <Text style={{ fontSize: 13, color: editing.x === null ? C.warnText : C.muted, textAlign: 'center' }}>
               {editing.x === null ? '사진에서 이 수납장 자리를 눌러 핀을 꽂아 주세요' : '사진을 누르면 핀이 그 자리로 옮겨져요'}
@@ -217,6 +247,36 @@ export default function RoomDetail() {
   );
 }
 
-const s = {
-  addCard: { width: '47%' as const, minHeight: 150, alignItems: 'center' as const, justifyContent: 'center' as const, gap: 4 },
-};
+/** 끌기가 어려울 때 쓰는 방향 버튼. 한 번에 조금씩 옮겨요 */
+function NudgePad({ onNudge }: { onNudge: (dx: number, dy: number) => void }) {
+  const C = useColors();
+  const styles = useStyles();
+  const STEP = 16;
+  const key = (label: string, name: string, dx: number, dy: number) => (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${name}으로 조금 옮기기`}
+      onPress={() => onNudge(dx, dy)}
+      style={({ pressed }) => [
+        { width: 52, height: 52, borderRadius: 14, backgroundColor: pressed ? C.accentSoft : C.sunk, alignItems: 'center', justifyContent: 'center' },
+      ]}>
+      <Text style={{ fontSize: 22, color: C.text }}>{label}</Text>
+    </Pressable>
+  );
+  return (
+    <View style={[styles.card, { flexDirection: 'row', alignItems: 'center', gap: 16 }]}>
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text style={{ fontSize: 15, fontWeight: '700', color: C.text }}>위치 옮기기</Text>
+        <Text style={{ fontSize: 13, color: C.muted, lineHeight: 19 }}>끌기가 어려우면 버튼으로 조금씩 옮겨요.</Text>
+      </View>
+      <View style={{ alignItems: 'center', gap: 4 }}>
+        {key('▲', '위', 0, -STEP)}
+        <View style={{ flexDirection: 'row', gap: 4 }}>
+          {key('◀', '왼쪽', -STEP, 0)}
+          {key('▼', '아래', 0, STEP)}
+          {key('▶', '오른쪽', STEP, 0)}
+        </View>
+      </View>
+    </View>
+  );
+}
