@@ -11,6 +11,7 @@ import { EntitlementsProvider } from '@/lib/entitlements-context';
 import { PlacesProvider, usePlaces } from '@/lib/places-context';
 import { RecordsProvider, useRecords } from '@/lib/records-context';
 import { useColors } from '@/theme/theme';
+import { DialogHost } from '@/components/dialog';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -77,6 +78,7 @@ export default function RootLayout() {
           <Stack.Screen name="help" />
           <Stack.Screen name="onboarding" options={{ presentation: 'fullScreenModal', animation: 'fade', gestureEnabled: false }} />
         </Stack>
+        <DialogHost />
         </PlacesProvider>
       </RecordsProvider>
       </EntitlementsProvider>

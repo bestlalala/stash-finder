@@ -42,6 +42,13 @@ export default function Saved() {
     );
   }
 
+  function askDelete() {
+    confirmDelete('이 기록을 삭제할까요? 사진과 위치 정보가 함께 지워지고 되돌릴 수 없어요.', () => {
+      deleteRecord(record!.id);
+      router.dismissTo('/');
+    });
+  }
+
   if (!editing) {
     const name = displayName(record);
     const date = (ts: number) => new Date(ts).toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' });
@@ -129,6 +136,7 @@ export default function Saved() {
             />
           )}
           <AdSlot />
+          <Button label="이 기록 삭제" variant="danger" onPress={askDelete} />
         </ScrollView>
         <PhotoViewer uri={viewing?.uri ?? null} title={viewing?.title} onClose={() => setViewing(null)} />
       </SafeAreaView>
@@ -196,12 +204,7 @@ export default function Saved() {
         <Button
           label="이 기록 삭제"
           variant="danger"
-          onPress={() =>
-            confirmDelete('이 기록을 삭제할까요? 사진과 위치 정보가 함께 지워지고 되돌릴 수 없어요.', () => {
-              deleteRecord(record.id);
-              router.dismissTo('/');
-            })
-          }
+          onPress={askDelete}
         />
       </ScrollView>
       {justSaved ? (
