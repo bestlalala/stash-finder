@@ -25,6 +25,8 @@ type Props = {
 };
 
 const PIN = 30;
+// 물방울 핀은 45도 돌린 네모라서, 중심에서 뾰족한 끝까지가 대각선의 절반이에요. 끝이 눌린 자리를 가리키게 맞춰요
+const TIP = Math.round(PIN * Math.SQRT1_2);
 
 // 사진은 항상 4:3, cover로 보여줘요. 그래야 어느 화면에서든 핀 좌표가 같은 자리를 가리켜요.
 export function RoomPinView({ room, spots, highlightId, onPressSpot, onPressPhoto, draft, showLabels = true, style }: Props) {
@@ -69,7 +71,7 @@ export function RoomPinView({ room, spots, highlightId, onPressSpot, onPressPhot
               <View
                 key={spot.id}
                 pointerEvents="box-none"
-                style={[s.pinWrap, { left: spot.x * size.w - 22, top: spot.y * size.h - 22 }]}>
+                style={[s.pinWrap, { left: spot.x * size.w - 22, top: spot.y * size.h - TIP - 22 }]}>
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={`${spot.name} 핀`}
@@ -95,7 +97,7 @@ export function RoomPinView({ room, spots, highlightId, onPressSpot, onPressPhot
       {draft && size.w > 0 ? (
         <View
           pointerEvents="none"
-          style={[s.pin, s.pinDraft, { position: 'absolute', left: draft.x * size.w - PIN / 2, top: draft.y * size.h - PIN / 2 }]}>
+          style={[s.pin, s.pinDraft, { position: 'absolute', left: draft.x * size.w - PIN / 2, top: draft.y * size.h - TIP - PIN / 2 }]}>
           <Text style={s.pinText}>+</Text>
         </View>
       ) : null}
@@ -109,20 +111,24 @@ const useS = makeStyles((C) =>
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   pinWrap: { position: 'absolute', flexDirection: 'row', alignItems: 'center' },
   hit: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  // 앱 아이콘과 같은 토마토색 물방울 핀. 뾰족한 끝이 아래를 가리켜요
   pin: {
     width: PIN,
     height: PIN,
     borderRadius: PIN / 2,
-    backgroundColor: C.text,
+    borderBottomRightRadius: 0,
+    transform: [{ rotate: '45deg' }],
+    backgroundColor: C.pin,
     borderWidth: 2,
     borderColor: C.surface,
     boxShadow: shadow.pin,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  pinActive: { backgroundColor: C.pin, transform: [{ scale: 1.2 }], boxShadow: pinHalo },
-  pinDraft: { backgroundColor: C.pin, opacity: 0.85 },
-  pinText: { color: C.onAccent, fontSize: 13, fontWeight: '700' },
+  pinActive: { transform: [{ rotate: '45deg' }, { scale: 1.2 }], boxShadow: pinHalo },
+  pinDraft: { opacity: 0.85 },
+  // 핀을 돌린 만큼 글자는 다시 반대로 돌려요
+  pinText: { color: C.onAccent, fontSize: 13, fontWeight: '700', transform: [{ rotate: '-45deg' }] },
   label: {
     marginLeft: -6,
     maxWidth: 120,

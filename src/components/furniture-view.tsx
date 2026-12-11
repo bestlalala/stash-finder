@@ -1,3 +1,4 @@
+import { Image } from 'expo-image';
 import { useRef } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
@@ -12,19 +13,27 @@ type Props = {
   furnitureId: string;
   /** 긴 쪽 길이(px) */
   size: number;
+  /** 둘 다 주면 그림 모양 비율 대신 이 크기로 늘여서 그려요 (배치 캔버스에서 크기를 바꾼 수납장) */
+  width?: number;
+  height?: number;
   selectedCellId?: string | null;
   onPressCell?: (cell: FurnitureCell) => void;
   /** 칸 이름 숨기기 (작은 썸네일용) */
   compact?: boolean;
+  /** 칸 id → 그 칸에 넣은 물건 사진. 있으면 칸 안에 사진을 보여줘요 */
+  cellPhotos?: Record<string, string>;
+  /** 칸 id → 넣은 개수. 2개 이상이면 숫자 표시 */
+  cellCounts?: Record<string, number>;
 };
 
 /** 미리 그려둔 수납장 모양. 칸을 누를 수 있어요 */
-export function FurnitureView({ furnitureId, size, selectedCellId, onPressCell, compact }: Props) {
+export function FurnitureView({ furnitureId, size, width, height, selectedCellId, onPressCell, compact, cellPhotos, cellCounts }: Props) {
   const s = useS();
   const preset = getFurniture(furnitureId);
   if (!preset) return null;
-  const w = preset.aspect >= 1 ? size : size * preset.aspect;
-  const h = preset.aspect >= 1 ? size / preset.aspect : size;
+  const stretched = width !== undefined && height !== undefined;
+  const w = stretched ? width : preset.aspect >= 1 ? size : size * preset.aspect;
+  const h = stretched ? height : preset.aspect >= 1 ? size / preset.aspect : size;
   const pad = compact ? 3 : 6;
 
   return (
@@ -33,6 +42,8 @@ export function FurnitureView({ furnitureId, size, selectedCellId, onPressCell, 
         <View key={ri} style={{ flex: row.flex, flexDirection: 'row', gap: pad }}>
           {row.cells.map((cell, ci) => {
             const selected = cell.id === selectedCellId;
+            const photo = cellPhotos?.[cell.id];
+            const count = cellCounts?.[cell.id] ?? 0;
             const handleSide = row.cells.length === 2 ? (ci === 0 ? 'right' : 'left') : 'right';
             return (
               <Pressable
@@ -49,10 +60,11 @@ export function FurnitureView({ furnitureId, size, selectedCellId, onPressCell, 
                   s[cell.kind],
                   selected && s.selected,
                 ]}>
-                {cell.kind === 'drawer' ? (
+                {photo ? <Image source={{ uri: photo }} style={StyleSheet.absoluteFill} contentFit="cover" /> : null}
+                {cell.kind === 'drawer' && !photo ? (
                   <View style={[s.drawerHandle, compact && { width: 8, height: 2, top: '40%' }, selected && s.handleSelected]} />
                 ) : null}
-                {cell.kind === 'door' ? (
+                {cell.kind === 'door' && !photo ? (
                   <View
                     style={[
                       s.doorKnob,
@@ -62,14 +74,28 @@ export function FurnitureView({ furnitureId, size, selectedCellId, onPressCell, 
                     ]}
                   />
                 ) : null}
-                {cell.kind === 'shelf' && !compact ? <View style={[s.shelfLine, selected && s.handleSelected]} /> : null}
+                {cell.kind === 'shelf' && !compact && !photo ? <View style={[s.shelfLine, selected && s.handleSelected]} /> : null}
                 {!compact ? (
-                  <Text
-                    style={[s.label, cell.kind === 'drawer' && { marginTop: 8 }, selected && s.labelSelected]}
-                    numberOfLines={1}>
-                    {cell.label}
-                  </Text>
+                  photo ? (
+                    <View style={s.labelOnPhoto}>
+                      <Text style={[s.label, selected && s.labelSelected]} numberOfLines={1}>
+                        {cell.label}
+                      </Text>
+                    </View>
+                  ) : (
+                    <Text
+                      style={[s.label, cell.kind === 'drawer' && { marginTop: 8 }, selected && s.labelSelected]}
+                      numberOfLines={1}>
+                      {cell.label}
+                    </Text>
+                  )
                 ) : null}
+                {count > 1 ? (
+                  <View style={[s.badge, compact && s.badgeSmall]} pointerEvents="none">
+                    <Text style={[s.badgeText, compact && { fontSize: 9, lineHeight: 11 }]}>{count}</Text>
+                  </View>
+                ) : null}
+                {count === 1 && !photo ? <View style={s.dot} pointerEvents="none" /> : null}
               </Pressable>
             );
           })}
@@ -104,7 +130,7 @@ export function FurniturePicker({
           <Text style={{ fontSize: 22, color: C.muted }}>–</Text>
         </PickerTile>
       ) : null}
-      {FURNITURE.map((f) => (
+      {FURNITURE.filter((f) => !f.legacy || f.id === value).map((f) => (
         <PickerTile
           key={f.id}
           label={f.name}
@@ -165,6 +191,11 @@ const useS = makeStyles((C) =>
   doorKnob: { position: 'absolute', top: '45%', width: 5, height: 5, borderRadius: 3, backgroundColor: C.stroke },
   shelfLine: { position: 'absolute', bottom: 0, left: 0, right: 0, height: 1.5, backgroundColor: C.stroke },
   handleSelected: { backgroundColor: C.accent },
+  labelOnPhoto: { position: 'absolute', left: 3, right: 3, bottom: 3, borderRadius: 6, backgroundColor: C.surface, opacity: 0.92, alignItems: 'center', paddingVertical: 1 },
+  badge: { position: 'absolute', top: 2, right: 2, minWidth: 18, height: 18, paddingHorizontal: 4, borderRadius: 9, backgroundColor: C.accent, alignItems: 'center', justifyContent: 'center' },
+  badgeSmall: { minWidth: 13, height: 13, paddingHorizontal: 2, borderRadius: 7, top: 1, right: 1 },
+  dot: { position: 'absolute', top: 3, right: 3, width: 8, height: 8, borderRadius: 4, backgroundColor: C.accent },
+  badgeText: { color: C.onAccent, fontSize: 11, lineHeight: 14, fontWeight: '800' },
   label: { fontSize: 13, fontWeight: '600', color: C.text, paddingHorizontal: 2 },
   labelSelected: { color: C.accentPressed, fontWeight: '800' },
   tile: {
