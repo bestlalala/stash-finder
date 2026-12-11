@@ -4,10 +4,11 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { PlaceView } from '@/components/place-view';
 import { AdSlot } from '@/components/ad-slot';
-import { AiStatusLine, MemoBox } from '@/components/memo-box';
+import { AiStatusLine, MemoBox, NameNeeded } from '@/components/memo-box';
 import { ActionRow, Button, Photo, SectionTitle, TagEditor, useStyles } from '@/components/ui';
 import { confirmDelete } from '@/lib/confirm';
 import { useRecords } from '@/lib/records-context';
+import { needsName } from '@/lib/search';
 import { useColors } from '@/theme/theme';
 
 /** 저장 직후: 확인만 하면 되는 화면 */
@@ -17,6 +18,8 @@ export default function Saved() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { records, updateRecord, deleteRecord } = useRecords();
   const record = records.find((r) => r.id === id);
+  // AI가 보는 중이면 기다려요. 끝났는데도 이름이 없으면 적어 달라고 해요
+  const askName = !!record && record.aiStatus !== 'pending' && needsName(record);
 
   if (!record) {
     return (
@@ -36,17 +39,26 @@ export default function Saved() {
           <Photo uri={record.locationPhotoUri} label="위치" size={64} />
           <View style={{ flex: 1 }}>
             <Text style={{ fontSize: 18, fontWeight: '700', color: C.text }}>✓ 저장했어요</Text>
-            <Text style={{ fontSize: 13, color: C.muted }}>아래는 확인만 하세요.</Text>
+            <Text style={{ fontSize: 13, color: askName ? C.warnText : C.muted }}>
+              {askName ? '물건 이름만 하나 적어 주세요.' : '아래는 확인만 하세요.'}
+            </Text>
           </View>
         </View>
 
-        <View style={{ gap: 10 }}>
-          <SectionTitle>
-            {record.aiStatus === 'done' ? (record.itemPhotoUri ? 'AI가 물건 사진에서 본 것' : 'AI가 위치 사진에서 본 것') : '태그'}
-          </SectionTitle>
-          <TagEditor tags={record.tags} onChange={(tags) => updateRecord(record.id, { tags })} />
-          <AiStatusLine record={record} />
-        </View>
+        {askName ? (
+          <NameNeeded>
+            <TagEditor tags={record.tags} onChange={(tags) => updateRecord(record.id, { tags })} />
+            <AiStatusLine record={record} />
+          </NameNeeded>
+        ) : (
+          <View style={{ gap: 10 }}>
+            <SectionTitle>
+              {record.aiStatus === 'done' ? (record.itemPhotoUri ? 'AI가 물건 사진에서 본 것' : 'AI가 위치 사진에서 본 것') : '태그'}
+            </SectionTitle>
+            <TagEditor tags={record.tags} onChange={(tags) => updateRecord(record.id, { tags })} />
+            <AiStatusLine record={record} />
+          </View>
+        )}
 
         <MemoBox record={record} />
 

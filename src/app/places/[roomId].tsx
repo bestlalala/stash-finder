@@ -21,13 +21,14 @@ import { useColors } from '@/theme/theme';
 export default function RoomDetail() {
   const C = useColors();
   const styles = useStyles();
-  const { roomId } = useLocalSearchParams<{ roomId: string }>();
+  // spotId: 위치 고르기 화면에서 수납장 모양을 바꾸러 왔을 때 그 수납장을 바로 열어요
+  const { roomId, spotId } = useLocalSearchParams<{ roomId: string; spotId?: string }>();
   const { rooms, spotsIn, addSpot, updateSpot, deleteSpot, updateRoom, deleteRoom } = usePlaces();
   const { records, relabelSpot } = useRecords();
   const room = rooms.find((r) => r.id === roomId);
   // 새 수납장 자리. 그림 방이면 x, y가 null이에요
   const [draft, setDraft] = useState<{ x: number | null; y: number | null } | null>(null);
-  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(spotId ?? null);
 
   if (!room) {
     return (

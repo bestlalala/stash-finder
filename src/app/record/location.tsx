@@ -31,16 +31,6 @@ export default function LocationCapture() {
     setId(created.id);
   }, [id, createRecord, params.wanted]);
 
-  // 위치를 아직 안 골랐으면 가장 최근 핀을 기본으로
-  const defaulted = useRef(false);
-  useEffect(() => {
-    if (!record || defaulted.current) return;
-    defaulted.current = true;
-    if (record.spotId || record.location) return;
-    const recent = recentPlaces.find((p) => spotLabel(p.spotId));
-    if (recent) updateRecord(record.id, { ...recent, location: spotLabel(recent.spotId, recent.cellId)! });
-  }, [record, recentPlaces, spotLabel, updateRecord]);
-
   async function close() {
     // 여기서 만든 빈 기록은 그냥 지워요
     if (!record?.itemPhotoUri) {
@@ -68,6 +58,10 @@ export default function LocationCapture() {
   const quick = recentPlaces
     .filter((p) => !(p.spotId === record?.spotId && p.cellId === (record?.cellId ?? null)) && spotLabel(p.spotId))
     .slice(0, 3);
+  // 위치를 아직 안 골랐으면 지난번 위치를 '제안'만 해요. 미리 채우면 다른 곳에 넣었을 때 모르고 저장돼요
+  const chosen = !!record?.location;
+  const suggestion = !chosen ? quick[0] : undefined;
+  const chips = suggestion ? quick.slice(1) : quick;
 
   return (
     <CameraScreen
@@ -86,14 +80,31 @@ export default function LocationCapture() {
             onPress={() => record && router.push({ pathname: '/places/pick', params: { recordId: record.id } })}
             style={s.picker}>
             <Text style={s.pickerLabel}>위치</Text>
-            <Text style={s.pickerValue} numberOfLines={1}>
-              {record?.location || '눌러서 방과 수납장 고르기'}
+            <Text style={[s.pickerValue, !chosen && s.pickerEmpty]} numberOfLines={1}>
+              {record?.location || '아직 안 골랐어요'}
             </Text>
-            <Text style={s.pickerAction}>바꾸기 ›</Text>
+            <Text style={s.pickerAction}>{chosen ? '바꾸기 ›' : '고르기 ›'}</Text>
           </Pressable>
-          {quick.length > 0 && record ? (
+          {suggestion && record ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`지난번 넣은 곳 ${spotLabel(suggestion.spotId, suggestion.cellId)}, 여기로 정하기`}
+              onPress={() =>
+                updateRecord(record.id, { ...suggestion, location: spotLabel(suggestion.spotId, suggestion.cellId)! })
+              }
+              style={s.suggest}>
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text style={s.suggestLabel}>지난번 넣은 곳 · 같은 곳이면 눌러요</Text>
+                <Text style={s.suggestValue} numberOfLines={1}>
+                  {spotLabel(suggestion.spotId, suggestion.cellId)}
+                </Text>
+              </View>
+              <Text style={s.suggestAction}>여기예요</Text>
+            </Pressable>
+          ) : null}
+          {chips.length > 0 && record ? (
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-              {quick.map((p) => {
+              {chips.map((p) => {
                 const label = spotLabel(p.spotId, p.cellId)!;
                 return (
                   <Chip
@@ -135,7 +146,23 @@ const useS = makeStyles((C) =>
   },
   pickerLabel: { color: camera.textSub, fontSize: 15 },
   pickerValue: { color: camera.text, fontSize: 17, fontWeight: '600', flex: 1 },
+  pickerEmpty: { color: camera.textSub, fontWeight: '500' },
   pickerAction: { color: C.accentSoft, fontSize: 15, fontWeight: '600' },
+  suggest: {
+    minHeight: 56,
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderWidth: 1.5,
+    borderColor: C.accentSoft,
+    borderStyle: 'dashed',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  suggestLabel: { color: camera.textSub, fontSize: 13 },
+  suggestValue: { color: camera.text, fontSize: 16, fontWeight: '600' },
+  suggestAction: { color: C.onAccent, backgroundColor: C.accent, fontSize: 15, fontWeight: '700', paddingHorizontal: 14, paddingVertical: 8, borderRadius: 10, overflow: 'hidden' },
   itemRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginHorizontal: 16, marginTop: 12 },
   itemText: { color: camera.textSub, fontSize: 15, flex: 1 },
   }),

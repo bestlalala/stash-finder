@@ -6,6 +6,7 @@ import { AiStatusLine, MemoBox } from '@/components/memo-box';
 import { ActionRow, Button, Photo, SectionTitle, TagEditor, useStyles } from '@/components/ui';
 import { confirmDiscardRecord } from '@/lib/confirm';
 import { useRecords } from '@/lib/records-context';
+import { needsName } from '@/lib/search';
 import { useColors } from '@/theme/theme';
 
 /** 넣는 중: 물건 사진과 AI 메모를 보여주고 위치 찍기로 안내 */
@@ -15,6 +16,7 @@ export default function Waiting() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { records, updateRecord, deleteRecord } = useRecords();
   const record = records.find((r) => r.id === id);
+  const askName = !!record && record.aiStatus !== 'pending' && needsName(record);
 
   if (!record) {
     return (
@@ -46,9 +48,12 @@ export default function Waiting() {
           <Text style={{ fontSize: 24, fontWeight: '700', color: C.text }}>이제 넣어 주세요</Text>
           <Text style={{ fontSize: 15, color: C.muted }}>넣고 나서 어디에 뒀는지 한 장만 더 찍으면 끝나요.</Text>
         </View>
-        <View style={styles.card}>
+        <View style={[styles.card, askName && { borderColor: C.warnText, borderWidth: 1.5 }]}>
           <Photo uri={record.itemPhotoUri} label="물건 사진" style={{ height: 200 }} />
-          <SectionTitle>{record.aiStatus === 'done' ? 'AI가 사진에서 본 것' : '태그'}</SectionTitle>
+          <SectionTitle>{record.aiStatus === 'done' ? 'AI가 사진에서 본 것' : askName ? '물건 이름' : '태그'}</SectionTitle>
+          {askName ? (
+            <Text style={{ fontSize: 15, color: C.text }}>이름이 없으면 나중에 검색해도 안 나와요. 하나만 적어 주세요.</Text>
+          ) : null}
           <TagEditor tags={record.tags} onChange={(tags) => updateRecord(record.id, { tags })} />
           <AiStatusLine record={record} />
           {record.aiStatus === 'done' ? (

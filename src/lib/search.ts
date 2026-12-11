@@ -124,3 +124,21 @@ export function timeAgo(ts: number, now = Date.now(), language: Language = 'ko')
 export function isStale(r: StashRecord, now = Date.now()) {
   return now - lastSeen(r) > 365 * 86_400_000;
 }
+
+/**
+ * 검색에 걸릴 글자가 하나도 없는 기록 (AI가 실패했거나 꺼져 있고, 직접 적지도 않음).
+ * 이대로면 검색해도 안 나와서 이름을 적어 달라고 해요.
+ */
+export function needsName(r: StashRecord) {
+  return (
+    r.tags.length === 0 &&
+    !r.memo.trim() &&
+    !(r.labelText ?? '').trim() &&
+    (r.aliases ?? []).length === 0
+  );
+}
+
+/** 홈 카드 같은 곳에 쓸 짧은 이름. 없으면 null */
+export function displayName(r: StashRecord): string | null {
+  return r.tags[0] ?? (r.memo.trim() || null) ?? ((r.labelText ?? '').trim() || null);
+}

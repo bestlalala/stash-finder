@@ -28,9 +28,11 @@ export default function PickSpot() {
   const current = getSpot(record?.spotId);
   const [roomId, setRoomId] = useState(params.roomId ?? current?.roomId ?? rooms[0]?.id);
   const [draft, setDraft] = useState<{ x: number | null; y: number | null } | null>(null);
-  // 칸 고르는 중인 수납장
-  const [cellFor, setCellFor] = useState<Spot | null>(null);
-  const room = rooms.find((r) => r.id === roomId);
+  // 칸 고르는 중인 수납장. 방 수정에서 모양을 바꾸고 돌아와도 최신 값을 보도록 id로 들고 있어요
+  const [cellForId, setCellForId] = useState<string | null>(null);
+  const cellFor = cellForId ? getSpot(cellForId) : undefined;
+  // 방 수정에서 방을 지우고 돌아오면 남은 첫 방을 보여 줘요
+  const room = rooms.find((r) => r.id === roomId) ?? rooms[0];
 
   if (!record) {
     return (
@@ -54,7 +56,7 @@ export default function PickSpot() {
   // 그림이 있는 수납장이면 칸을 한 번 더 물어봐요
   function pickSpot(spot: Spot) {
     setDraft(null);
-    if (spot.furniture) setCellFor(spot);
+    if (spot.furniture) setCellForId(spot.id);
     else choose(spot, null);
   }
 
@@ -66,25 +68,32 @@ export default function PickSpot() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }}>
       <ScreenHeader
-        title={cellFor ? '어느 칸인가요?' : '어디에 넣었나요?'}
-        subtitle={cellFor ? `${room?.name ?? ''} › ${cellFor.name}` : '수납장을 누르면 위치가 정해져요'}
+        title={cellFor?.furniture ? '어느 칸인가요?' : '어디에 넣었나요?'}
+        subtitle={cellFor?.furniture ? `${room?.name ?? ''} › ${cellFor.name}` : '수납장을 누르면 위치가 정해져요'}
         right={<HelpButton topic="location" />}
       />
       <ScrollView contentContainerStyle={{ padding: 20, paddingTop: 8, gap: 16 }} keyboardShouldPersistTaps="handled">
-        {cellFor ? (
+        {cellFor?.furniture ? (
           <>
             <View style={[styles.card, { alignItems: 'center', paddingVertical: 20 }]}>
               <FurnitureView
-                furnitureId={cellFor.furniture!}
+                furnitureId={cellFor.furniture}
                 size={260}
                 selectedCellId={record.spotId === cellFor.id ? record.cellId : null}
                 onPressCell={(cell) => choose(cellFor, cell.id)}
               />
             </View>
             <View style={{ flexDirection: 'row', gap: 8 }}>
-              <Button label="‹ 다른 수납장" variant="soft" style={{ flex: 1 }} onPress={() => setCellFor(null)} />
+              <Button label="‹ 다른 수납장" variant="soft" style={{ flex: 1 }} onPress={() => setCellForId(null)} />
               <Button label="칸은 안 정할게요" variant="soft" style={{ flex: 1 }} onPress={() => choose(cellFor, null)} />
             </View>
+            <Button
+              label="수납장 모양 바꾸기"
+              variant="ghost"
+              onPress={() =>
+                router.push({ pathname: '/places/[roomId]', params: { roomId: cellFor.roomId, spotId: cellFor.id } })
+              }
+            />
           </>
         ) : (
           <>
@@ -93,7 +102,7 @@ export default function PickSpot() {
                 <Chip
                   key={r.id}
                   label={r.name}
-                  selected={r.id === roomId}
+                  selected={r.id === room?.id}
                   onPress={() => {
                     setRoomId(r.id);
                     setDraft(null);
@@ -104,6 +113,12 @@ export default function PickSpot() {
                 label="+ 방 추가"
                 onPress={() => router.replace({ pathname: '/places/new', params: { recordId: record.id } })}
               />
+              {room ? (
+                <Chip
+                  label={`${room.name} 수정 ›`}
+                  onPress={() => router.push({ pathname: '/places/[roomId]', params: { roomId: room.id } })}
+                />
+              ) : null}
             </View>
 
             {!room ? (
