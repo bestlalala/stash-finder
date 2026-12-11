@@ -75,4 +75,7 @@ export type Spot = {
    */
   layoutX?: number | null;
   layoutY?: number | null;
+  /** 캔버스에서 수납장 크기 (캔버스 가로·세로 대비 0~1). 없으면 그림 모양대로의 기본 크기 */
+  layoutW?: number | null;
+  layoutH?: number | null;
 };

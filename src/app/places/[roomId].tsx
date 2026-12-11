@@ -13,7 +13,7 @@ import { confirmDelete as confirm } from '@/lib/confirm';
 import { placeLabel } from '@/lib/furniture';
 import { roomMode, usePlaces } from '@/lib/places-context';
 import { useRecords } from '@/lib/records-context';
-import { clampBox, centerOf } from '@/lib/room-layout';
+import { centerOf, clampBox, CANVAS_H, CANVAS_W, scaleBox } from '@/lib/room-layout';
 import { pickRoomPhoto } from '@/lib/room-photo';
 import type { Spot } from '@/lib/types';
 import { useColors } from '@/theme/theme';
@@ -93,6 +93,7 @@ export default function RoomDetail() {
               selectedId={editingId}
               onPressSpot={startEdit}
               onMove={(id, x, y) => updateSpot(id, { layoutX: x, layoutY: y })}
+              onResize={(id, r) => updateSpot(id, { layoutX: r.x, layoutY: r.y, layoutW: r.w, layoutH: r.h })}
               onDragChange={(dragging) => setScrollOn(!dragging)}
               contentsOf={undefined}
             />
@@ -151,6 +152,15 @@ export default function RoomDetail() {
                 const c = centerOf(clampBox({ ...box, x: box.x + dx, y: box.y + dy }));
                 updateSpot(editing.id, { layoutX: c.x, layoutY: c.y });
               }}
+              onScale={(factor) => {
+                const box = layoutBoxes(spots)[editing.id];
+                if (!box) return;
+                const b = scaleBox(box, factor);
+                const c = centerOf(b);
+                updateSpot(editing.id, { layoutX: c.x, layoutY: c.y, layoutW: b.w / CANVAS_W, layoutH: b.h / CANVAS_H });
+              }}
+              onResetSize={() => updateSpot(editing.id, { layoutW: null, layoutH: null })}
+              resized={editing.layoutW != null}
             />
           ) : null}
           {!isDrawing && room.photoUri ? (
@@ -249,7 +259,17 @@ export default function RoomDetail() {
 }
 
 /** 끌기가 어려울 때 쓰는 방향 버튼. 한 번에 조금씩 옮겨요 */
-function NudgePad({ onNudge }: { onNudge: (dx: number, dy: number) => void }) {
+function NudgePad({
+  onNudge,
+  onScale,
+  onResetSize,
+  resized,
+}: {
+  onNudge: (dx: number, dy: number) => void;
+  onScale: (factor: number) => void;
+  onResetSize: () => void;
+  resized: boolean;
+}) {
   const C = useColors();
   const styles = useStyles();
   const STEP = 16;
@@ -264,11 +284,35 @@ function NudgePad({ onNudge }: { onNudge: (dx: number, dy: number) => void }) {
       <Text style={{ fontSize: 22, color: C.text }}>{label}</Text>
     </Pressable>
   );
+  const sizeKey = (label: string, name: string, onPress: () => void) => (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`수납장 ${name}`}
+      onPress={onPress}
+      style={({ pressed }) => [
+        { width: 52, height: 48, borderRadius: 14, backgroundColor: pressed ? C.accentSoft : C.sunk, alignItems: 'center', justifyContent: 'center' },
+      ]}>
+      <Text style={{ fontSize: 20, color: C.text }}>{label}</Text>
+    </Pressable>
+  );
   return (
     <View style={[styles.card, { flexDirection: 'row', alignItems: 'center', gap: 16 }]}>
-      <View style={{ flex: 1, gap: 2 }}>
-        <Text style={{ fontSize: 15, fontWeight: '700', color: C.text }}>위치 옮기기</Text>
-        <Text style={{ fontSize: 13, color: C.muted, lineHeight: 19 }}>끌기가 어려우면 버튼으로 조금씩 옮겨요.</Text>
+      <View style={{ flex: 1, gap: 8 }}>
+        <View style={{ gap: 2 }}>
+          <Text style={{ fontSize: 15, fontWeight: '700', color: C.text }}>위치와 크기</Text>
+          <Text style={{ fontSize: 13, color: C.muted, lineHeight: 19 }}>
+            모서리의 ⤡ 를 끌어도 크기가 바뀌어요.
+          </Text>
+        </View>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+          {sizeKey('－', '작게', () => onScale(0.9))}
+          {sizeKey('＋', '크게', () => onScale(1.1))}
+          {resized ? (
+            <Pressable accessibilityRole="button" onPress={onResetSize} style={{ minHeight: 40, width: '100%', justifyContent: 'center' }}>
+              <Text style={{ fontSize: 13, fontWeight: '600', color: C.textSub }}>원래 크기로 ›</Text>
+            </Pressable>
+          ) : null}
+        </View>
       </View>
       <View style={{ alignItems: 'center', gap: 4 }}>
         {key('▲', '위', 0, -STEP)}

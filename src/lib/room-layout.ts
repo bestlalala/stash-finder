@@ -125,18 +125,8 @@ function pushGuide(list: Guide[], g: Guide) {
   } else list.push({ ...g });
 }
 
-/**
- * 끌고 있는 상자를 다른 수납장·벽의 선(왼쪽/가운데/오른쪽, 위/가운데/아래)에 붙여요.
- * threshold 안에 있으면 그 선에 딱 맞추고, 맞춘 선마다 가이드를 돌려줘요.
- */
-export function snapBox(moving: Box, others: Box[], threshold = 16): { box: Box; guides: Guide[] } {
-  const wall: Box = { x: 0, y: 0, w: CANVAS_W, h: WALL_H };
-  const targets = [...others, wall];
-
-  const dx = bestDelta(xLines(moving), targets.flatMap(xLines), threshold);
-  const dy = bestDelta(yLines(moving), targets.flatMap(yLines), threshold);
-  const box = clampBox({ ...moving, x: moving.x + (dx ?? 0), y: moving.y + (dy ?? 0) });
-
+/** 상자의 선이 목표 상자들의 선과 겹치는 곳마다 가이드를 만들어요 */
+function collectGuides(box: Box, targets: Box[], wall: Box): Guide[] {
   const guides: Guide[] = [];
   for (const t of targets) {
     const isWall = t === wall;
@@ -163,10 +153,64 @@ export function snapBox(moving: Box, others: Box[], threshold = 16): { box: Box;
       }
     }
   }
-  return { box, guides };
+  return guides;
+}
+
+/**
+ * 끌고 있는 상자를 다른 수납장·벽의 선(왼쪽/가운데/오른쪽, 위/가운데/아래)에 붙여요.
+ * threshold 안에 있으면 그 선에 딱 맞추고, 맞춘 선마다 가이드를 돌려줘요.
+ */
+export function snapBox(moving: Box, others: Box[], threshold = 16): { box: Box; guides: Guide[] } {
+  const wall: Box = { x: 0, y: 0, w: CANVAS_W, h: WALL_H };
+  const targets = [...others, wall];
+
+  const dx = bestDelta(xLines(moving), targets.flatMap(xLines), threshold);
+  const dy = bestDelta(yLines(moving), targets.flatMap(yLines), threshold);
+  const box = clampBox({ ...moving, x: moving.x + (dx ?? 0), y: moving.y + (dy ?? 0) });
+
+  return { box, guides: collectGuides(box, targets, wall) };
 }
 
 /** 화면의 몇 픽셀을 가상 캔버스 거리로 바꿔요 (맞춤 거리를 화면 기준으로 일정하게 하려고) */
 export function pxToUnits(px: number, canvasWidthPx: number) {
   return canvasWidthPx > 0 ? (px * CANVAS_W) / canvasWidthPx : px;
+}
+
+/** 이 크기보다 작게는 못 줄여요 (손가락으로 잡을 수 있게) */
+export const MIN_SIDE = 80;
+
+/** 저장된 크기(캔버스 대비 비율)가 있으면 그걸, 없으면 그림 비율로 정한 기본 크기를 써요 */
+export function spotSize(
+  aspect: number | null | undefined,
+  layoutW: number | null | undefined,
+  layoutH: number | null | undefined,
+): { w: number; h: number } {
+  if (layoutW && layoutH) {
+    return { w: Math.max(MIN_SIDE, layoutW * CANVAS_W), h: Math.max(MIN_SIDE, layoutH * CANVAS_H) };
+  }
+  return boxSize(aspect);
+}
+
+/** 왼쪽 위를 고정하고 오른쪽 아래 모서리를 dw, dh만큼 늘리고 줄여요. 캔버스 안, 최소 크기 이상으로 */
+export function resizeBox(start: Box, dw: number, dh: number): Box {
+  const w = Math.min(CANVAS_W - start.x, Math.max(MIN_SIDE, start.w + dw));
+  const h = Math.min(WALL_H - start.y, Math.max(MIN_SIDE, start.h + dh));
+  return { ...start, w, h };
+}
+
+/** 가운데를 고정하고 가로세로를 같은 비율로 키우고 줄여요 */
+export function scaleBox(b: Box, factor: number): Box {
+  const w = Math.min(CANVAS_W, Math.max(MIN_SIDE, b.w * factor));
+  const h = Math.min(WALL_H, Math.max(MIN_SIDE, b.h * factor));
+  return clampBox({ x: b.x + b.w / 2 - w / 2, y: b.y + b.h / 2 - h / 2, w, h });
+}
+
+/** 크기를 바꾸는 동안 오른쪽 끝·아래 끝을 다른 수납장·벽의 선에 맞춰요 */
+export function snapResize(box: Box, others: Box[], threshold = 16): { box: Box; guides: Guide[] } {
+  const wall: Box = { x: 0, y: 0, w: CANVAS_W, h: WALL_H };
+  const targets = [...others, wall];
+  const dx = bestDelta([box.x + box.w], targets.flatMap(xLines), threshold);
+  const dy = bestDelta([box.y + box.h], targets.flatMap(yLines), threshold);
+  const next = resizeBox(box, dx ?? 0, dy ?? 0);
+  return { box: next, guides: collectGuides(next, targets, wall) };
 }

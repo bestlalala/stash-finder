@@ -10,6 +10,11 @@ import {
   centerOf,
   clampBox,
   findFreeSpot,
+  MIN_SIDE,
+  resizeBox,
+  scaleBox,
+  snapResize,
+  spotSize,
   resolveLayout,
   snapBox,
   type Box,
@@ -113,4 +118,41 @@ test('snapBox: 벽 가장자리에 붙어도 캔버스 밖으로 안 나가요',
   const { box: snapped } = snapBox(box(-8, -8), [], 16);
   assert.equal(snapped.x, 0);
   assert.equal(snapped.y, 0);
+});
+
+test('spotSize: 저장된 크기가 있으면 그걸, 없으면 그림 비율 기본 크기', () => {
+  assert.deepEqual(spotSize(1, null, null), { w: 300, h: 300 });
+  assert.deepEqual(spotSize(1, 0.2, 0.4), { w: 200, h: 300 });
+  // 한쪽만 있으면 저장 크기로 안 봐요
+  assert.deepEqual(spotSize(1, 0.2, null), { w: 300, h: 300 });
+});
+
+test('resizeBox: 왼쪽 위는 두고 늘어나요. 최소 크기와 캔버스 안을 지켜요', () => {
+  const r = resizeBox(box(100, 100, 200, 200), 50, -30);
+  assert.deepEqual(r, box(100, 100, 250, 170));
+  const tiny = resizeBox(box(100, 100, 200, 200), -500, -500);
+  assert.equal(tiny.w, MIN_SIDE);
+  assert.equal(tiny.h, MIN_SIDE);
+  const huge = resizeBox(box(900, 100, 50, 50), 500, 0);
+  assert.equal(huge.x + huge.w, CANVAS_W);
+});
+
+test('scaleBox: 가운데는 두고 같은 비율로 커져요', () => {
+  const b = box(400, 300, 200, 100);
+  const bigger = scaleBox(b, 1.5);
+  assert.equal(bigger.w, 300);
+  assert.equal(bigger.h, 150);
+  assert.equal(bigger.x + bigger.w / 2, 500);
+  assert.equal(bigger.y + bigger.h / 2, 350);
+  assert.equal(scaleBox(box(0, 0, 100, 100), 0.1).w, MIN_SIDE);
+});
+
+test('snapResize: 오른쪽 끝이 다른 수납장 왼쪽 선 가까이면 붙고 가이드가 떠요', () => {
+  const other = box(600, 100, 100, 100);
+  const resizing = box(300, 300, 296, 100); // 오른쪽 끝 596, 600과 4 차이
+  const { box: snapped, guides } = snapResize(resizing, [other], 16);
+  assert.equal(snapped.x + snapped.w, 600);
+  assert.ok(guides.some((g) => g.axis === 'v' && g.at === 600));
+  assert.equal(snapped.x, 300);
+  assert.equal(snapped.h, 100);
 });

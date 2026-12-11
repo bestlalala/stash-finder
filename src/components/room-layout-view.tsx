@@ -3,15 +3,17 @@ import { PanResponder, StyleSheet, Text, View } from 'react-native';
 
 import { getFurniture } from '@/lib/furniture';
 import {
-  boxSize,
   CANVAS_H,
   CANVAS_W,
   FLOOR_MARGIN,
   centerOf,
   clampBox,
   pxToUnits,
+  resizeBox,
   resolveLayout,
   snapBox,
+  snapResize,
+  spotSize,
   type Box,
   type Guide,
 } from '@/lib/room-layout';
@@ -27,7 +29,7 @@ export function layoutBoxes(spots: Spot[]): Record<string, Box> {
   return resolveLayout(
     spots.map((sp) => ({
       id: sp.id,
-      ...boxSize(getFurniture(sp.furniture)?.aspect),
+      ...spotSize(getFurniture(sp.furniture)?.aspect, sp.layoutW, sp.layoutH),
       cx: sp.layoutX,
       cy: sp.layoutY,
     })),
@@ -43,6 +45,8 @@ type Props = {
   onPressSpot?: (spot: Spot) => void;
   /** 다 옮겼을 때. x, y는 수납장 중심의 0~1 비율 */
   onMove?: (spotId: string, x: number, y: number) => void;
+  /** 크기를 바꿨을 때. x, y는 중심, w, h는 캔버스 대비 비율 */
+  onResize?: (spotId: string, rect: { x: number; y: number; w: number; h: number }) => void;
   /** 끄는 동안 true. 바깥 스크롤을 잠글 때 써요 */
   onDragChange?: (dragging: boolean) => void;
   /** 수납장에 넣어 둔 것들. 있으면 칸 안에 사진을 보여줘요 */
@@ -58,7 +62,7 @@ const TAP_SLOP = 5;
  * 방을 정면에서 본 그림. 수납장 그림을 벽 위에 늘어놓아요.
  * editable이면 끌어서 옮기고, 다른 수납장이나 벽에 맞는 순간 가로·세로 가이드 선이 나타나며 딱 붙어요.
  */
-export function RoomLayoutView({ spots, editable, selectedId, onPressSpot, onMove, onDragChange, contentsOf }: Props) {
+export function RoomLayoutView({ spots, editable, selectedId, onPressSpot, onMove, onResize, onDragChange, contentsOf }: Props) {
   const C = useColors();
   const s = useS();
   const [width, setWidth] = useState(0);
@@ -92,6 +96,14 @@ export function RoomLayoutView({ spots, editable, selectedId, onPressSpot, onMov
                 onDrag={(b, guides) => {
                   if (!drag) onDragChange?.(true);
                   setDrag({ id: spot.id, box: b, guides });
+                }}
+                onResizeEnd={(b) => {
+                  setDrag(null);
+                  onDragChange?.(false);
+                  if (b) {
+                    const c = centerOf(b);
+                    onResize?.(spot.id, { x: c.x, y: c.y, w: b.w / CANVAS_W, h: b.h / CANVAS_H });
+                  }
                 }}
                 onDrop={(b) => {
                   setDrag(null);
@@ -145,6 +157,7 @@ function Piece({
   onPress,
   onDrag,
   onDrop,
+  onResizeEnd,
 }: {
   spot: Spot;
   box: Box;
@@ -158,13 +171,14 @@ function Piece({
   onPress: () => void;
   onDrag: (box: Box, guides: Guide[]) => void;
   onDrop: (box: Box | null) => void;
+  onResizeEnd: (box: Box | null) => void;
 }) {
   const C = useColors();
   const s = useS();
   // PanResponder는 한 번만 만들어서, 최신 값은 ref로 읽어요
-  const latest = useRef({ box, others, scale, width, editable, onPress, onDrag, onDrop });
+  const latest = useRef({ box, others, scale, width, editable, onPress, onDrag, onDrop, onResizeEnd });
   useEffect(() => {
-    latest.current = { box, others, scale, width, editable, onPress, onDrag, onDrop };
+    latest.current = { box, others, scale, width, editable, onPress, onDrag, onDrop, onResizeEnd };
   });
   const start = useRef<Box>(box);
   const moved = useRef(false);
@@ -204,13 +218,38 @@ function Piece({
       }),
   );
 
+  // 오른쪽 아래 모서리 손잡이: 끌면 크기가 바뀌고, 오른쪽 끝·아래 끝이 가이드 선에 붙어요
+  const resizeStart = useRef<Box>(box);
+  // eslint-disable-next-line react-hooks/refs
+  const [resizePan] = useState(() =>
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onPanResponderTerminationRequest: () => false,
+      onPanResponderGrant: () => {
+        resizeStart.current = latest.current.box;
+      },
+      onPanResponderMove: (_e, g) => {
+        const { scale: sc, width: wd, others: o } = latest.current;
+        const next = resizeBox(resizeStart.current, g.dx / sc, g.dy / sc);
+        const snapped = snapResize(next, o, pxToUnits(SNAP_PX, wd));
+        latest.current.onDrag(snapped.box, snapped.guides);
+      },
+      onPanResponderRelease: (_e, g) => {
+        const { scale: sc, width: wd, others: o } = latest.current;
+        const next = resizeBox(resizeStart.current, g.dx / sc, g.dy / sc);
+        latest.current.onResizeEnd(snapResize(next, o, pxToUnits(SNAP_PX, wd)).box);
+      },
+      onPanResponderTerminate: () => latest.current.onResizeEnd(null),
+    }),
+  );
+
   const furniture = getFurniture(spot.furniture);
   const w = box.w * scale;
   const h = box.h * scale;
   const { photos, counts } = cellSummary(contents);
   const total = contents?.total ?? 0;
-  // 수납장이 작게 그려지면 칸 이름은 빼요 (이름표는 따로 있어요)
-  const compact = true;
+  // 작게 그려지면 칸 이름은 빼요. 크게 키우면 칸 이름도 보여요
+  const compact = Math.max(w, h) < 170;
 
   return (
     <View
@@ -229,6 +268,8 @@ function Piece({
           <FurnitureView
             furnitureId={furniture.id}
             size={Math.max(w, h)}
+            width={w}
+            height={h}
             compact={compact}
             cellPhotos={photos}
             cellCounts={counts}
@@ -246,6 +287,11 @@ function Piece({
           </Text>
         </View>
       </View>
+      {editable && selected ? (
+        <View {...resizePan.panHandlers} accessibilityRole="adjustable" accessibilityLabel={`${spot.name} 크기 조절`} style={s.handle}>
+          <Text style={s.handleGlyph}>⤡</Text>
+        </View>
+      ) : null}
       {total > 0 ? (
         <View pointerEvents="none" style={s.total}>
           <Text style={s.totalText}>{total}건</Text>
@@ -291,6 +337,8 @@ const useS = makeStyles((C) =>
       borderColor: C.line,
     },
     nameText: { fontSize: 11, lineHeight: 14, fontWeight: '700', color: C.text },
+    handle: { position: 'absolute', right: -14, bottom: -14, width: 36, height: 36, borderRadius: 18, backgroundColor: C.accent, borderWidth: 2, borderColor: C.surface, alignItems: 'center', justifyContent: 'center', zIndex: 30 },
+    handleGlyph: { color: C.onAccent, fontSize: 17, lineHeight: 20, fontWeight: '800' },
     total: { position: 'absolute', top: -8, right: -6, borderRadius: 9, paddingHorizontal: 6, height: 18, backgroundColor: C.accent, alignItems: 'center', justifyContent: 'center' },
     totalText: { fontSize: 11, lineHeight: 14, fontWeight: '800', color: C.onAccent },
   }),
