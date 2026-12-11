@@ -5,6 +5,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { CameraScreen } from '@/components/camera-screen';
 import { Chip, Photo } from '@/components/ui';
 import { askLeaveRecord } from '@/lib/confirm';
+import { goBack } from '@/lib/nav';
 import { persistPhoto } from '@/lib/photos';
 import { usePlaces } from '@/lib/places-context';
 import { newId, useRecords } from '@/lib/records-context';
@@ -15,7 +16,7 @@ import { makeStyles } from '@/theme/theme';
 /** 기록 2/2: 어디에 넣었는지 찍기. id가 없으면 물건 찍기를 건너뛴 경우라 여기서 기록을 만들어요. */
 export default function LocationCapture() {
   const s = useS();
-  const params = useLocalSearchParams<{ id?: string; wanted?: string }>();
+  const params = useLocalSearchParams<{ id?: string; wanted?: string; spotId?: string; cellId?: string }>();
   const { records, recentPlaces, createRecord, updateRecord, deleteRecord, removeWanted } = useRecords();
   const autoTag = useAutoTag();
   const { spotLabel } = usePlaces();
@@ -27,11 +28,19 @@ export default function LocationCapture() {
   useEffect(() => {
     if (id || createdHere.current) return;
     createdHere.current = true;
-    const created = createRecord({ tags: params.wanted ? [params.wanted] : [] });
+    // 방 그림에서 칸을 눌러 들어왔으면 그 위치를 처음부터 넣어 둬요
+    const label = params.spotId ? spotLabel(params.spotId, params.cellId || null) : null;
+    const place = params.spotId && label ? { spotId: params.spotId, cellId: params.cellId || null, location: label } : {};
+    const created = createRecord({ tags: params.wanted ? [params.wanted] : [], ...place });
     setId(created.id);
-  }, [id, createRecord, params.wanted]);
+  }, [id, createRecord, params.wanted, params.spotId, params.cellId, spotLabel]);
 
   async function close() {
+    // 이미 저장한 기록에 위치 사진만 더하러 온 거면 그냥 돌아가요 (기록은 그대로)
+    if (record?.status === 'complete') {
+      goBack();
+      return;
+    }
     // 여기서 만든 빈 기록은 그냥 지워요
     if (!record?.itemPhotoUri) {
       if (record && createdHere.current && !record.locationPhotoUri) deleteRecord(record.id);
@@ -48,12 +57,24 @@ export default function LocationCapture() {
   async function onCaptured(uri: string) {
     if (!record) return;
     const saved = await persistPhoto(uri, newId());
+    const alreadySaved = record.status === 'complete';
     updateRecord(record.id, { locationPhotoUri: saved, status: 'complete' });
     if (params.wanted) removeWanted(params.wanted);
     // 물건 사진이 없으면 위치 사진에서 태그를 뽑아요
     if (!record.itemPhotoUri) autoTag(record.id, saved);
+    // 저장 화면에서 위치 사진만 더하러 왔으면 그 화면으로 돌아가요
+    if (alreadySaved) goBack();
+    else router.replace({ pathname: '/record/saved', params: { id: record.id } });
+  }
+
+  // 위치 사진은 선택이에요. 물건 사진이 있고 위치도 골랐으면 사진 없이 저장할 수 있어요
+  function saveWithoutLocationPhoto() {
+    if (!record) return;
+    updateRecord(record.id, { status: 'complete' });
+    if (params.wanted) removeWanted(params.wanted);
     router.replace({ pathname: '/record/saved', params: { id: record.id } });
   }
+  const canSkipPhoto = !!record?.itemPhotoUri && !!record.location && record.status !== 'complete';
 
   const quick = recentPlaces
     .filter((p) => !(p.spotId === record?.spotId && p.cellId === (record?.cellId ?? null)) && spotLabel(p.spotId))
@@ -71,6 +92,7 @@ export default function LocationCapture() {
       hint="상자나 수납장이 보이게 찍어 주세요"
       onClose={close}
       onCaptured={onCaptured}
+      right={canSkipPhoto ? { label: '사진 없이 저장', onPress: saveWithoutLocationPhoto } : undefined}
       top={
         <View style={s.top}>
           <Pressable

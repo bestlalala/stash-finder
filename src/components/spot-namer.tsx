@@ -19,6 +19,7 @@ export function SpotNamer({
   onSubmit,
   onCancel,
   onDelete,
+  autoFocus = true,
 }: {
   title: string;
   initial?: string;
@@ -28,6 +29,8 @@ export function SpotNamer({
   onSubmit: (name: string, furniture: string | null) => void;
   onCancel: () => void;
   onDelete?: () => void;
+  /** 열자마자 이름 칸에 커서를 둘지. 캔버스에서 옮기는 중엔 키보드가 가리지 않게 꺼요 */
+  autoFocus?: boolean;
 }) {
   const C = useColors();
   const styles = useStyles();
@@ -52,7 +55,7 @@ export function SpotNamer({
         placeholder={placeholder}
         placeholderTextColor={C.muted}
         style={styles.input}
-        autoFocus
+        autoFocus={autoFocus}
         returnKeyType="done"
         onSubmitEditing={() => trimmed && onSubmit(trimmed, furniture)}
         accessibilityLabel="수납장 이름"

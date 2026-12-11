@@ -71,8 +71,12 @@ export default function Search() {
                     <Photo uri={top.record.itemPhotoUri} label="물건 사진" size={88} />
                     <TagsAndDate hit={top} />
                   </View>
-                  <Text style={{ fontSize: 12, color: C.muted }}>↓ 이 물건을 여기에 넣었어요</Text>
-                  <Photo uri={top.record.locationPhotoUri} label="위치 사진" style={{ height: 180 }} />
+                  {top.record.locationPhotoUri ? (
+                    <>
+                      <Text style={{ fontSize: 12, color: C.muted }}>↓ 이 물건을 여기에 넣었어요</Text>
+                      <Photo uri={top.record.locationPhotoUri} label="위치 사진" style={{ height: 180 }} />
+                    </>
+                  ) : null}
                 </>
               ) : (
                 <>

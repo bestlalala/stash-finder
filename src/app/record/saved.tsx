@@ -36,7 +36,7 @@ export default function Saved() {
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           {record.itemPhotoUri ? <Photo uri={record.itemPhotoUri} label="물건" size={64} /> : null}
           {record.itemPhotoUri ? <Text style={{ color: C.muted }}>›</Text> : null}
-          <Photo uri={record.locationPhotoUri} label="위치" size={64} />
+          {record.locationPhotoUri ? <Photo uri={record.locationPhotoUri} label="위치" size={64} /> : null}
           <View style={{ flex: 1 }}>
             <Text style={{ fontSize: 18, fontWeight: '700', color: C.text }}>✓ 저장했어요</Text>
             <Text style={{ fontSize: 13, color: askName ? C.warnText : C.muted }}>
@@ -65,6 +65,13 @@ export default function Saved() {
         <View style={{ gap: 10 }}>
           <SectionTitle>어디에 넣었나요?</SectionTitle>
           <PlaceView spotId={record.spotId} cellId={record.cellId} />
+          {!record.locationPhotoUri ? (
+            <Button
+              label="위치 사진도 남기기"
+              variant="soft"
+              onPress={() => router.push({ pathname: '/record/location', params: { id: record.id } })}
+            />
+          ) : null}
           <View style={[styles.card, { flexDirection: 'row', alignItems: 'center', padding: 12 }]}>
             <Text style={{ flex: 1, fontSize: 16, fontWeight: '600', color: record.location ? C.text : C.warnText }}>
               {record.location || '위치 미정'}

@@ -1,12 +1,12 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { FurnitureView } from '@/components/furniture-view';
+import { RoomLayoutView } from '@/components/room-layout-view';
 import { RoomPinView } from '@/components/room-pin-view';
 import { HelpButton, ScreenHeader } from '@/components/screen-header';
-import { SpotCard } from '@/components/spot-card';
 import { SpotNamer } from '@/components/spot-namer';
 import { Button, Chip, useStyles } from '@/components/ui';
 import { findCell, placeLabel } from '@/lib/furniture';
@@ -134,17 +134,11 @@ export default function PickSpot() {
                 />
               </View>
             ) : isDrawing ? (
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-                {spots.map((sp) => (
-                  <SpotCard key={sp.id} spot={sp} selected={sp.id === record.spotId} onPress={() => pickSpot(sp)} />
-                ))}
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => setDraft({ x: null, y: null })}
-                  style={[styles.card, { width: '47%', minHeight: 150, alignItems: 'center', justifyContent: 'center', gap: 4 }]}>
-                  <Text style={{ fontSize: 28, color: C.accent }}>+</Text>
-                  <Text style={{ fontSize: 13, fontWeight: '600', color: C.accent }}>수납장 추가</Text>
-                </Pressable>
+              <View style={{ gap: 10 }}>
+                {spots.length > 0 ? (
+                  <RoomLayoutView spots={spots} selectedId={record.spotId} onPressSpot={pickSpot} />
+                ) : null}
+                <Button label="+ 수납장 추가" variant="soft" onPress={() => setDraft({ x: null, y: null })} />
               </View>
             ) : !room.photoUri ? (
               <View style={styles.card}>

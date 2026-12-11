@@ -4,8 +4,10 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AdSlot } from '@/components/ad-slot';
+import { RoomOverview } from '@/components/room-overview';
 import { ActionRow, Button, Photo, SectionTitle, useStyles } from '@/components/ui';
 import { useEntitlements } from '@/lib/entitlements-context';
+import { usePlaces } from '@/lib/places-context';
 import { useRecords } from '@/lib/records-context';
 import { displayName, needsName, timeAgo } from '@/lib/search';
 import type { StashRecord } from '@/lib/types';
@@ -19,6 +21,7 @@ export default function Home() {
   const styles = useStyles();
   const s = useS();
   const { records, wanted, removeWanted } = useRecords();
+  const { rooms } = usePlaces();
   const { isPlus } = useEntitlements();
   const [query, setQuery] = useState('');
   // 물건 사진만 찍고 위치 사진을 아직 안 찍은 기록
@@ -104,6 +107,8 @@ export default function Home() {
             <Text style={{ color: C.warnText, fontWeight: '700' }}>정하기 ›</Text>
           </Pressable>
         ) : null}
+
+        {complete.length > 0 || pending.length > 0 || rooms.length > 0 ? <RoomOverview /> : null}
 
         {complete.length === 0 && pending.length === 0 ? (
           <View style={styles.card}>
