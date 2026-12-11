@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { needsName, searchRecords, timeAgo } from './search.ts';
+import { findWantedMatch, needsName, searchRecords, timeAgo } from './search.ts';
 import type { StashRecord } from './types.ts';
 
 function rec(over: Partial<StashRecord>): StashRecord {
@@ -61,4 +61,19 @@ test('timeAgo speaks the requested language', () => {
   assert.equal(timeAgo(0, 3 * day), '3일 전');
   assert.equal(timeAgo(0, 1 * day, 'en'), '1 day ago');
   assert.equal(timeAgo(0, 14 * day, 'en'), '2 weeks ago');
+});
+
+test('findWantedMatch: 찾는 중으로 남긴 뒤의 기록만, 이름이 맞을 때', () => {
+  const item = { query: '이불', createdAt: 100 };
+  const old = rec({ id: 'old', tags: ['이불'], createdAt: 50 });
+  const byLocation = rec({ id: 'loc', tags: ['선풍기'], location: '안방 › 이불장', createdAt: 150 });
+  const synonym = rec({ id: 'syn', tags: ['차렵이불'], createdAt: 200 });
+  assert.equal(findWantedMatch([old, byLocation], item), null);
+  assert.equal(findWantedMatch([old, byLocation, synonym], item)?.id, 'syn');
+});
+
+test('findWantedMatch: 아니라고 한 기록과 위치 사진이 남은 기록은 빼요', () => {
+  const r = rec({ id: 'a', tags: ['이불'], createdAt: 200 });
+  assert.equal(findWantedMatch([r], { query: '이불', createdAt: 100, rejectedIds: ['a'] }), null);
+  assert.equal(findWantedMatch([{ ...r, status: 'pending_location' }], { query: '이불', createdAt: 100 }), null);
 });

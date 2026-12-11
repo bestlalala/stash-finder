@@ -25,6 +25,10 @@ type RecordsApi = {
   relabelSpot: (spotId: string, base: string | null, furnitureId?: string | null) => void;
   addWanted: (query: string) => void;
   removeWanted: (query: string) => void;
+  /** 찾는 중인 건 그대로 두고 홈 카드만 잠시 접어요 */
+  snoozeWanted: (query: string, until: number) => void;
+  /** "이 물건이 맞나요?"에 아니라고 한 기록을 적어 둬요 */
+  rejectWantedMatch: (query: string, recordId: string) => void;
 };
 
 export type RecentPlace = { spotId: string; cellId: string | null };
@@ -154,6 +158,24 @@ export function RecordsProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
+  const snoozeWanted = useCallback((query: string, until: number) => {
+    setWanted((prev) => {
+      const next = prev.map((w) => (w.query === query ? { ...w, snoozedUntil: until } : w));
+      saveWanted(next);
+      return next;
+    });
+  }, []);
+
+  const rejectWantedMatch = useCallback((query: string, recordId: string) => {
+    setWanted((prev) => {
+      const next = prev.map((w) =>
+        w.query === query ? { ...w, rejectedIds: [...(w.rejectedIds ?? []), recordId] } : w,
+      );
+      saveWanted(next);
+      return next;
+    });
+  }, []);
+
   const value = useMemo(
     () => ({
       ready,
@@ -169,8 +191,10 @@ export function RecordsProvider({ children }: { children: React.ReactNode }) {
       relabelSpot,
       addWanted,
       removeWanted,
+      snoozeWanted,
+      rejectWantedMatch,
     }),
-    [ready, records, wanted, getRecord, createRecord, updateRecord, deleteRecord, confirmRecord, recentLocations, recentPlaces, relabelSpot, addWanted, removeWanted],
+    [ready, records, wanted, getRecord, createRecord, updateRecord, deleteRecord, confirmRecord, recentLocations, recentPlaces, relabelSpot, addWanted, removeWanted, snoozeWanted, rejectWantedMatch],
   );
 
   return <RecordsContext.Provider value={value}>{children}</RecordsContext.Provider>;

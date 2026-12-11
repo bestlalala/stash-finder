@@ -10,8 +10,9 @@ import { ActionRow, Button, Photo, SectionTitle, useStyles } from '@/components/
 import { useEntitlements } from '@/lib/entitlements-context';
 import { usePlaces } from '@/lib/places-context';
 import { useRecords } from '@/lib/records-context';
-import { displayName, needsName, timeAgo } from '@/lib/search';
-import type { StashRecord } from '@/lib/types';
+import { displayName, findWantedMatch, needsName, timeAgo } from '@/lib/search';
+import type { StashRecord, WantedItem } from '@/lib/types';
+import { SNOOZE_MS, visibleWanted } from '@/lib/wanted';
 import { shadow } from '@/theme/tokens';
 import { makeStyles, useColors } from '@/theme/theme';
 
@@ -21,7 +22,7 @@ export default function Home() {
   const C = useColors();
   const styles = useStyles();
   const s = useS();
-  const { records, wanted, removeWanted } = useRecords();
+  const { records } = useRecords();
   const { rooms } = usePlaces();
   const { isPlus } = useEntitlements();
   const [query, setQuery] = useState('');
@@ -29,7 +30,6 @@ export default function Home() {
   const pending = records.filter((r) => r.status === 'pending_location' && r.itemPhotoUri);
   const complete = records.filter((r) => r.status === 'complete');
   const undecided = complete.filter((r) => !r.location.trim());
-  const firstWanted = wanted[0];
 
   function search(q: string) {
     const v = q.trim();
@@ -66,21 +66,7 @@ export default function Home() {
           style={s.search}
         />
 
-        {firstWanted ? (
-          <View style={styles.card}>
-            <View style={{ gap: 2 }}>
-              <Text style={s.cardTitle}>{firstWanted.query} 찾으셨어요?</Text>
-              <Text style={s.cardBody}>검색했는데 기록이 없었어요. 찾은 곳을 한 장 남겨두세요.</Text>
-            </View>
-            <ActionRow
-              secondary={{ label: '아직요', onPress: () => removeWanted(firstWanted.query) }}
-              primary={{
-                label: '찍어서 남기기',
-                onPress: () => router.push({ pathname: '/record/item', params: { wanted: firstWanted.query } }),
-              }}
-            />
-          </View>
-        ) : null}
+        <WantedSection />
 
         {pending.map((r) => (
           <Pressable
@@ -160,6 +146,96 @@ export default function Home() {
   );
 }
 
+/**
+ * "찾으셨어요?" 카드.
+ * 찾는 중인 물건 같은 기록이 새로 생겼으면 먼저 "이 물건이 맞나요?"로 물어요 (접어 뒀어도요. 새 소식이라서요).
+ */
+function WantedSection() {
+  const styles = useStyles();
+  const s = useS();
+  const { records, wanted, removeWanted, snoozeWanted, rejectWantedMatch } = useRecords();
+
+  const matched = wanted
+    .map((item) => ({ item, record: findWantedMatch(records, item) }))
+    .find((m): m is { item: (typeof wanted)[number]; record: StashRecord } => m.record !== null);
+  const visible = visibleWanted(wanted);
+
+  if (matched) {
+    const { item, record } = matched;
+    return (
+      <View style={{ gap: 10 }}>
+        <View style={styles.card}>
+          <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
+            <Photo uri={record.itemPhotoUri ?? record.locationPhotoUri} size={64} />
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={s.cardTitle}>이 물건이 맞나요?</Text>
+              <Text style={s.cardBody} numberOfLines={2}>
+                찾던 {item.query} · {displayName(record) ?? item.query}, {record.location || '위치 미정'}
+              </Text>
+            </View>
+          </View>
+          <ActionRow
+            secondary={{ label: '아니에요', onPress: () => rejectWantedMatch(item.query, record.id) }}
+            primary={{ label: '맞아요', onPress: () => removeWanted(item.query) }}
+          />
+        </View>
+        <MoreWanted items={visible.filter((w) => w.query !== item.query)} />
+      </View>
+    );
+  }
+
+  const [first, ...rest] = visible;
+  if (!first) return null;
+  return (
+    <View style={{ gap: 10 }}>
+      <View style={styles.card}>
+        <View style={{ gap: 2 }}>
+          <Text style={s.cardTitle}>{first.query} 찾으셨어요?</Text>
+          <Text style={s.cardBody}>검색했는데 기록이 없었어요. 찾은 곳을 한 장 남겨두세요.</Text>
+        </View>
+        <ActionRow
+          secondary={{ label: '아직요', onPress: () => snoozeWanted(first.query, Date.now() + SNOOZE_MS) }}
+          primary={{
+            label: '찍어서 남기기',
+            onPress: () => router.push({ pathname: '/record/item', params: { wanted: first.query } }),
+          }}
+        />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`${first.query} 그만 찾기`}
+          onPress={() => removeWanted(first.query)}
+          style={s.quietBtn}>
+          <Text style={s.quietText}>그만 찾을래요</Text>
+        </Pressable>
+      </View>
+      <MoreWanted items={rest} />
+    </View>
+  );
+}
+
+/** 카드로 보여준 것 말고 더 찾는 중인 것들. 누르면 다시 검색해요 */
+function MoreWanted({ items }: { items: WantedItem[] }) {
+  const s = useS();
+  if (items.length === 0) return null;
+  return (
+    <View style={{ gap: 6 }}>
+      <Text style={s.cardBody}>그 밖에 찾는 중 {items.length}개</Text>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        {items.map((w) => (
+          <Pressable
+            key={w.query}
+            accessibilityRole="button"
+            accessibilityLabel={`${w.query} 다시 검색`}
+            onPress={() => router.push({ pathname: '/search', params: { q: w.query } })}
+            style={s.wantedChip}>
+            <Text style={s.wantedChipText}>{w.query}</Text>
+          </Pressable>
+        ))}
+      </View>
+    </View>
+  );
+}
+
 /** 최근 기록 카드의 이름 줄. 이름이 없으면 적어 달라는 표시를 해요 */
 function RecordName({ record: r }: { record: StashRecord }) {
   const C = useColors();
@@ -203,6 +279,10 @@ const useS = makeStyles((C) =>
   example: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12, backgroundColor: C.chip },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   cell: { width: '47%', gap: 6 },
+  wantedChip: { minHeight: 48, paddingHorizontal: 16, borderRadius: 24, borderWidth: 1, borderColor: C.line, backgroundColor: C.surface, justifyContent: 'center' },
+  wantedChipText: { fontSize: 15, fontWeight: '600', color: C.text },
+  quietBtn: { alignSelf: 'center', minHeight: 48, paddingHorizontal: 16, justifyContent: 'center' },
+  quietText: { fontSize: 14, fontWeight: '600', color: C.muted, textDecorationLine: 'underline' },
   nameTag: { alignSelf: 'flex-start', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 8, backgroundColor: C.warnSoft },
   fab: {
     position: 'absolute',
