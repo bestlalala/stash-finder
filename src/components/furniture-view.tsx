@@ -20,6 +20,11 @@ type Props = {
   onPressCell?: (cell: FurnitureCell) => void;
   /** 칸 이름 숨기기 (작은 썸네일용) */
   compact?: boolean;
+  /**
+   * 칸 이름을 어디에 쓸지. 기본은 고른 칸에만 써요.
+   * 칸마다 글자가 붙으면 읽기 피곤하고 사진을 가려서, 그림의 위치만으로 알아보게 해요.
+   */
+  labels?: 'selected' | 'all';
   /** 칸 id → 그 칸에 넣은 물건 사진. 있으면 칸 안에 사진을 보여줘요 */
   cellPhotos?: Record<string, string>;
   /** 칸 id → 넣은 개수. 2개 이상이면 숫자 표시 */
@@ -27,7 +32,7 @@ type Props = {
 };
 
 /** 미리 그려둔 수납장 모양. 칸을 누를 수 있어요 */
-export function FurnitureView({ furnitureId, size, width, height, selectedCellId, onPressCell, compact, cellPhotos, cellCounts }: Props) {
+export function FurnitureView({ furnitureId, size, width, height, selectedCellId, onPressCell, compact, labels = 'selected', cellPhotos, cellCounts }: Props) {
   const s = useS();
   const preset = getFurniture(furnitureId);
   if (!preset) return null;
@@ -44,6 +49,7 @@ export function FurnitureView({ furnitureId, size, width, height, selectedCellId
             const selected = cell.id === selectedCellId;
             const photo = cellPhotos?.[cell.id];
             const count = cellCounts?.[cell.id] ?? 0;
+            const showLabel = !compact && (labels === 'all' || selected);
             const handleSide = row.cells.length === 2 ? (ci === 0 ? 'right' : 'left') : 'right';
             return (
               <Pressable
@@ -51,7 +57,7 @@ export function FurnitureView({ furnitureId, size, width, height, selectedCellId
                 disabled={!onPressCell}
                 onPress={() => onPressCell?.(cell)}
                 accessibilityRole={onPressCell ? 'button' : undefined}
-                accessibilityLabel={onPressCell ? cell.label : undefined}
+                accessibilityLabel={onPressCell || !compact ? cell.label : undefined}
                 accessibilityState={onPressCell ? { selected } : undefined}
                 style={[
                   s.cell,
@@ -75,7 +81,7 @@ export function FurnitureView({ furnitureId, size, width, height, selectedCellId
                   />
                 ) : null}
                 {cell.kind === 'shelf' && !compact && !photo ? <View style={[s.shelfLine, selected && s.handleSelected]} /> : null}
-                {!compact ? (
+                {showLabel ? (
                   photo ? (
                     <View style={s.labelOnPhoto}>
                       <Text style={[s.label, selected && s.labelSelected]} numberOfLines={1}>
