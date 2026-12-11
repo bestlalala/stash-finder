@@ -43,6 +43,8 @@ export type WantedItem = {
   createdAt: number;
   /** 홈 카드에서 "아직요"를 누르면 이 시각까지 카드를 접어요. 예전 데이터엔 없어요 */
   snoozedUntil?: number;
+  /** "이거 맞나요?"에 아니라고 한 기록. 다시 묻지 않아요 */
+  rejectedIds?: string[];
 };
 
 /**

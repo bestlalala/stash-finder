@@ -10,7 +10,7 @@ import { ActionRow, Button, Photo, SectionTitle, useStyles } from '@/components/
 import { useEntitlements } from '@/lib/entitlements-context';
 import { usePlaces } from '@/lib/places-context';
 import { useRecords } from '@/lib/records-context';
-import { displayName, needsName, timeAgo } from '@/lib/search';
+import { displayName, findWantedMatch, needsName, timeAgo } from '@/lib/search';
 import type { StashRecord } from '@/lib/types';
 import { SNOOZE_MS, visibleWanted } from '@/lib/wanted';
 import { shadow } from '@/theme/tokens';
@@ -22,7 +22,7 @@ export default function Home() {
   const C = useColors();
   const styles = useStyles();
   const s = useS();
-  const { records, wanted, removeWanted, snoozeWanted } = useRecords();
+  const { records } = useRecords();
   const { rooms } = usePlaces();
   const { isPlus } = useEntitlements();
   const [query, setQuery] = useState('');
@@ -30,7 +30,6 @@ export default function Home() {
   const pending = records.filter((r) => r.status === 'pending_location' && r.itemPhotoUri);
   const complete = records.filter((r) => r.status === 'complete');
   const undecided = complete.filter((r) => !r.location.trim());
-  const firstWanted = visibleWanted(wanted)[0];
 
   function search(q: string) {
     const v = q.trim();
@@ -67,28 +66,7 @@ export default function Home() {
           style={s.search}
         />
 
-        {firstWanted ? (
-          <View style={styles.card}>
-            <View style={{ gap: 2 }}>
-              <Text style={s.cardTitle}>{firstWanted.query} 찾으셨어요?</Text>
-              <Text style={s.cardBody}>검색했는데 기록이 없었어요. 찾은 곳을 한 장 남겨두세요.</Text>
-            </View>
-            <ActionRow
-              secondary={{ label: '아직요', onPress: () => snoozeWanted(firstWanted.query, Date.now() + SNOOZE_MS) }}
-              primary={{
-                label: '찍어서 남기기',
-                onPress: () => router.push({ pathname: '/record/item', params: { wanted: firstWanted.query } }),
-              }}
-            />
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`${firstWanted.query} 그만 찾기`}
-              onPress={() => removeWanted(firstWanted.query)}
-              style={s.quietBtn}>
-              <Text style={s.quietText}>그만 찾을래요</Text>
-            </Pressable>
-          </View>
-        ) : null}
+        <WantedSection />
 
         {pending.map((r) => (
           <Pressable
@@ -165,6 +143,66 @@ export default function Home() {
         <Text style={{ color: C.onAccent, fontSize: 30, lineHeight: 32 }}>+</Text>
       </Pressable>
     </SafeAreaView>
+  );
+}
+
+/**
+ * "찾으셨어요?" 카드.
+ * 찾는 중인 물건 같은 기록이 새로 생겼으면 먼저 "이거 맞나요?"로 물어요 (접어 뒀어도요. 새 소식이라서요).
+ */
+function WantedSection() {
+  const styles = useStyles();
+  const s = useS();
+  const { records, wanted, removeWanted, snoozeWanted, rejectWantedMatch } = useRecords();
+
+  const matched = wanted
+    .map((item) => ({ item, record: findWantedMatch(records, item) }))
+    .find((m): m is { item: (typeof wanted)[number]; record: StashRecord } => m.record !== null);
+
+  if (matched) {
+    const { item, record } = matched;
+    return (
+      <View style={styles.card}>
+        <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
+          <Photo uri={record.itemPhotoUri ?? record.locationPhotoUri} size={64} />
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={s.cardTitle}>찾던 {item.query}, 이거 맞나요?</Text>
+            <Text style={s.cardBody} numberOfLines={2}>
+              {displayName(record) ?? item.query} · {record.location || '위치 미정'}
+            </Text>
+          </View>
+        </View>
+        <ActionRow
+          secondary={{ label: '아니에요', onPress: () => rejectWantedMatch(item.query, record.id) }}
+          primary={{ label: '맞아요', onPress: () => removeWanted(item.query) }}
+        />
+      </View>
+    );
+  }
+
+  const first = visibleWanted(wanted)[0];
+  if (!first) return null;
+  return (
+    <View style={styles.card}>
+      <View style={{ gap: 2 }}>
+        <Text style={s.cardTitle}>{first.query} 찾으셨어요?</Text>
+        <Text style={s.cardBody}>검색했는데 기록이 없었어요. 찾은 곳을 한 장 남겨두세요.</Text>
+      </View>
+      <ActionRow
+        secondary={{ label: '아직요', onPress: () => snoozeWanted(first.query, Date.now() + SNOOZE_MS) }}
+        primary={{
+          label: '찍어서 남기기',
+          onPress: () => router.push({ pathname: '/record/item', params: { wanted: first.query } }),
+        }}
+      />
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${first.query} 그만 찾기`}
+        onPress={() => removeWanted(first.query)}
+        style={s.quietBtn}>
+        <Text style={s.quietText}>그만 찾을래요</Text>
+      </Pressable>
+    </View>
   );
 }
 

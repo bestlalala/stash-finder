@@ -1,5 +1,5 @@
 import type { Language } from '../i18n/languages';
-import type { StashRecord } from './types';
+import type { StashRecord, WantedItem } from './types';
 
 // 같은 물건을 다르게 부르는 경우. 나중에는 AI나 임베딩 검색으로 바꿔요.
 // 언어를 나누지 않고 모두 찾아요. 한국어 사용자가 영어로 쳐도, 기록 언어가 섞여도 찾게요.
@@ -55,7 +55,7 @@ export function relatedNames(query: string): string[] {
   return names.slice(0, 4);
 }
 
-export type SearchHit = { record: StashRecord; matchedTags: string[]; score: number };
+export type SearchHit = { record: StashRecord; matchedTags: string[]; matchedAliases: string[]; score: number };
 
 export function searchRecords(records: StashRecord[], query: string): SearchHit[] {
   const terms = expandQuery(query);
@@ -78,11 +78,23 @@ export function searchRecords(records: StashRecord[], query: string): SearchHit[
     const exactTag = record.tags.some((t) => normalize(t) === exact);
     const score =
       (exactTag ? 10 : 0) + matchedTags.length * 3 + matchedAliases.length + (inMemo ? 1 : 0) + (inLocation ? 1 : 0);
-    hits.push({ record, matchedTags, score });
+    hits.push({ record, matchedTags, matchedAliases, score });
   }
   return hits.sort(
     (a, b) => b.score - a.score || lastSeen(b.record) - lastSeen(a.record),
   );
+}
+
+/**
+ * 찾는 중인 물건을 남긴 뒤에 새로 기록한 것 중 그 물건 같은 것.
+ * 이름(태그·다른 이름)이 맞을 때만 봐요. 위치·메모에만 걸린 건 엉뚱할 수 있어서요.
+ */
+export function findWantedMatch(records: StashRecord[], item: WantedItem): StashRecord | null {
+  const fresh = records.filter(
+    (r) => r.status === 'complete' && r.createdAt >= item.createdAt && !(item.rejectedIds ?? []).includes(r.id),
+  );
+  const hit = searchRecords(fresh, item.query).find((h) => h.matchedTags.length > 0 || h.matchedAliases.length > 0);
+  return hit?.record ?? null;
 }
 
 export function lastSeen(r: StashRecord) {
