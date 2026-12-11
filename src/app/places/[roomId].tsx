@@ -9,7 +9,7 @@ import { RoomPinView } from '@/components/room-pin-view';
 import { ScreenHeader } from '@/components/screen-header';
 import { SpotNamer } from '@/components/spot-namer';
 import { Button, SectionTitle, useStyles } from '@/components/ui';
-import { confirmDelete as confirm } from '@/lib/confirm';
+import { askDeleteRoom, confirmDelete as confirm } from '@/lib/confirm';
 import { placeLabel } from '@/lib/furniture';
 import { roomMode, usePlaces } from '@/lib/places-context';
 import { useRecords } from '@/lib/records-context';
@@ -24,7 +24,7 @@ export default function RoomDetail() {
   // spotId: 위치 고르기 화면에서 수납장 모양을 바꾸러 왔을 때 그 수납장을 바로 열어요
   const { roomId, spotId } = useLocalSearchParams<{ roomId: string; spotId?: string }>();
   const { rooms, spotsIn, addSpot, updateSpot, deleteSpot, updateRoom, deleteRoom } = usePlaces();
-  const { records, relabelSpot } = useRecords();
+  const { records, relabelSpot, deleteRecord } = useRecords();
   const room = rooms.find((r) => r.id === roomId);
   // 새 수납장 자리. 그림 방이면 x, y가 null이에요
   const [draft, setDraft] = useState<{ x: number | null; y: number | null } | null>(null);
@@ -244,13 +244,16 @@ export default function RoomDetail() {
           <Button
             label="방 삭제"
             variant="danger"
-            onPress={() =>
-              confirm(`'${room.name}'과 수납장 ${spots.length}개를 삭제할까요? 기록은 위치 이름만 남아요.`, () => {
-                spots.forEach((sp) => relabelSpot(sp.id, null));
-                deleteRoom(room.id);
-                router.back();
-              })
-            }
+            onPress={async () => {
+              // 이 방 수납장에 넣어 둔 물건 기록
+              const spotIds = new Set(spots.map((sp) => sp.id));
+              const inRoom = records.filter((r) => r.spotId && spotIds.has(r.spotId));
+              if (!(await askDeleteRoom(room.name, spots.length, inRoom.length))) return;
+              inRoom.forEach((r) => deleteRecord(r.id));
+              deleteRoom(room.id);
+              if (router.canGoBack()) router.back();
+              else router.replace('/places');
+            }}
           />
         </View>
       </ScrollView>
