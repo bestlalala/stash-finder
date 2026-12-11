@@ -64,7 +64,7 @@ export default function LocationCapture() {
     if (!record.itemPhotoUri) autoTag(record.id, saved);
     // 저장 화면에서 위치 사진만 더하러 왔으면 그 화면으로 돌아가요
     if (alreadySaved) goBack();
-    else router.replace({ pathname: '/record/saved', params: { id: record.id } });
+    else router.replace({ pathname: '/record/saved', params: { id: record.id, fresh: '1' } });
   }
 
   // 위치 사진은 선택이에요. 물건 사진이 있고 위치도 골랐으면 사진 없이 저장할 수 있어요
@@ -72,7 +72,7 @@ export default function LocationCapture() {
     if (!record) return;
     updateRecord(record.id, { status: 'complete' });
     if (params.wanted) removeWanted(params.wanted);
-    router.replace({ pathname: '/record/saved', params: { id: record.id } });
+    router.replace({ pathname: '/record/saved', params: { id: record.id, fresh: '1' } });
   }
   const canSkipPhoto = !!record?.itemPhotoUri && !!record.location && record.status !== 'complete';
 

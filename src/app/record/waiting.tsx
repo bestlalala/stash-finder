@@ -89,7 +89,7 @@ export default function Waiting() {
               label: '넣었어요 · 저장',
               onPress: () => {
                 updateRecord(record.id, { status: 'complete' });
-                router.replace({ pathname: '/record/saved', params: { id: record.id } });
+                router.replace({ pathname: '/record/saved', params: { id: record.id, fresh: '1' } });
               },
             }}
           />
