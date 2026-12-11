@@ -41,6 +41,8 @@ export type StashRecord = {
 export type WantedItem = {
   query: string;
   createdAt: number;
+  /** 홈 카드에서 "아직요"를 누르면 이 시각까지 카드를 접어요. 예전 데이터엔 없어요 */
+  snoozedUntil?: number;
 };
 
 /**

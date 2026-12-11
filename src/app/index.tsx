@@ -12,6 +12,7 @@ import { usePlaces } from '@/lib/places-context';
 import { useRecords } from '@/lib/records-context';
 import { displayName, needsName, timeAgo } from '@/lib/search';
 import type { StashRecord } from '@/lib/types';
+import { SNOOZE_MS, visibleWanted } from '@/lib/wanted';
 import { shadow } from '@/theme/tokens';
 import { makeStyles, useColors } from '@/theme/theme';
 
@@ -21,7 +22,7 @@ export default function Home() {
   const C = useColors();
   const styles = useStyles();
   const s = useS();
-  const { records, wanted, removeWanted } = useRecords();
+  const { records, wanted, removeWanted, snoozeWanted } = useRecords();
   const { rooms } = usePlaces();
   const { isPlus } = useEntitlements();
   const [query, setQuery] = useState('');
@@ -29,7 +30,7 @@ export default function Home() {
   const pending = records.filter((r) => r.status === 'pending_location' && r.itemPhotoUri);
   const complete = records.filter((r) => r.status === 'complete');
   const undecided = complete.filter((r) => !r.location.trim());
-  const firstWanted = wanted[0];
+  const firstWanted = visibleWanted(wanted)[0];
 
   function search(q: string) {
     const v = q.trim();
@@ -73,12 +74,19 @@ export default function Home() {
               <Text style={s.cardBody}>검색했는데 기록이 없었어요. 찾은 곳을 한 장 남겨두세요.</Text>
             </View>
             <ActionRow
-              secondary={{ label: '아직요', onPress: () => removeWanted(firstWanted.query) }}
+              secondary={{ label: '아직요', onPress: () => snoozeWanted(firstWanted.query, Date.now() + SNOOZE_MS) }}
               primary={{
                 label: '찍어서 남기기',
                 onPress: () => router.push({ pathname: '/record/item', params: { wanted: firstWanted.query } }),
               }}
             />
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`${firstWanted.query} 그만 찾기`}
+              onPress={() => removeWanted(firstWanted.query)}
+              style={s.quietBtn}>
+              <Text style={s.quietText}>그만 찾을래요</Text>
+            </Pressable>
           </View>
         ) : null}
 
@@ -203,6 +211,8 @@ const useS = makeStyles((C) =>
   example: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12, backgroundColor: C.chip },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   cell: { width: '47%', gap: 6 },
+  quietBtn: { alignSelf: 'center', minHeight: 48, paddingHorizontal: 16, justifyContent: 'center' },
+  quietText: { fontSize: 14, fontWeight: '600', color: C.muted, textDecorationLine: 'underline' },
   nameTag: { alignSelf: 'flex-start', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 8, backgroundColor: C.warnSoft },
   fab: {
     position: 'absolute',
