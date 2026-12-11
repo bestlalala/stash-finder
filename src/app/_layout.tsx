@@ -2,7 +2,7 @@ import { router, Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import * as SystemUI from 'expo-system-ui';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 
@@ -35,12 +35,24 @@ function HideSplashWhenReady() {
   return null;
 }
 
+/**
+ * 웹은 서버가 먼저 그린 HTML(라이트 색)에 앱을 이어 붙여요. 다크 모드면 글자색만 바뀌고
+ * 배경은 서버가 그린 라이트 색으로 남아서 화면마다 색이 섞여요. 그래서 웹에서는 브라우저에 올라온 뒤에 그려요.
+ */
+const noSubscribe = () => () => {};
+function useMountedOnWeb() {
+  // 서버 렌더와 첫 하이드레이션 때는 false, 브라우저에서 다시 그릴 때부터 true
+  return useSyncExternalStore(noSubscribe, () => true, () => false);
+}
+
 export default function RootLayout() {
   const C = useColors();
+  const mounted = useMountedOnWeb();
   // 키보드·모달 전환 때 비치는 뿌리 배경도 지금 모드 색으로
   useEffect(() => {
     SystemUI.setBackgroundColorAsync(C.bg);
   }, [C.bg]);
+  if (!mounted) return null;
   return (
     <SafeAreaProvider>
       <EntitlementsProvider>
