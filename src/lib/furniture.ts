@@ -20,6 +20,8 @@ export type FurniturePreset = {
   /** 가로 ÷ 세로 */
   aspect: number;
   rows: FurnitureRow[];
+  /** 고르는 목록에서는 숨기지만, 이미 이걸 쓰는 수납장은 그대로 그려요 (저장된 id를 안 바꾸려고) */
+  legacy?: boolean;
 };
 
 const drawers = (n: number): FurnitureRow[] =>
@@ -35,10 +37,59 @@ const shelves = (n: number): FurnitureRow[] =>
   }));
 
 export const FURNITURE: FurniturePreset[] = [
+  // 붙박이장·옷장은 문마다 칸이 나뉜 게 아니라, 문을 열면 안쪽에 선반·옷 거는 칸·서랍이 있어요.
+  // 그래서 "문"이 아니라 안쪽 칸으로 나눈 모양을 새로 만들고, 예전 문 기준 모양은 목록에서 숨겨요.
   {
-    id: 'closet',
+    id: 'closet-inner',
     name: '붙박이장',
     nameEn: 'Built-in closet',
+    aspect: 0.8,
+    rows: [
+      {
+        flex: 1,
+        cells: [
+          { id: 'shelf-l', label: '왼쪽 위 선반', labelEn: 'Top shelf, left', kind: 'shelf' },
+          { id: 'shelf-r', label: '오른쪽 위 선반', labelEn: 'Top shelf, right', kind: 'shelf' },
+        ],
+      },
+      {
+        flex: 3,
+        cells: [
+          { id: 'hang-l', label: '왼쪽 옷 거는 칸', labelEn: 'Hanging area, left', kind: 'shelf' },
+          { id: 'hang-r', label: '오른쪽 옷 거는 칸', labelEn: 'Hanging area, right', kind: 'shelf' },
+        ],
+      },
+      {
+        flex: 1,
+        cells: [
+          { id: 'low-l', label: '왼쪽 아래 서랍', labelEn: 'Bottom drawer, left', kind: 'drawer' },
+          { id: 'low-r', label: '오른쪽 아래 서랍', labelEn: 'Bottom drawer, right', kind: 'drawer' },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'wardrobe-inner',
+    name: '옷장',
+    nameEn: 'Wardrobe',
+    aspect: 0.62,
+    rows: [
+      { flex: 1, cells: [{ id: 'w-shelf', label: '위 선반', labelEn: 'Top shelf', kind: 'shelf' }] },
+      {
+        flex: 3,
+        cells: [
+          { id: 'w-hang-l', label: '왼쪽 옷 거는 칸', labelEn: 'Hanging area, left', kind: 'shelf' },
+          { id: 'w-hang-r', label: '오른쪽 옷 거는 칸', labelEn: 'Hanging area, right', kind: 'shelf' },
+        ],
+      },
+      { flex: 1, cells: [{ id: 'w-drawer', label: '아래 서랍', labelEn: 'Bottom drawer', kind: 'drawer' }] },
+    ],
+  },
+  {
+    id: 'closet',
+    legacy: true,
+    name: '붙박이장 (문 기준)',
+    nameEn: 'Built-in closet (by door)',
     aspect: 0.8,
     rows: [
       {
@@ -59,8 +110,9 @@ export const FURNITURE: FurniturePreset[] = [
   },
   {
     id: 'wardrobe',
-    name: '옷장',
-    nameEn: 'Wardrobe',
+    legacy: true,
+    name: '옷장 (문 기준)',
+    nameEn: 'Wardrobe (by door)',
     aspect: 0.62,
     rows: [
       {

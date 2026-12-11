@@ -1,0 +1,122 @@
+import { router, useLocalSearchParams } from 'expo-router';
+import { useMemo, useState } from 'react';
+import { Pressable, ScrollView, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { FurnitureView } from '@/components/furniture-view';
+import { ScreenHeader } from '@/components/screen-header';
+import { Button, Photo, SectionTitle, useStyles } from '@/components/ui';
+import { findCell } from '@/lib/furniture';
+import { usePlaces } from '@/lib/places-context';
+import { useRecords } from '@/lib/records-context';
+import { displayName, timeAgo } from '@/lib/search';
+import { cellSummary, spotContents } from '@/lib/stash-map';
+import { useColors } from '@/theme/theme';
+
+/** 수납장 하나: 칸마다 뭐가 들어 있는지 보고, 여기에 바로 넣을 물건을 찍어요 */
+export default function SpotDetail() {
+  const C = useColors();
+  const styles = useStyles();
+  const { spotId } = useLocalSearchParams<{ spotId: string }>();
+  const { getSpot, getRoom } = usePlaces();
+  const { records } = useRecords();
+  const spot = getSpot(spotId);
+  const room = spot ? getRoom(spot.roomId) : undefined;
+  const [cellId, setCellId] = useState<string | null>(null);
+  const contents = useMemo(() => (spot ? spotContents(records, spot.id) : undefined), [records, spot]);
+
+  if (!spot || !contents) {
+    return (
+      <SafeAreaView style={{ flex: 1, padding: 20, gap: 16 }}>
+        <Text>수납장을 찾을 수 없어요.</Text>
+        <Button label="홈으로" onPress={() => router.dismissTo('/')} />
+      </SafeAreaView>
+    );
+  }
+
+  const { photos, counts } = cellSummary(contents);
+  const cell = findCell(spot.furniture, cellId);
+  const list = cell ? (contents.byCell[cell.id] ?? []) : contents.all;
+
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }}>
+      <ScreenHeader
+        title={spot.name}
+        subtitle={room?.name}
+        right={
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="수납장 고치기"
+            onPress={() => router.push({ pathname: '/places/[roomId]', params: { roomId: spot.roomId, spotId: spot.id } })}
+            style={{ minHeight: 48, paddingHorizontal: 12, justifyContent: 'center' }}>
+            <Text style={{ fontSize: 15, fontWeight: '600', color: C.textSub }}>고치기</Text>
+          </Pressable>
+        }
+      />
+      <ScrollView contentContainerStyle={{ padding: 20, paddingTop: 8, gap: 16 }}>
+        {spot.furniture ? (
+          <View style={[styles.card, { alignItems: 'center', paddingVertical: 20 }]}>
+            <FurnitureView
+              furnitureId={spot.furniture}
+              size={280}
+              selectedCellId={cellId}
+              cellPhotos={photos}
+              cellCounts={counts}
+              onPressCell={(c) => setCellId((cur) => (cur === c.id ? null : c.id))}
+            />
+            <Text style={{ fontSize: 13, color: C.muted, marginTop: 12, textAlign: 'center' }}>
+              {cell ? `‘${cell.label}’만 보고 있어요. 다시 누르면 전체를 봐요.` : '칸을 누르면 그 칸에 넣은 것만 볼 수 있어요.'}
+            </Text>
+          </View>
+        ) : null}
+
+        <View style={{ gap: 10 }}>
+          <SectionTitle>
+            {cell ? `${cell.label} · ${list.length}건` : `여기에 넣은 것 ${contents.total}건`}
+          </SectionTitle>
+          {list.length === 0 ? (
+            <View style={styles.card}>
+              <Text style={{ fontSize: 15, color: C.text, lineHeight: 22 }}>
+                {cell ? '이 칸은 아직 비어 있어요.' : '아직 넣은 물건이 없어요.'}
+              </Text>
+              <Text style={{ fontSize: 13, color: C.muted }}>아래 버튼으로 물건을 찍으면 여기에 쌓여요.</Text>
+            </View>
+          ) : (
+            list.map((r) => (
+              <Pressable
+                key={r.id}
+                accessibilityRole="button"
+                onPress={() => router.push({ pathname: '/record/saved', params: { id: r.id } })}
+                style={[styles.card, { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12 }]}>
+                <Photo uri={r.itemPhotoUri ?? r.locationPhotoUri} size={56} />
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Text style={{ fontSize: 16, fontWeight: '600', color: C.text }} numberOfLines={1}>
+                    {displayName(r) ?? '이름 없음'}
+                  </Text>
+                  <Text style={{ fontSize: 13, color: C.muted }} numberOfLines={1}>
+                    {findCell(spot.furniture, r.cellId)?.label ?? (spot.furniture ? '칸 미정' : '')}
+                    {spot.furniture ? ' · ' : ''}
+                    {timeAgo(r.createdAt)}
+                  </Text>
+                </View>
+                <Text style={{ fontSize: 20, color: C.muted }}>›</Text>
+              </Pressable>
+            ))
+          )}
+        </View>
+      </ScrollView>
+      <View style={{ padding: 20 }}>
+        <Button
+          label={cell ? `‘${cell.label}’에 넣을 물건 찍기` : '여기에 넣을 물건 찍기'}
+          variant="primary"
+          onPress={() =>
+            router.push({
+              pathname: '/record/item',
+              params: { spotId: spot.id, ...(cell ? { cellId: cell.id } : {}) },
+            })
+          }
+        />
+      </View>
+    </SafeAreaView>
+  );
+}

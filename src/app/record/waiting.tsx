@@ -17,6 +17,8 @@ export default function Waiting() {
   const { records, updateRecord, deleteRecord } = useRecords();
   const record = records.find((r) => r.id === id);
   const askName = !!record && record.aiStatus !== 'pending' && needsName(record);
+  // 방 그림에서 칸을 눌러 들어왔으면 위치가 이미 정해져 있어요. 그땐 위치 사진이 선택이에요
+  const placed = !!record?.location;
 
   if (!record) {
     return (
@@ -46,7 +48,9 @@ export default function Waiting() {
         </View>
         <View style={{ gap: 6 }}>
           <Text style={{ fontSize: 24, fontWeight: '700', color: C.text }}>이제 넣어 주세요</Text>
-          <Text style={{ fontSize: 15, color: C.muted }}>넣고 나서 어디에 뒀는지 한 장만 더 찍으면 끝나요.</Text>
+          <Text style={{ fontSize: 15, color: C.muted }}>
+            {placed ? '넣고 나서 저장하면 끝나요. 위치 사진은 찍어도, 안 찍어도 돼요.' : '넣고 나서 어디에 뒀는지 한 장만 더 찍으면 끝나요.'}
+          </Text>
         </View>
         <View style={[styles.card, askName && { borderColor: C.warnText, borderWidth: 1.5 }]}>
           <Photo uri={record.itemPhotoUri} label="물건 사진" style={{ height: 200 }} />
@@ -62,18 +66,48 @@ export default function Waiting() {
         </View>
         <MemoBox record={record} />
       </ScrollView>
-      <View style={{ padding: 20, gap: 8 }}>
-        <Text style={{ fontSize: 14, color: C.muted, textAlign: 'center' }}>
-          ‘나중에’를 누르면 홈에 ‘위치 사진 남음’으로 남아요.
-        </Text>
-        <ActionRow
-          secondary={{ label: '나중에', onPress: () => router.dismissTo('/') }}
-          primary={{
-            label: '넣었어요 · 위치 찍기',
-            onPress: () => router.replace({ pathname: '/record/location', params: { id: record.id } }),
-          }}
-        />
-      </View>
+      {placed ? (
+        <View style={{ padding: 20, gap: 12 }}>
+          <View style={[styles.card, { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12 }]}>
+            <Text style={{ fontSize: 13, color: C.muted }}>넣을 곳</Text>
+            <Text style={{ flex: 1, fontSize: 16, fontWeight: '600', color: C.text }} numberOfLines={1}>
+              {record.location}
+            </Text>
+            <Button
+              label="바꾸기"
+              variant="soft"
+              style={{ minHeight: 40 }}
+              onPress={() => router.push({ pathname: '/places/pick', params: { recordId: record.id } })}
+            />
+          </View>
+          <ActionRow
+            secondary={{
+              label: '위치 사진도 찍기',
+              onPress: () => router.replace({ pathname: '/record/location', params: { id: record.id } }),
+            }}
+            primary={{
+              label: '넣었어요 · 저장',
+              onPress: () => {
+                updateRecord(record.id, { status: 'complete' });
+                router.replace({ pathname: '/record/saved', params: { id: record.id, fresh: '1' } });
+              },
+            }}
+          />
+        </View>
+      ) : (
+        <View style={{ padding: 20, gap: 8 }}>
+          <Text style={{ fontSize: 14, color: C.muted, textAlign: 'center' }}>
+            ‘나중에’를 누르면 홈에 ‘위치 사진 남음’으로 남아요.
+          </Text>
+          <ActionRow
+            secondary={{ label: '나중에', onPress: () => router.dismissTo('/') }}
+            primary={{
+              label: '넣었어요 · 위치 찍기',
+              onPress: () => router.replace({ pathname: '/record/location', params: { id: record.id } }),
+            }}
+          />
+        </View>
+      )}
     </SafeAreaView>
   );
 }

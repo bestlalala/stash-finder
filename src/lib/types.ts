@@ -69,4 +69,13 @@ export type Spot = {
   y: number | null;
   /** 미리 그려둔 수납장 모양 id (lib/furniture.ts). 없으면 칸 없이 통째로 */
   furniture?: string | null;
+  /**
+   * 그림 방 배치 캔버스에서 수납장 중심의 0~1 비율 (lib/room-layout.ts).
+   * 사진 핀 좌표(x, y)와 따로 둬서 방 방식을 바꿔도 서로 안 섞여요. 없으면 빈자리에 자동으로 놓아요.
+   */
+  layoutX?: number | null;
+  layoutY?: number | null;
+  /** 캔버스에서 수납장 크기 (캔버스 가로·세로 대비 0~1). 없으면 그림 모양대로의 기본 크기 */
+  layoutW?: number | null;
+  layoutH?: number | null;
 };
