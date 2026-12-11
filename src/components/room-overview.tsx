@@ -8,6 +8,7 @@ import { spotContents, type SpotContents } from '@/lib/stash-map';
 import type { Spot } from '@/lib/types';
 import { useColors } from '@/theme/theme';
 
+import { PhotoViewer } from './photo-viewer';
 import { RoomLayoutView } from './room-layout-view';
 import { RoomPinView } from './room-pin-view';
 import { Button, Chip, SectionTitle, useStyles } from './ui';
@@ -19,6 +20,8 @@ export function RoomOverview() {
   const { rooms, spots } = usePlaces();
   const { records } = useRecords();
   const [roomId, setRoomId] = useState<string | null>(null);
+  // 방 사진 크게 보기
+  const [viewing, setViewing] = useState(false);
   const room = rooms.find((r) => r.id === roomId) ?? rooms[0];
 
   const roomSpots = useMemo(() => (room ? spots.filter((sp) => sp.roomId === room.id) : []), [spots, room]);
@@ -69,7 +72,18 @@ export function RoomOverview() {
           <EmptyRoom text="수납장 그림을 골라 방을 꾸며 보세요." action="수납장 놓으러 가기" onPress={edit} />
         )
       ) : room.photoUri ? (
-        <RoomPinView room={room} spots={placedSpots} onPressSpot={open} />
+        <RoomPinView
+          room={room}
+          spots={placedSpots}
+          onPressSpot={open}
+          onPressPhoto={() => setViewing(true)}
+          photoActionLabel={`${room.name} 사진 크게 보기`}
+          corner={
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, minHeight: 30, borderRadius: 15, backgroundColor: C.surface }}>
+              <Text style={{ fontSize: 13, fontWeight: '700', color: C.text }}>⤢ 크게 보기</Text>
+            </View>
+          }
+        />
       ) : (
         <EmptyRoom text="방 사진을 찍으면 그 위에 수납장 핀을 꽂을 수 있어요." action="방 사진 찍으러 가기" onPress={edit} />
       )}
@@ -79,6 +93,8 @@ export function RoomOverview() {
           수납장을 누르면 칸마다 뭐가 있는지 보고, 바로 넣을 수 있어요.
         </Text>
       ) : null}
+
+      <PhotoViewer uri={viewing && !drawing ? room.photoUri : null} title={room.name} onClose={() => setViewing(false)} />
     </View>
   );
 }

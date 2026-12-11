@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { PlaceView } from '@/components/place-view';
 import { AdSlot } from '@/components/ad-slot';
 import { AiStatusLine, MemoBox, NameNeeded } from '@/components/memo-box';
+import { PhotoViewer } from '@/components/photo-viewer';
 import { ScreenHeader } from '@/components/screen-header';
 import { ActionRow, Button, Chip, Photo, SectionTitle, TagEditor, useStyles } from '@/components/ui';
 import { confirmDelete } from '@/lib/confirm';
@@ -27,6 +28,8 @@ export default function Saved() {
   const justSaved = fresh === '1';
   const [editing, setEditing] = useState(justSaved);
   const [confirmed, setConfirmed] = useState(false);
+  // 크게 보고 있는 사진
+  const [viewing, setViewing] = useState<{ uri: string; title: string } | null>(null);
   // AI가 보는 중이면 기다려요. 끝났는데도 이름이 없으면 적어 달라고 해요
   const askName = !!record && record.aiStatus !== 'pending' && needsName(record);
 
@@ -60,10 +63,22 @@ export default function Saved() {
         <ScrollView contentContainerStyle={{ padding: 20, paddingTop: 8, gap: 20 }}>
           <View style={{ flexDirection: 'row', gap: 10 }}>
             {record.itemPhotoUri ? (
-              <Photo uri={record.itemPhotoUri} label="물건" style={{ flex: 1, height: both ? 170 : 260 }} />
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="물건 사진 크게 보기"
+                style={{ flex: 1 }}
+                onPress={() => setViewing({ uri: record.itemPhotoUri!, title: `${name ?? '물건'} · 물건 사진` })}>
+                <Photo uri={record.itemPhotoUri} label="물건" style={{ height: both ? 170 : 260 }} />
+              </Pressable>
             ) : null}
             {record.locationPhotoUri ? (
-              <Photo uri={record.locationPhotoUri} label="위치" style={{ flex: 1, height: both ? 170 : 260 }} />
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="위치 사진 크게 보기"
+                style={{ flex: 1 }}
+                onPress={() => setViewing({ uri: record.locationPhotoUri!, title: `${name ?? '물건'} · 위치 사진` })}>
+                <Photo uri={record.locationPhotoUri} label="위치" style={{ height: both ? 170 : 260 }} />
+              </Pressable>
             ) : null}
           </View>
 
@@ -115,6 +130,7 @@ export default function Saved() {
           )}
           <AdSlot />
         </ScrollView>
+        <PhotoViewer uri={viewing?.uri ?? null} title={viewing?.title} onClose={() => setViewing(null)} />
       </SafeAreaView>
     );
   }
