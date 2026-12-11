@@ -39,9 +39,12 @@ export default function Onboarding() {
   const { width } = useWindowDimensions();
   const scroller = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const [page, setPage] = useState(0);
+  // [다음]·[이전]으로 넘기는 중엔 중간 위치로 점이 되돌아가지 않게 목표 쪽을 기억해요
+  const target = useRef<number | null>(null);
   const last = page === PAGES.length - 1;
 
   function goTo(i: number) {
+    target.current = i;
     setPage(i);
     scroller.current?.scrollTo({ x: i * width, animated: true });
   }
@@ -71,7 +74,20 @@ export default function Onboarding() {
         horizontal
         pagingEnabled
         showsHorizontalScrollIndicator={false}
-        onMomentumScrollEnd={(e) => setPage(Math.round(e.nativeEvent.contentOffset.x / width))}
+        // 손가락으로 넘겨도 쪽수·점이 따라오게, 스크롤할 때마다 지금 쪽을 맞춰요 (웹은 onMomentumScrollEnd가 안 와요)
+        scrollEventThrottle={16}
+        onScrollBeginDrag={() => {
+          target.current = null;
+        }}
+        onScroll={(e) => {
+          const x = e.nativeEvent.contentOffset.x;
+          const next = Math.round(x / width);
+          if (target.current !== null) {
+            if (Math.abs(x - target.current * width) < 2) target.current = null;
+            return;
+          }
+          if (next !== page && next >= 0 && next < PAGES.length) setPage(next);
+        }}
         style={{ flex: 1 }}>
         {PAGES.map((p, i) => {
           const Art = p.art;
