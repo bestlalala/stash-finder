@@ -13,6 +13,9 @@ type Props = {
   furnitureId: string;
   /** 긴 쪽 길이(px) */
   size: number;
+  /** 둘 다 주면 그림 모양 비율 대신 이 크기로 늘여서 그려요 (배치 캔버스에서 크기를 바꾼 수납장) */
+  width?: number;
+  height?: number;
   selectedCellId?: string | null;
   onPressCell?: (cell: FurnitureCell) => void;
   /** 칸 이름 숨기기 (작은 썸네일용) */
@@ -24,12 +27,13 @@ type Props = {
 };
 
 /** 미리 그려둔 수납장 모양. 칸을 누를 수 있어요 */
-export function FurnitureView({ furnitureId, size, selectedCellId, onPressCell, compact, cellPhotos, cellCounts }: Props) {
+export function FurnitureView({ furnitureId, size, width, height, selectedCellId, onPressCell, compact, cellPhotos, cellCounts }: Props) {
   const s = useS();
   const preset = getFurniture(furnitureId);
   if (!preset) return null;
-  const w = preset.aspect >= 1 ? size : size * preset.aspect;
-  const h = preset.aspect >= 1 ? size / preset.aspect : size;
+  const stretched = width !== undefined && height !== undefined;
+  const w = stretched ? width : preset.aspect >= 1 ? size : size * preset.aspect;
+  const h = stretched ? height : preset.aspect >= 1 ? size / preset.aspect : size;
   const pad = compact ? 3 : 6;
 
   return (
@@ -126,7 +130,7 @@ export function FurniturePicker({
           <Text style={{ fontSize: 22, color: C.muted }}>–</Text>
         </PickerTile>
       ) : null}
-      {FURNITURE.map((f) => (
+      {FURNITURE.filter((f) => !f.legacy || f.id === value).map((f) => (
         <PickerTile
           key={f.id}
           label={f.name}
