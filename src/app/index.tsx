@@ -13,7 +13,7 @@ import { useRecords } from '@/lib/records-context';
 import { displayName, findWantedMatch, needsName, timeAgo } from '@/lib/search';
 import type { StashRecord, WantedItem } from '@/lib/types';
 import { SNOOZE_MS, visibleWanted } from '@/lib/wanted';
-import { shadow } from '@/theme/tokens';
+import { hit, shadow } from '@/theme/tokens';
 import { makeStyles, useColors } from '@/theme/theme';
 
 const EXAMPLES = ['계절옷 · 이불', '선풍기 · 전기장판', '캠핑 · 여행용품', '명절 · 연말 장식', '보증서 · 서류', '여분 부품 · 공구'];
@@ -274,8 +274,8 @@ const useS = makeStyles((C) =>
   cardTitle: { fontSize: 16, fontWeight: '700', color: C.text },
   cardBody: { fontSize: 15, color: C.muted, lineHeight: 22 },
   banner: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 8 },
-  placesBtn: { minHeight: 40, paddingHorizontal: 12, borderRadius: 20, borderWidth: 1, borderColor: C.line, backgroundColor: C.surface, justifyContent: 'center' },
-  helpBtn: { width: 40, paddingHorizontal: 0, alignItems: 'center' },
+  placesBtn: { minHeight: hit.min, paddingHorizontal: 12, borderRadius: 20, borderWidth: 1, borderColor: C.line, backgroundColor: C.surface, justifyContent: 'center' },
+  helpBtn: { width: hit.min, paddingHorizontal: 0, alignItems: 'center' },
   example: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12, backgroundColor: C.chip },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   cell: { width: '47%', gap: 6 },
