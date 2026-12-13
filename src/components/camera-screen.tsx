@@ -7,12 +7,14 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { camera, hit } from '@/theme/tokens';
 
+import { StepBar, type RecordStep } from './step-bar';
 import { Button } from './ui';
 import { makeStyles } from '@/theme/theme';
 
 type Props = {
   title: string;
-  step: 1 | 2;
+  /** 기록 세 단계(물건 → 넣기 → 위치) 중 지금 단계 */
+  step: RecordStep;
   hint: string;
   onClose: () => void;
   onCaptured: (uri: string) => Promise<void> | void;
@@ -61,10 +63,7 @@ export function CameraScreen({ title, step, hint, onClose, onCaptured, top, bott
         </Pressable>
         <View style={{ alignItems: 'center', gap: 6 }}>
           <Text style={s.title}>{title}</Text>
-          <View style={{ flexDirection: 'row', gap: 4 }} accessibilityLabel={`2단계 중 ${step}단계`}>
-            <View style={[s.bar, { backgroundColor: camera.text }]} />
-            <View style={[s.bar, { backgroundColor: step === 2 ? camera.text : camera.track }]} />
-          </View>
+          <StepBar step={step} tone="camera" />
         </View>
         {helpTopic ? (
           <Pressable
@@ -143,7 +142,6 @@ const useS = makeStyles((C) =>
   helpRing: { width: 30, height: 30, borderRadius: 15, borderWidth: 1.5, borderColor: camera.textSub, alignItems: 'center', justifyContent: 'center' },
   helpGlyph: { color: camera.text, fontSize: 16, fontWeight: '700' },
   title: { color: camera.text, fontSize: 17, fontWeight: '700' },
-  bar: { width: 28, height: 4, borderRadius: 2 },
   viewfinder: { flex: 1, marginHorizontal: 16, marginTop: 8, borderRadius: 20, overflow: 'hidden', backgroundColor: camera.viewfinder },
   hint: {
     position: 'absolute',

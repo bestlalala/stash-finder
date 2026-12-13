@@ -3,11 +3,14 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AiStatusLine, MemoBox } from '@/components/memo-box';
+import { HelpButton } from '@/components/screen-header';
+import { StepBar } from '@/components/step-bar';
 import { ActionRow, Button, Photo, SectionTitle, TagEditor, useStyles } from '@/components/ui';
-import { confirmDiscardRecord } from '@/lib/confirm';
+import { askLeaveRecord } from '@/lib/confirm';
 import { useRecords } from '@/lib/records-context';
 import { needsName } from '@/lib/search';
 import { useColors } from '@/theme/theme';
+import { hit } from '@/theme/tokens';
 
 /** 넣는 중: 물건 사진과 AI 메모를 보여주고 위치 찍기로 안내 */
 export default function Waiting() {
@@ -31,21 +34,24 @@ export default function Waiting() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }}>
-      <ScrollView contentContainerStyle={{ padding: 20, gap: 18 }} keyboardShouldPersistTaps="handled">
-        <View style={{ flexDirection: 'row', justifyContent: 'flex-end', marginTop: -8, marginRight: -8 }}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="이 기록 취소"
-            onPress={() =>
-              confirmDiscardRecord(() => {
-                deleteRecord(record.id);
-                router.dismissTo('/');
-              })
-            }
-            style={{ minHeight: 48, paddingHorizontal: 12, justifyContent: 'center' }}>
-            <Text style={{ fontSize: 16, fontWeight: '600', color: C.danger }}>기록 취소</Text>
-          </Pressable>
-        </View>
+      {/* 카메라 화면과 같은 머리: ✕ 닫기 · 단계 · 도움말. 취소는 ✕를 누른 뒤 고르게 해서 실수로 지우지 않게 해요 */}
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12, paddingVertical: 8 }}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="닫기"
+          onPress={async () => {
+            const choice = await askLeaveRecord();
+            if (choice === 'stay') return;
+            if (choice === 'discard') deleteRecord(record.id);
+            router.dismissTo('/');
+          }}
+          style={{ width: hit.min, height: hit.min, alignItems: 'center', justifyContent: 'center' }}>
+          <Text style={{ fontSize: 20, color: C.text }}>✕</Text>
+        </Pressable>
+        <StepBar step={2} tone="paper" />
+        <HelpButton topic="record" />
+      </View>
+      <ScrollView contentContainerStyle={{ padding: 20, paddingTop: 8, gap: 18 }} keyboardShouldPersistTaps="handled">
         <View style={{ gap: 6 }}>
           <Text style={{ fontSize: 24, fontWeight: '700', color: C.text }}>이제 넣어 주세요</Text>
           <Text style={{ fontSize: 15, color: C.muted }}>
