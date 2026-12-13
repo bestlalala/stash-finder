@@ -50,7 +50,7 @@ export default function Home() {
               <Text style={{ fontSize: 15, fontWeight: '600', color: C.text }}>방 · 핀 관리</Text>
             </Pressable>
             <Pressable accessibilityRole="button" onPress={() => router.push('/settings')} style={s.placesBtn}>
-              <Text style={{ fontSize: 15, fontWeight: '600', color: isPlus ? C.accent : C.text }}>{isPlus ? '플러스' : '내 플랜'}</Text>
+              <Text style={{ fontSize: 15, fontWeight: '600', color: isPlus ? C.accentPressed : C.text }}>{isPlus ? '플러스' : '내 플랜'}</Text>
             </Pressable>
           </View>
         </View>
@@ -78,7 +78,7 @@ export default function Home() {
             <Text style={{ flex: 1, fontSize: 15, color: C.text }} numberOfLines={1}>
               <Text style={{ fontWeight: '700' }}>위치 사진 남음</Text> · {r.tags.slice(0, 2).join(', ') || '물건'}
             </Text>
-            <Text style={{ color: C.accent, fontWeight: '700' }}>찍기 ›</Text>
+            <Text style={{ color: C.accentPressed, fontWeight: '700' }}>찍기 ›</Text>
           </Pressable>
         ))}
 

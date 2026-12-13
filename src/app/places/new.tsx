@@ -130,7 +130,7 @@ function ModeCard({ selected, title, body, onPress }: { selected: boolean; title
         styles.card,
         { flex: 1, gap: 4, padding: 14, borderWidth: 1.5, borderColor: selected ? C.accent : C.line },
       ]}>
-      <Text style={{ fontSize: 15, fontWeight: '700', color: selected ? C.accent : C.text }}>{title}</Text>
+      <Text style={{ fontSize: 15, fontWeight: '700', color: selected ? C.accentPressed : C.text }}>{title}</Text>
       <Text style={{ fontSize: 15, color: C.muted, lineHeight: 22 }}>{body}</Text>
     </Pressable>
   );
