@@ -123,7 +123,8 @@ export default function Home() {
                   style={s.cell}>
                   <Photo uri={r.itemPhotoUri ?? r.locationPhotoUri} style={{ height: 96 }} />
                   <RecordName record={r} />
-                  <Text style={{ fontSize: 15, color: C.muted }} numberOfLines={1}>
+                  {/* 위치는 이 앱의 핵심 정보라 두 줄까지 보여줘요 */}
+                  <Text style={{ fontSize: 15, lineHeight: 21, color: C.muted }} numberOfLines={2}>
                     {r.location || '위치 미정'} · {timeAgo(r.createdAt)}
                   </Text>
                 </Pressable>
