@@ -99,7 +99,7 @@ export function CameraScreen({ title, step, hint, onClose, onCaptured, top, bott
         <Text style={s.hint}>{hint}</Text>
         {busy ? (
           <View style={s.busy}>
-            <ActivityIndicator color="#FFFFFF" />
+            <ActivityIndicator color={camera.text} />
           </View>
         ) : null}
       </View>
@@ -153,7 +153,7 @@ const useS = makeStyles((C) =>
     textAlign: 'center',
     color: camera.text,
     fontSize: 15,
-    textShadowColor: 'rgba(20,16,14,0.6)',
+    textShadowColor: camera.textShadow,
     textShadowRadius: 4,
   },
   permission: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 14, padding: 24 },
