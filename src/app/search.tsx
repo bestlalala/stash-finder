@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -16,7 +16,7 @@ export default function Search() {
   const s = useS();
   const params = useLocalSearchParams<{ q?: string }>();
   const [input, setInput] = useState(params.q ?? '');
-  const [query, setQuery] = useState(params.q ?? '');
+  const [query, setQuery] = useState((params.q ?? '').trim());
   const [confirmed, setConfirmed] = useState<string | null>(null);
   const { records, confirmRecord, addWanted, wanted } = useRecords();
 
@@ -31,10 +31,18 @@ export default function Search() {
   const unnamed = records.filter((r) => r.status === 'complete' && r.aiStatus !== 'pending' && needsName(r));
 
   function run(q: string) {
+    // 빈 검색어면 결과 대신 홈(보관한 물건 전체)으로 돌아가요
+    if (!q.trim()) {
+      goBack();
+      return;
+    }
     setInput(q);
     setQuery(q.trim());
     setConfirmed(null);
   }
+
+  // 검색어 없이 열렸을 때도 홈을 보여줘요
+  if (!query) return <Redirect href="/" />;
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }}>
