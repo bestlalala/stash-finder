@@ -47,10 +47,10 @@ export default function Home() {
               <Text style={{ fontSize: 17, fontWeight: '800', color: C.text }}>?</Text>
             </Pressable>
             <Pressable accessibilityRole="button" onPress={() => router.push('/places')} style={s.placesBtn}>
-              <Text style={{ fontSize: 14, fontWeight: '600', color: C.text }}>방 · 핀 관리</Text>
+              <Text style={{ fontSize: 15, fontWeight: '600', color: C.text }}>방 · 핀 관리</Text>
             </Pressable>
             <Pressable accessibilityRole="button" onPress={() => router.push('/settings')} style={s.placesBtn}>
-              <Text style={{ fontSize: 14, fontWeight: '600', color: isPlus ? C.accent : C.text }}>{isPlus ? '플러스' : '내 플랜'}</Text>
+              <Text style={{ fontSize: 15, fontWeight: '600', color: isPlus ? C.accent : C.text }}>{isPlus ? '플러스' : '내 플랜'}</Text>
             </Pressable>
           </View>
         </View>
@@ -105,7 +105,7 @@ export default function Home() {
             <View style={styles.wrap}>
               {EXAMPLES.map((e) => (
                 <View key={e} style={s.example}>
-                  <Text style={{ fontSize: 13, color: C.text }}>{e}</Text>
+                  <Text style={{ fontSize: 15, color: C.text }}>{e}</Text>
                 </View>
               ))}
             </View>
@@ -123,7 +123,7 @@ export default function Home() {
                   style={s.cell}>
                   <Photo uri={r.itemPhotoUri ?? r.locationPhotoUri} style={{ height: 96 }} />
                   <RecordName record={r} />
-                  <Text style={{ fontSize: 12, color: C.muted }} numberOfLines={1}>
+                  <Text style={{ fontSize: 15, color: C.muted }} numberOfLines={1}>
                     {r.location || '위치 미정'} · {timeAgo(r.createdAt)}
                   </Text>
                 </Pressable>
@@ -244,14 +244,14 @@ function RecordName({ record: r }: { record: StashRecord }) {
     const pending = r.aiStatus === 'pending';
     return (
       <View style={[s.nameTag, pending && { backgroundColor: C.chip }]}>
-        <Text style={{ fontSize: 14, fontWeight: '700', color: pending ? C.muted : C.warnText }} numberOfLines={1}>
+        <Text style={{ fontSize: 15, fontWeight: '700', color: pending ? C.muted : C.warnText }} numberOfLines={1}>
           {pending ? 'AI가 보는 중' : '✎ 이름 적기'}
         </Text>
       </View>
     );
   }
   return (
-    <Text style={{ fontSize: 14, fontWeight: '500', color: C.text }} numberOfLines={1}>
+    <Text style={{ fontSize: 15, fontWeight: '500', color: C.text }} numberOfLines={1}>
       {displayName(r)}
       {r.tags.length > 1 ? ` 외 ${r.tags.length - 1}` : ''}
     </Text>
@@ -272,7 +272,7 @@ const useS = makeStyles((C) =>
     color: C.text,
   },
   cardTitle: { fontSize: 16, fontWeight: '700', color: C.text },
-  cardBody: { fontSize: 13, color: C.muted, lineHeight: 19 },
+  cardBody: { fontSize: 15, color: C.muted, lineHeight: 22 },
   banner: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 8 },
   placesBtn: { minHeight: 40, paddingHorizontal: 12, borderRadius: 20, borderWidth: 1, borderColor: C.line, backgroundColor: C.surface, justifyContent: 'center' },
   helpBtn: { width: 40, paddingHorizontal: 0, alignItems: 'center' },
@@ -282,7 +282,7 @@ const useS = makeStyles((C) =>
   wantedChip: { minHeight: 48, paddingHorizontal: 16, borderRadius: 24, borderWidth: 1, borderColor: C.line, backgroundColor: C.surface, justifyContent: 'center' },
   wantedChipText: { fontSize: 15, fontWeight: '600', color: C.text },
   quietBtn: { alignSelf: 'center', minHeight: 48, paddingHorizontal: 16, justifyContent: 'center' },
-  quietText: { fontSize: 14, fontWeight: '600', color: C.muted, textDecorationLine: 'underline' },
+  quietText: { fontSize: 15, fontWeight: '600', color: C.muted, textDecorationLine: 'underline' },
   nameTag: { alignSelf: 'flex-start', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 8, backgroundColor: C.warnSoft },
   fab: {
     position: 'absolute',

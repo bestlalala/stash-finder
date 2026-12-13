@@ -124,7 +124,7 @@ export default function PickSpot() {
             {!room ? (
               <View style={styles.card}>
                 <Text style={{ fontSize: 16, fontWeight: '700', color: C.text }}>먼저 방을 등록해 주세요</Text>
-                <Text style={{ fontSize: 13, color: C.muted, lineHeight: 19 }}>
+                <Text style={{ fontSize: 15, color: C.muted, lineHeight: 22 }}>
                   방 사진에 핀을 꽂거나, 사진 없이 수납장 그림만 골라 둘 수 있어요. 다음부터는 누르기만 하면 돼요.
                 </Text>
                 <Button
@@ -143,7 +143,7 @@ export default function PickSpot() {
             ) : !room.photoUri ? (
               <View style={styles.card}>
                 <Text style={{ fontSize: 16, fontWeight: '700', color: C.text }}>{room.name} 사진이 없어요</Text>
-                <Text style={{ fontSize: 13, color: C.muted }}>방 전체를 한 장 찍으면 그 위에 핀을 꽂을 수 있어요.</Text>
+                <Text style={{ fontSize: 15, color: C.muted }}>방 전체를 한 장 찍으면 그 위에 핀을 꽂을 수 있어요.</Text>
                 <Button
                   label="방 사진 찍기"
                   onPress={async () => {
@@ -165,7 +165,7 @@ export default function PickSpot() {
 
             {room && unplaced.length > 0 && !draft ? (
               <View style={{ gap: 8 }}>
-                <Text style={{ fontSize: 13, color: C.muted }}>사진에 자리가 없는 수납장</Text>
+                <Text style={{ fontSize: 15, color: C.muted }}>사진에 자리가 없는 수납장</Text>
                 <View style={styles.wrap}>
                   {unplaced.map((sp) => (
                     <Chip key={sp.id} label={sp.name} selected={sp.id === record.spotId} onPress={() => pickSpot(sp)} />
@@ -184,7 +184,7 @@ export default function PickSpot() {
                 onSubmit={(name, furniture) => pickSpot(addSpot(room.id, { name, x: draft.x, y: draft.y, furniture }))}
               />
             ) : room && (room.photoUri || isDrawing) ? (
-              <Text style={{ fontSize: 13, color: C.muted, textAlign: 'center' }}>
+              <Text style={{ fontSize: 15, color: C.muted, textAlign: 'center' }}>
                 {isDrawing
                   ? spots.length > 0
                     ? '맞는 수납장이 없으면 + 를 눌러 추가해요.'

@@ -64,7 +64,7 @@ export default function SpotDetail() {
               cellCounts={counts}
               onPressCell={(c) => setCellId((cur) => (cur === c.id ? null : c.id))}
             />
-            <Text style={{ fontSize: 13, color: C.muted, marginTop: 12, textAlign: 'center' }}>
+            <Text style={{ fontSize: 15, color: C.muted, marginTop: 12, textAlign: 'center' }}>
               {cell ? `‘${cell.label}’만 보고 있어요. 다시 누르면 전체를 봐요.` : '칸을 누르면 그 칸에 넣은 것만 볼 수 있어요.'}
             </Text>
           </View>
@@ -79,7 +79,7 @@ export default function SpotDetail() {
               <Text style={{ fontSize: 15, color: C.text, lineHeight: 22 }}>
                 {cell ? '이 칸은 아직 비어 있어요.' : '아직 넣은 물건이 없어요.'}
               </Text>
-              <Text style={{ fontSize: 13, color: C.muted }}>아래 버튼으로 물건을 찍으면 여기에 쌓여요.</Text>
+              <Text style={{ fontSize: 15, color: C.muted }}>아래 버튼으로 물건을 찍으면 여기에 쌓여요.</Text>
             </View>
           ) : (
             list.map((r) => (
@@ -93,7 +93,7 @@ export default function SpotDetail() {
                   <Text style={{ fontSize: 16, fontWeight: '600', color: C.text }} numberOfLines={1}>
                     {displayName(r) ?? '이름 없음'}
                   </Text>
-                  <Text style={{ fontSize: 13, color: C.muted }} numberOfLines={1}>
+                  <Text style={{ fontSize: 15, color: C.muted }} numberOfLines={1}>
                     {findCell(spot.furniture, r.cellId)?.label ?? (spot.furniture ? '칸 미정' : '')}
                     {spot.furniture ? ' · ' : ''}
                     {timeAgo(r.createdAt)}

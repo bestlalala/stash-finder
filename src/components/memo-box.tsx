@@ -15,12 +15,12 @@ export function AiStatusLine({ record }: { record: StashRecord }) {
     return (
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <ActivityIndicator size="small" color={C.muted} />
-        <Text style={{ fontSize: 13, color: C.muted }}>AI가 사진을 보고 있어요</Text>
+        <Text style={{ fontSize: 15, color: C.muted }}>AI가 사진을 보고 있어요</Text>
       </View>
     );
   }
   if (record.aiStatus === 'failed') {
-    return <Text style={{ fontSize: 13, color: C.warnText }}>AI 메모를 만들지 못했어요. 태그를 직접 적어 주세요.</Text>;
+    return <Text style={{ fontSize: 15, color: C.warnText }}>AI 메모를 만들지 못했어요. 태그를 직접 적어 주세요.</Text>;
   }
   if (record.aiStatus === 'skipped') {
     return (
@@ -75,16 +75,16 @@ export function MemoBox({ record }: { record: StashRecord }) {
   return (
     <View style={[styles.card, { borderColor: C.accent, borderWidth: 1.5 }]}>
       <View style={{ gap: 4 }}>
-        <Text style={{ fontSize: 13, fontWeight: '700', color: C.accent }}>메모를 남겨 주세요</Text>
+        <Text style={{ fontSize: 15, fontWeight: '700', color: C.accent }}>메모를 남겨 주세요</Text>
         <Text style={{ fontSize: 16, fontWeight: '600', color: C.text, lineHeight: 23 }}>{prompt}</Text>
         {record.labelText ? (
-          <Text style={{ fontSize: 13, color: C.muted }}>상자에 적힌 글씨: ‘{record.labelText}’ (검색돼요)</Text>
+          <Text style={{ fontSize: 15, color: C.muted }}>상자에 적힌 글씨: ‘{record.labelText}’ (검색돼요)</Text>
         ) : null}
       </View>
       {input}
       {guesses.length > 0 ? (
         <View style={{ gap: 6 }}>
-          <Text style={{ fontSize: 12, color: C.muted }}>혹시 이건가요? 누르면 메모에 들어가요</Text>
+          <Text style={{ fontSize: 15, color: C.muted }}>혹시 이건가요? 누르면 메모에 들어가요</Text>
           <View style={styles.wrap}>
             {guesses.map((g) => (
               <Chip key={g} label={`+ ${g}`} onPress={() => addGuess(g)} />
@@ -107,7 +107,7 @@ export function NameNeeded({ children }: { children: React.ReactNode }) {
     <View style={[styles.card, { borderColor: C.warnText, borderWidth: 1.5, backgroundColor: C.warnSoft }]}>
       <View style={{ gap: 4 }}>
         <Text style={{ fontSize: 17, fontWeight: '700', color: C.text }}>이 물건 이름을 적어 주세요</Text>
-        <Text style={{ fontSize: 14, color: C.text, lineHeight: 20 }}>
+        <Text style={{ fontSize: 15, color: C.text, lineHeight: 22 }}>
           이름이 없으면 나중에 검색해도 안 나와요. ‘선풍기’처럼 하나면 충분해요.
         </Text>
       </View>

@@ -242,7 +242,7 @@ export const useStyles = makeStyles((C) =>
     paddingHorizontal: 10,
     paddingVertical: 4,
   },
-  photoLabelText: { fontSize: 13, lineHeight: 18, fontWeight: '700', color: '#FFFFFF' },
+  photoLabelText: { fontSize: 15, lineHeight: 22, fontWeight: '700', color: '#FFFFFF' },
   section: { ...type.caption, fontWeight: '700', color: C.textSub },
   card: { backgroundColor: C.surface, borderRadius: radius.card, borderWidth: 1, borderColor: C.line, padding: 20, gap: 12 },
 }),

@@ -163,9 +163,9 @@ const useS = makeStyles((C) =>
   controls: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 32, paddingVertical: 20 },
   shutter: { width: 80, height: 80, borderRadius: 40, borderWidth: 4, borderColor: camera.text, alignItems: 'center', justifyContent: 'center' },
   shutterInner: { width: 62, height: 62, borderRadius: 31, backgroundColor: camera.text },
-  side: { width: 56, alignItems: 'center', gap: 6 },
+  side: { width: 80, alignItems: 'center', gap: 6 },
   sideIcon: { width: 48, height: 48, borderRadius: 14, borderWidth: 1.5, borderColor: camera.track, alignItems: 'center', justifyContent: 'center' },
   sideGlyph: { color: camera.text, fontSize: 20 },
-  sideText: { color: camera.text, fontSize: 13 },
+  sideText: { color: camera.text, fontSize: 15 },
   }),
 );

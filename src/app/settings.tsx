@@ -39,9 +39,9 @@ export default function Settings() {
       <ScreenHeader title="내 플랜" />
       <ScrollView contentContainerStyle={{ padding: 20, paddingTop: 8, gap: 20 }}>
         <View style={styles.card}>
-          <Text style={{ fontSize: 13, color: C.muted }}>지금 쓰는 요금제</Text>
+          <Text style={{ fontSize: 15, color: C.muted }}>지금 쓰는 요금제</Text>
           <Text style={{ fontSize: 24, fontWeight: '700', color: C.text }}>{planName}</Text>
-          {ent.plusUntil ? <Text style={{ fontSize: 13, color: C.muted }}>{formatDate(ent.plusUntil)}까지</Text> : null}
+          {ent.plusUntil ? <Text style={{ fontSize: 15, color: C.muted }}>{formatDate(ent.plusUntil)}까지</Text> : null}
           {!ent.isPlus ? (
             <Button label="플러스 알아보기" variant="primary" onPress={() => router.push('/plus')} />
           ) : null}
@@ -54,7 +54,7 @@ export default function Settings() {
             <UsageRow label="방" used={rooms.length} limit={ent.roomLimit} unit="개" />
             <UsageRow label="기록" used={records.length} limit={Infinity} unit="건" />
           </View>
-          <Text style={{ fontSize: 12, color: C.muted }}>기록과 검색은 요금제와 상관없이 무제한이에요.</Text>
+          <Text style={{ fontSize: 15, color: C.muted }}>기록과 검색은 요금제와 상관없이 무제한이에요.</Text>
         </View>
 
         <View style={{ gap: 10 }}>
@@ -62,7 +62,7 @@ export default function Settings() {
           <View style={[styles.card, { flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
             <View style={{ flex: 1, gap: 4 }}>
               <Text style={{ fontSize: 15, color: C.text }}>사진을 보고 메모 적기</Text>
-              <Text style={{ fontSize: 12, color: C.muted }}>
+              <Text style={{ fontSize: 15, color: C.muted }}>
                 켜면 사진이 AI 분석을 위해 서버로 전송돼요. 서버에는 저장하지 않아요.
               </Text>
             </View>

@@ -26,7 +26,7 @@ export function PlaceView({ spotId, cellId }: { spotId: string | null | undefine
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
           <FurnitureView furnitureId={spot.furniture} size={showPhoto ? 120 : 170} selectedCellId={cellId} />
           <View style={{ flex: 1, gap: 2 }}>
-            <Text style={{ fontSize: 13, color: C.muted }}>{spot.name}</Text>
+            <Text style={{ fontSize: 15, color: C.muted }}>{spot.name}</Text>
             <Text style={{ fontSize: 16, fontWeight: '700', color: cell ? C.accent : C.muted }}>
               {cell ? cell.label : '칸은 안 정했어요'}
             </Text>

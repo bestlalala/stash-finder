@@ -21,7 +21,7 @@ export default function Places() {
         {rooms.length === 0 ? (
           <View style={styles.card}>
             <Text style={{ fontSize: 16, fontWeight: '700', color: C.text }}>아직 등록한 방이 없어요</Text>
-            <Text style={{ fontSize: 13, color: C.muted, lineHeight: 19 }}>
+            <Text style={{ fontSize: 15, color: C.muted, lineHeight: 22 }}>
               방 사진에 수납장 핀을 꽂거나, 사진 없이 비슷한 수납장 그림을 골라 두세요. 다음부터는 누르기만 하면 위치가 정해져요.
             </Text>
           </View>
@@ -46,7 +46,7 @@ export default function Places() {
               )}
               <View style={{ flex: 1, gap: 2 }}>
                 <Text style={{ fontSize: 16, fontWeight: '700', color: C.text }}>{room.name}</Text>
-                <Text style={{ fontSize: 13, color: C.muted }}>{drawing
+                <Text style={{ fontSize: 15, color: C.muted }}>{drawing
                     ? count > 0
                       ? `그림 · 수납장 ${count}개`
                       : '수납장 그림을 골라 주세요'
