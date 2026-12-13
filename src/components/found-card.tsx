@@ -1,0 +1,175 @@
+import { useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+
+import { getFurniture } from '@/lib/furniture';
+import { roomMode, usePlaces } from '@/lib/places-context';
+import { splitPlace } from '@/lib/place-text';
+import { isStale, lastSeen, timeAgo } from '@/lib/search';
+import type { StashRecord } from '@/lib/types';
+import { makeStyles, useColors } from '@/theme/theme';
+import { hit, radius, type } from '@/theme/tokens';
+
+import { FurnitureView } from './furniture-view';
+import { PhotoViewer } from './photo-viewer';
+import { RoomPinView } from './room-pin-view';
+import { Photo } from './ui';
+
+/** 토마토색 물방울 핀. 앱 아이콘·방 사진 핀과 같은 모양 */
+export function PinMark({ size = 18 }: { size?: number }) {
+  const C = useColors();
+  return (
+    <View
+      accessible={false}
+      style={{
+        width: size,
+        height: size,
+        borderRadius: size / 2,
+        borderBottomRightRadius: 0,
+        transform: [{ rotate: '45deg' }],
+        backgroundColor: C.pin,
+      }}
+    />
+  );
+}
+
+/**
+ * 찾은 기록의 위치를 가장 크게 보여줘요 (나의 찾기처럼 "어디"가 먼저).
+ * 방 › 수납장은 위에 작게, 칸은 아래에 크게. 그 아래 위치 그림·사진, 물건, 접어 둔 메모·날짜.
+ */
+export function FoundCard({ record, matchedTags = [] }: { record: StashRecord; matchedTags?: string[] }) {
+  const C = useColors();
+  const s = useS();
+  const { getSpot, getRoom, spotsIn } = usePlaces();
+  const [more, setMore] = useState(false);
+  const [viewing, setViewing] = useState<{ uri: string; title: string } | null>(null);
+
+  const place = splitPlace(record.location);
+  const spot = getSpot(record.spotId);
+  const room = spot ? getRoom(spot.roomId) : undefined;
+  const pinPhoto = !!room && roomMode(room) === 'photo' && !!room.photoUri && spot?.x != null;
+  const drawing = spot?.furniture && getFurniture(spot.furniture) ? spot.furniture : null;
+  const stale = isStale(record);
+  const seen = lastSeen(record);
+  const confirmedLast = !!record.confirmedAt && record.confirmedAt >= record.createdAt;
+  // 찾는 말과 맞은 태그를 앞에 보여줘요
+  const names = [...matchedTags, ...record.tags.filter((t) => !matchedTags.includes(t))];
+  const date = (ts: number) => new Date(ts).toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' });
+
+  return (
+    <View style={{ gap: 16 }}>
+      <View style={{ gap: 4 }} accessible accessibilityRole="header" accessibilityLabel={place ? `여기 있어요. ${record.location}` : '어디 뒀는지 안 정했어요'}>
+        {place ? (
+          <>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <PinMark />
+              <Text style={s.eyebrow}>여기 있어요</Text>
+            </View>
+            {place.path ? <Text style={s.path}>{place.path}</Text> : null}
+            <Text style={s.last}>{place.last}</Text>
+          </>
+        ) : (
+          <>
+            <Text style={[s.eyebrow, { color: C.warnText }]}>위치 미정</Text>
+            <Text style={s.undecided}>어디 뒀는지 안 정했어요</Text>
+            <Text style={s.sub}>사진을 보고 찾아보세요. 찾으면 위치를 정해 두세요.</Text>
+          </>
+        )}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginTop: 4 }}>
+          <Text style={s.sub}>
+            {timeAgo(seen)} {confirmedLast ? '확인' : '넣음'}
+          </Text>
+          {stale ? (
+            <View style={s.staleBadge}>
+              <Text style={s.staleText}>⚠ 오래됨 · 확인 필요</Text>
+            </View>
+          ) : null}
+        </View>
+      </View>
+
+      {pinPhoto && room && spot ? <RoomPinView room={room} spots={spotsIn(room.id)} highlightId={spot.id} showLabels={false} /> : null}
+
+      {drawing || record.locationPhotoUri ? (
+        <View style={{ flexDirection: 'row', gap: 10 }}>
+          {drawing ? (
+            <View style={[s.panel, { flex: 1 }, !record.locationPhotoUri && { height: 200 }]} accessibilityLabel={`${spot?.name ?? '수납장'} 그림`}>
+              <FurnitureView furnitureId={drawing} size={record.locationPhotoUri ? 140 : 180} selectedCellId={record.cellId} labels="none" />
+            </View>
+          ) : null}
+          {record.locationPhotoUri ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="위치 사진 크게 보기"
+              onPress={() => setViewing({ uri: record.locationPhotoUri!, title: '넣은 곳 사진' })}
+              style={{ flex: 1 }}>
+              <Photo uri={record.locationPhotoUri} style={{ height: drawing ? 160 : 220 }} />
+              <Text style={s.caption}>넣은 곳 사진</Text>
+            </Pressable>
+          ) : null}
+        </View>
+      ) : null}
+
+      <View style={s.itemRow}>
+        {record.itemPhotoUri ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="물건 사진 크게 보기"
+            onPress={() => setViewing({ uri: record.itemPhotoUri!, title: names[0] ?? '물건 사진' })}>
+            <Photo uri={record.itemPhotoUri} size={64} />
+          </Pressable>
+        ) : null}
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text style={s.caption}>넣은 물건</Text>
+          <Text style={s.names} numberOfLines={2}>
+            {names.length > 0 ? names.join(' · ') : '이름 없음'}
+          </Text>
+        </View>
+      </View>
+
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ expanded: more }}
+        onPress={() => setMore((v) => !v)}
+        style={s.moreBtn}>
+        <Text style={s.moreText}>{more ? '▾ 접기' : '▸ 메모·날짜 더 보기'}</Text>
+      </Pressable>
+      {more ? (
+        <View style={{ gap: 6 }}>
+          {record.memo.trim() ? <Text style={s.body}>메모 · {record.memo.trim()}</Text> : <Text style={s.sub}>메모 없음</Text>}
+          {record.labelText ? <Text style={s.sub}>상자에 적힌 글씨 · {record.labelText}</Text> : null}
+          <Text style={s.sub}>넣은 날 · {date(record.createdAt)}</Text>
+          <Text style={s.sub}>{record.confirmedAt ? `마지막으로 확인한 날 · ${date(record.confirmedAt)}` : '아직 확인한 적 없어요'}</Text>
+        </View>
+      ) : null}
+
+      <PhotoViewer uri={viewing?.uri ?? null} title={viewing?.title} onClose={() => setViewing(null)} />
+    </View>
+  );
+}
+
+const useS = makeStyles((C) =>
+  StyleSheet.create({
+    eyebrow: { ...type.caption, fontWeight: '700', color: C.accentPressed },
+    path: { ...type.heading, fontWeight: '600', color: C.textSub },
+    last: { ...type.display, color: C.text },
+    undecided: { ...type.title, color: C.text },
+    sub: { ...type.caption, color: C.textSub },
+    body: { ...type.body, color: C.text },
+    caption: { ...type.caption, color: C.textSub, marginTop: 4 },
+    names: { ...type.label, color: C.text },
+    staleBadge: { paddingHorizontal: 10, paddingVertical: 2, borderRadius: radius.chip, backgroundColor: C.pendingBg },
+    staleText: { ...type.caption, fontWeight: '700', color: C.pendingFg },
+    panel: {
+      height: 160,
+      borderRadius: 20,
+      backgroundColor: C.surface,
+      borderWidth: 1,
+      borderColor: C.line,
+      alignItems: 'center',
+      justifyContent: 'center',
+      padding: 10,
+    },
+    itemRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+    moreBtn: { minHeight: hit.min, justifyContent: 'center', alignSelf: 'flex-start' },
+    moreText: { ...type.caption, fontWeight: '700', color: C.textSub },
+  }),
+);
