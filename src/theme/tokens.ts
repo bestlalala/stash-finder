@@ -25,6 +25,12 @@ export const light = {
   cellDrawer: '#F1E3CC',
   cellShelf: '#F7F0E4',
   cellDoor: '#EADCC6',
+  /** 열린 칸의 그늘진 안쪽. 앞판 색보다 확실히 어둡게 */
+  cellInside: '#B9A283',
+  /** 칸 안 물건 사진의 흰 테두리 (인화지) */
+  print: '#FFFBF5',
+  /** 핀이 떨어질 때 바닥 그림자 */
+  pinShadow: 'rgba(60,36,18,0.28)',
   stroke: '#4A3E34',
 };
 
@@ -53,6 +59,9 @@ export const dark: Palette = {
   cellDrawer: '#3A2F25',
   cellShelf: '#2F2720',
   cellDoor: '#43372C',
+  cellInside: '#0F0C0A',
+  print: '#F3ECE2',
+  pinShadow: 'rgba(0,0,0,0.5)',
   stroke: '#CBBFB0',
 };
 
@@ -100,4 +109,10 @@ export const motion = {
   pinDrop: 300,
   reveal: 350,
   easing: [0.2, 0.8, 0.2, 1] as const,
+  /** 칸 열기·닫기 스프링 (지각 시간 ms, 1보다 작으면 한 번 살짝 튀어요) */
+  open: { duration: 380, dampingRatio: 0.78 },
+  /** 핀이 떨어져 꽂히는 스프링 */
+  drop: { duration: 420, dampingRatio: 0.55 },
+  /** 칸 안 사진이 하나씩 올라오는 간격 */
+  stagger: 60,
 } as const;
