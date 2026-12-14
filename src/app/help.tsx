@@ -102,7 +102,7 @@ export default function Help() {
               <View key={sec.id} style={[s.item, expanded && s.itemOpen]}>
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityState={{ expanded }}
+                  aria-expanded={expanded}
                   onPress={() => setOpen(expanded ? null : sec.id)}
                   style={s.q}>
                   <Text style={s.qText}>{sec.q}</Text>

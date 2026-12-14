@@ -142,8 +142,8 @@ function StillCell({ cell, selected, showLabel, handleSide, photo, count, onPres
       disabled={!onPress}
       onPress={onPress}
       accessibilityRole={onPress ? 'button' : undefined}
-      accessibilityLabel={onPress || !compact ? cell.label : undefined}
-      accessibilityState={onPress ? { selected } : undefined}
+      // 웹은 role=button의 선택 상태(aria-selected)를 안 읽어서 '선택됨'을 이름에 붙여요
+      accessibilityLabel={onPress ? `${cell.label}${selected ? ', 선택됨' : ''}` : !compact ? cell.label : undefined}
       style={[
         s.cell,
         { flex: cell.flex ?? 1, borderRadius: compact ? 2 : 5 },
@@ -403,8 +403,7 @@ function PickerTile({
     <Pressable
       onLayout={(e) => onLayoutX?.(e.nativeEvent.layout.x)}
       accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ selected }}
+      accessibilityLabel={`${label}${selected ? ', 선택됨' : ''}`}
       onPress={onPress}
       style={[s.tile, selected && s.tileSelected]}>
       <View style={s.tileArt}>{children}</View>

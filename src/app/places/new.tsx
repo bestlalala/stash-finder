@@ -126,7 +126,7 @@ function ModeCard({ selected, title, body, onPress }: { selected: boolean; title
   return (
     <Pressable
       accessibilityRole="radio"
-      accessibilityState={{ selected }}
+      aria-checked={selected}
       onPress={onPress}
       style={[
         styles.card,
