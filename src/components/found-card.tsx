@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useReducedMotion } from 'react-native-reanimated';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { getFurniture } from '@/lib/furniture';
@@ -7,7 +8,7 @@ import { splitPlace } from '@/lib/place-text';
 import { isStale, lastSeen, timeAgo } from '@/lib/search';
 import type { StashRecord } from '@/lib/types';
 import { makeStyles, useColors } from '@/theme/theme';
-import { hit, radius, type } from '@/theme/tokens';
+import { hit, motion, radius, type } from '@/theme/tokens';
 
 import { FurnitureView } from './furniture-view';
 import { PhotoViewer } from './photo-viewer';
@@ -59,6 +60,17 @@ export function FoundCard({ record, matchedTags = [] }: { record: StashRecord; m
     record.locationPhotoUri ? { kind: 'location' as const, uri: record.locationPhotoUri, title: '넣은 곳 사진' } : null,
     record.itemPhotoUri ? { kind: 'item' as const, uri: record.itemPhotoUri, title: '물건 사진' } : null,
   ].filter((t) => t !== null);
+  // 핀이 칸 위로 떨어져 꽂힌 뒤 그 칸이 열려요. 이 화면에서 단 한 번의 연출이에요
+  const reduced = useReducedMotion();
+  // 어느 기록의 칸을 열어 뒀는지. 다른 결과로 바뀌면 다시 닫힌 채로 핀부터 떨어져요
+  const [openedFor, setOpenedFor] = useState<string | null>(null);
+  const opened = openedFor === record.id;
+  const insidePhoto = record.itemPhotoUri ?? record.locationPhotoUri;
+  useEffect(() => {
+    if (!record.cellId) return;
+    const t = setTimeout(() => setOpenedFor(record.id), reduced ? 0 : motion.drop.duration + 120);
+    return () => clearTimeout(t);
+  }, [record.id, record.cellId, reduced]);
   const date = (ts: number) => new Date(ts).toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' });
 
   return (
@@ -102,7 +114,20 @@ export function FoundCard({ record, matchedTags = [] }: { record: StashRecord; m
       {!pinPhoto && drawing ? (
         <View>
           <View style={[s.panel, { height: 200 }]} accessibilityLabel={`${spot?.name ?? '수납장'} 그림`}>
-            <FurnitureView furnitureId={drawing} size={180} selectedCellId={record.cellId} labels="none" />
+            <FurnitureView
+              key={record.id}
+              furnitureId={drawing}
+              size={180}
+              selectedCellId={record.cellId}
+              labels="none"
+              pinCellId={record.cellId}
+              openCellId={opened ? record.cellId : null}
+              openPhotos={record.cellId && insidePhoto ? { [record.cellId]: [insidePhoto] } : undefined}
+              onPressCell={(c) => {
+                // 찾은 칸을 누르면 열고 닫아요. 다른 칸은 이 화면에서 볼 게 없어요
+                if (c.id === record.cellId) setOpenedFor((v) => (v === record.id ? null : record.id));
+              }}
+            />
           </View>
           <Text style={s.caption}>{spot?.name ?? '수납장'} 그림</Text>
         </View>

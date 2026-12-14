@@ -1,10 +1,13 @@
 import { Image } from 'expo-image';
 import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import Animated from 'react-native-reanimated';
 
 import type { Room, Spot } from '@/lib/types';
 
 import { hit, pinHalo, shadow } from '@/theme/tokens';
+
+import { useDrop } from './pin-drop';
 import { makeStyles, useColors } from '@/theme/theme';
 
 
@@ -83,9 +86,11 @@ export function RoomPinView({ room, spots, highlightId, onPressSpot, onPressPhot
                   onPress={() => onPressSpot?.(spot)}
                   disabled={!onPressSpot}
                   style={s.hit}>
-                  <View style={[s.pin, active && s.pinActive]}>
-                    <Text style={s.pinText}>{i + 1}</Text>
-                  </View>
+                  <DroppingPin active={active}>
+                    <View style={[s.pin, active && s.pinActive]}>
+                      <Text style={s.pinText}>{i + 1}</Text>
+                    </View>
+                  </DroppingPin>
                 </Pressable>
                 {showLabels || active ? (
                   <View pointerEvents="none" style={[s.label, active && { backgroundColor: C.accent }]}>
@@ -114,6 +119,12 @@ export function RoomPinView({ room, spots, highlightId, onPressSpot, onPressPhot
       ) : null}
     </View>
   );
+}
+
+/** 강조한 핀은 처음 보일 때 위에서 떨어져 꽂혀요. 나머지 핀은 그대로 있어요 */
+function DroppingPin({ active, children }: { active: boolean; children: React.ReactNode }) {
+  const { pinStyle } = useDrop(active);
+  return <Animated.View style={pinStyle}>{children}</Animated.View>;
 }
 
 const useS = makeStyles((C) =>
