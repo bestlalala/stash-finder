@@ -128,7 +128,8 @@ export default function Home() {
                   <RecordName record={r} />
                   {/* 위치는 이 앱의 핵심 정보라 두 줄까지 보여줘요 */}
                   <Text style={{ fontSize: 12, lineHeight: 17, color: C.muted }} numberOfLines={2}>
-                    {r.location || '위치 미정'} · {timeAgo(r.createdAt)}
+                    {/* "· 4개월 전"은 한 덩어리로 다음 줄에 넘겨요 ("4개월 / 전"처럼 갈라지지 않게) */}
+                    {r.location || '위치 미정'} {`·\u00A0${timeAgo(r.createdAt).replace(/ /g, '\u00A0')}`}
                   </Text>
                 </Pressable>
               ))}
