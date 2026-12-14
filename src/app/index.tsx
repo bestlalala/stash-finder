@@ -113,7 +113,8 @@ export default function Home() {
             </View>
             <Button label="넣어둘 물건 찍기" variant="primary" onPress={() => router.push('/record/item')} />
           </View>
-        ) : (
+        ) : complete.length > 0 ? (
+          // 위치 사진만 남은 기록은 위 배너로 보여줘요. 다 끝난 기록이 없으면 빈 제목만 남으니 숨겨요
           <View style={{ gap: 12 }}>
             <SectionTitle>최근 기록</SectionTitle>
             <View style={s.grid}>
@@ -133,7 +134,7 @@ export default function Home() {
               ))}
             </View>
           </View>
-        )}
+        ) : null}
 
         <AdSlot />
       </ScrollView>
