@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { BackHandler, ScrollView, View } from 'react-native';
 
 import { Text } from '@/components/text';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -36,6 +36,17 @@ export default function PickSpot() {
   const cellFor = cellForId ? getSpot(cellForId) : undefined;
   // 방 수정에서 방을 지우고 돌아오면 남은 첫 방을 보여 줘요
   const room = rooms.find((r) => r.id === roomId) ?? rooms[0];
+  const pickingCell = !!cellFor?.furniture;
+
+  // 칸 고르는 중엔 뒤로(‹, 안드로이드 뒤로 버튼)가 위치 고르기를 빠져나가지 않고 수납장 목록으로 돌아가요
+  useEffect(() => {
+    if (!pickingCell) return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      setCellForId(null);
+      return true;
+    });
+    return () => sub.remove();
+  }, [pickingCell]);
 
   if (!record) {
     return (
@@ -74,6 +85,7 @@ export default function PickSpot() {
         title={cellFor?.furniture ? '어느 칸인가요?' : '어디에 넣었나요?'}
         subtitle={cellFor?.furniture ? `${room?.name ?? ''} › ${cellFor.name}` : '수납장을 누르면 위치가 정해져요'}
         right={<HelpButton topic="location" />}
+        onBack={pickingCell ? () => setCellForId(null) : undefined}
       />
       {/* 기록 중에 들어왔으면 위치 찍기(3단계)의 일부라는 걸 보여 줘요. 저장된 기록의 위치만 고칠 땐 숨겨요 */}
       {record.status !== 'complete' ? (

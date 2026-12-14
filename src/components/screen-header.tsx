@@ -10,12 +10,23 @@ import { hit } from '@/theme/tokens';
 
 
 
-export function ScreenHeader({ title, subtitle, right }: { title: string; subtitle?: string; right?: React.ReactNode }) {
+/** onBack을 주면 ‹ 가 화면을 닫는 대신 그걸 해요 (예: 화면 안의 한 단계 뒤로) */
+export function ScreenHeader({
+  title,
+  subtitle,
+  right,
+  onBack,
+}: {
+  title: string;
+  subtitle?: string;
+  right?: React.ReactNode;
+  onBack?: () => void;
+}) {
   const C = useColors();
   const s = useS();
   return (
     <View style={s.header}>
-      <Pressable accessibilityRole="button" accessibilityLabel="뒤로" onPress={goBack} style={s.back}>
+      <Pressable accessibilityRole="button" accessibilityLabel="뒤로" onPress={onBack ?? goBack} style={s.back}>
         <Text style={{ fontSize: 26, color: C.text }}>‹</Text>
       </Pressable>
       <View style={{ flex: 1 }}>
