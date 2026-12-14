@@ -33,7 +33,7 @@ const EXAMPLES = ['계절옷 · 이불', '선풍기 · 전기장판', '캠핑 ·
 /*
  * 홈의 움직임은 "뭔가 생기고 없어질 때"만이에요. 홈은 하루에도 여러 번 여는 화면이라
  * 열 때마다 카드가 차례로 들어오는 연출은 하지 않아요 (LayoutAnimationConfig skipEntering).
- * - 새로 생긴 것(방금 남긴 기록, 찾는 중 카드, 위치 사진 남음 배너): 아래에서 살짝 떠오르며 나타남
+ * - 새로 생긴 것(방금 남긴 기록, 찾는 중 카드, 넣은 곳 사진 안 찍은 배너): 아래에서 살짝 떠오르며 나타남
  * - 없어진 것(맞아요·아직요로 닫은 카드, 다 찍은 배너): 흐려지며 사라짐
  * - 그 밑에 있던 것들은 빈자리로 미끄러져 올라와요. 툭 끊겨 점프하지 않게요.
  * 동작 줄이기가 켜져 있으면 움직임은 빼고 흐려지고 나타나는 것만 남겨요.
@@ -112,10 +112,17 @@ export default function Home() {
                   onPress={() => router.push({ pathname: '/record/location', params: { id: r.id } })}
                   style={[s.banner, { backgroundColor: C.accentSoft }]}>
                   <Photo uri={r.itemPhotoUri} size={40} />
-                  <Text style={{ flex: 1, fontSize: 15, color: C.text }} numberOfLines={1}>
-                    <Text style={{ fontWeight: '700' }}>위치 사진 남음</Text> · {r.tags.slice(0, 2).join(', ') || '물건'}
-                  </Text>
-                  <Text style={{ color: C.accentPressed, fontWeight: '700' }}>찍기 ›</Text>
+                  {/* "사진이 남아 있다(저장됐다)"로 읽히지 않게, 아직 안 한 일이라는 걸 문장으로 적어요 */}
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <Text style={{ fontSize: 15, fontWeight: '700', color: C.text }} numberOfLines={2}>
+                      {/* "아직 안 찍었어요"는 한 덩어리로 줄을 넘겨요 ("안 / 찍었어요"처럼 갈라지지 않게) */}
+                      {'넣은 곳 사진을 아직\u00A0안\u00A0찍었어요'}
+                    </Text>
+                    <Text style={{ fontSize: 13, color: C.textSub }} numberOfLines={1}>
+                      {r.tags.slice(0, 2).join(', ') || '물건'}
+                    </Text>
+                  </View>
+                  <Text style={{ color: C.accentPressed, fontWeight: '700' }}>이어서 찍기 ›</Text>
                 </PressScale>
               </Reflow>
             ))}
