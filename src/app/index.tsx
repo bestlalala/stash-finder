@@ -155,7 +155,8 @@ export default function Home() {
                 </View>
                 <Button label="넣어둘 물건 찍기" variant="primary" onPress={() => router.push('/record/item')} />
               </Reflow>
-            ) : (
+            ) : complete.length > 0 ? (
+              // 위치 사진만 남은 기록은 위 배너로 보여줘요. 다 끝난 기록이 없으면 빈 제목만 남으니 숨겨요
               <Reflow key="recent" entering={enterFade} layout={reflow} style={{ gap: 12 }}>
                 <SectionTitle>최근 기록</SectionTitle>
                 <View style={s.grid}>
@@ -169,14 +170,15 @@ export default function Home() {
                         <RecordName record={r} />
                         {/* 위치는 이 앱의 핵심 정보라 두 줄까지 보여줘요 */}
                         <Text style={{ fontSize: 12, lineHeight: 17, color: C.muted }} numberOfLines={2}>
-                          {r.location || '위치 미정'} · {timeAgo(r.createdAt)}
+                          {/* "· 4개월 전"은 한 덩어리로 다음 줄에 넘겨요 ("4개월 / 전"처럼 갈라지지 않게) */}
+                          {r.location || '위치 미정'} {`·\u00A0${timeAgo(r.createdAt).replace(/ /g, '\u00A0')}`}
                         </Text>
                       </PressScale>
                     </Reflow>
                   ))}
                 </View>
               </Reflow>
-            )}
+            ) : null}
 
             <Reflow layout={reflow}>
               <AdSlot />
