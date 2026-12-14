@@ -10,6 +10,7 @@ import { RoomLayoutView } from '@/components/room-layout-view';
 import { RoomPinView } from '@/components/room-pin-view';
 import { HelpButton, ScreenHeader } from '@/components/screen-header';
 import { SpotNamer } from '@/components/spot-namer';
+import { StepBar } from '@/components/step-bar';
 import { Button, Chip, useStyles } from '@/components/ui';
 import { findCell, placeLabel } from '@/lib/furniture';
 import { goBack } from '@/lib/nav';
@@ -74,6 +75,12 @@ export default function PickSpot() {
         subtitle={cellFor?.furniture ? `${room?.name ?? ''} › ${cellFor.name}` : '수납장을 누르면 위치가 정해져요'}
         right={<HelpButton topic="location" />}
       />
+      {/* 기록 중에 들어왔으면 위치 찍기(3단계)의 일부라는 걸 보여 줘요. 저장된 기록의 위치만 고칠 땐 숨겨요 */}
+      {record.status !== 'complete' ? (
+        <View style={{ alignItems: 'center', paddingBottom: 4 }}>
+          <StepBar step={3} tone="paper" />
+        </View>
+      ) : null}
       <ScrollView contentContainerStyle={{ padding: 20, paddingTop: 8, gap: 16 }} keyboardShouldPersistTaps="handled">
         {cellFor?.furniture ? (
           <>
