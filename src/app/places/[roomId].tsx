@@ -251,8 +251,11 @@ export default function RoomDetail() {
               // 이 방 수납장에 넣어 둔 물건 기록
               const spotIds = new Set(spots.map((sp) => sp.id));
               const inRoom = records.filter((r) => r.spotId && spotIds.has(r.spotId));
-              if (!(await askDeleteRoom(room.name, spots.length, inRoom.length))) return;
-              inRoom.forEach((r) => deleteRecord(r.id));
+              const choice = await askDeleteRoom(room.name, spots.length, inRoom.length);
+              if (choice === 'cancel') return;
+              if (choice === 'all') inRoom.forEach((r) => deleteRecord(r.id));
+              // 기록을 남기면 지워질 수납장과의 연결만 끊어요. 위치 이름 글자는 그대로라 검색돼요
+              else spots.forEach((sp) => relabelSpot(sp.id, null));
               deleteRoom(room.id);
               if (router.canGoBack()) router.back();
               else router.replace('/places');
