@@ -1,6 +1,8 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
+
+import { Text } from '@/components/text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { FurnitureView } from '@/components/furniture-view';
@@ -17,6 +19,7 @@ import { centerOf, clampBox, CANVAS_H, CANVAS_W, scaleBox } from '@/lib/room-lay
 import { pickRoomPhoto } from '@/lib/room-photo';
 import type { Spot } from '@/lib/types';
 import { useColors } from '@/theme/theme';
+import { hit } from '@/theme/tokens';
 
 /** 방 하나: 수납장(핀) 추가, 이름·그림 바꾸기, 삭제 */
 export default function RoomDetail() {
@@ -200,7 +203,7 @@ export default function RoomDetail() {
                 key={sp.id}
                 accessibilityRole="button"
                 onPress={() => startEdit(sp)}
-                style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 }}>
+                style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: hit.min }}>
                 {sp.furniture ? <FurnitureView furnitureId={sp.furniture} size={36} compact /> : null}
                 <Text style={{ fontSize: 15, color: C.text, flex: 1 }}>
                   {sp.x === null ? '·' : `${i + 1}.`} {sp.name}{' '}
@@ -311,7 +314,7 @@ function NudgePad({
           {sizeKey('－', '작게', () => onScale(0.9))}
           {sizeKey('＋', '크게', () => onScale(1.1))}
           {resized ? (
-            <Pressable accessibilityRole="button" onPress={onResetSize} style={{ minHeight: 40, width: '100%', justifyContent: 'center' }}>
+            <Pressable accessibilityRole="button" onPress={onResetSize} style={{ minHeight: hit.min, width: '100%', justifyContent: 'center' }}>
               <Text style={{ fontSize: 13, fontWeight: '600', color: C.textSub }}>원래 크기로 ›</Text>
             </Pressable>
           ) : null}

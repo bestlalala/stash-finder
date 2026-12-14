@@ -1,6 +1,8 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
+
+import { Text } from '@/components/text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { PlaceView } from '@/components/place-view';
@@ -13,6 +15,7 @@ import { confirmDelete } from '@/lib/confirm';
 import { useRecords } from '@/lib/records-context';
 import { displayName, needsName, timeAgo } from '@/lib/search';
 import { useColors } from '@/theme/theme';
+import { hit } from '@/theme/tokens';
 
 /**
  * 기록 하나.
@@ -192,7 +195,7 @@ export default function Saved() {
             <Button
               label={record.location ? '바꾸기' : '위치 고르기'}
               variant="soft"
-              style={{ minHeight: 40 }}
+              style={{ minHeight: hit.min }}
               onPress={() => router.push({ pathname: '/places/pick', params: { recordId: record.id } })}
             />
           </View>

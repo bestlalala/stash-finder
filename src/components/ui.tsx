@@ -1,10 +1,12 @@
 import { Image } from 'expo-image';
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
+import { Pressable, StyleSheet, View, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { cubicBezier, useReducedMotion, type CSSStyle } from 'react-native-reanimated';
 
+import { Text, TextInput } from '@/components/text';
+
 import { makeStyles, useColors, type Colors } from '@/theme/theme';
-import { hit, motion, radius, type } from '@/theme/tokens';
+import { camera, hit, motion, radius, type } from '@/theme/tokens';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
@@ -155,6 +157,7 @@ export function Chip({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={onRemove ? `${label} 빼기` : label}
+      accessibilityState={selected === undefined ? undefined : { selected }}
       onPress={onRemove ?? onPress}
       style={[
         styles.chip,
@@ -290,12 +293,12 @@ export const useStyles = makeStyles((C) =>
     position: 'absolute',
     left: 8,
     top: 8,
-    backgroundColor: 'rgba(42,33,27,0.78)',
+    backgroundColor: camera.tag,
     borderRadius: radius.pill,
     paddingHorizontal: 10,
     paddingVertical: 4,
   },
-  photoLabelText: { fontSize: 13, lineHeight: 18, fontWeight: '700', color: '#FFFFFF' },
+  photoLabelText: { fontSize: 13, lineHeight: 18, fontWeight: '700', color: camera.text },
   section: { ...type.caption, fontWeight: '700', color: C.textSub },
   card: { backgroundColor: C.surface, borderRadius: radius.card, borderWidth: 1, borderColor: C.line, padding: 20, gap: 12 },
 }),

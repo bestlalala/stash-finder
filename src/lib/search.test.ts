@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { findWantedMatch, needsName, searchRecords, timeAgo } from './search.ts';
+import { expandQuery, findWantedMatch, needsName, relatedNames, searchRecords, timeAgo } from './search.ts';
 import type { StashRecord } from './types.ts';
 
 function rec(over: Partial<StashRecord>): StashRecord {
@@ -76,4 +76,15 @@ test('findWantedMatch: 아니라고 한 기록과 위치 사진이 남은 기록
   const r = rec({ id: 'a', tags: ['이불'], createdAt: 200 });
   assert.equal(findWantedMatch([r], { query: '이불', createdAt: 100, rejectedIds: ['a'] }), null);
   assert.equal(findWantedMatch([{ ...r, status: 'pending_location' }], { query: '이불', createdAt: 100 }), null);
+});
+
+test('빈 검색어는 아무것도 찾지 않아요', () => {
+  const records = [rec({ id: 'a', tags: ['이불'], location: '안방' }), rec({ id: 'b', location: '' })];
+  assert.equal(searchRecords(records, '').length, 0);
+  assert.equal(searchRecords(records, '   ').length, 0);
+});
+
+test('빈 검색어는 동의어 묶음을 끌어오지 않아요', () => {
+  assert.deepEqual(expandQuery(''), []);
+  assert.deepEqual(relatedNames(' '), []);
 });

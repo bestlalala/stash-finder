@@ -1,4 +1,6 @@
-import { ActivityIndicator, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
+
+import { Text, TextInput } from '@/components/text';
 
 import { useRecords } from '@/lib/records-context';
 import { FREE_LIMITS } from '@/lib/plan';
@@ -75,7 +77,7 @@ export function MemoBox({ record }: { record: StashRecord }) {
   return (
     <View style={[styles.card, { borderColor: C.accent, borderWidth: 1.5 }]}>
       <View style={{ gap: 4 }}>
-        <Text style={{ fontSize: 13, fontWeight: '700', color: C.accent }}>메모를 남겨 주세요</Text>
+        <Text style={{ fontSize: 13, fontWeight: '700', color: C.accentPressed }}>메모를 남겨 주세요</Text>
         <Text style={{ fontSize: 16, fontWeight: '600', color: C.text, lineHeight: 23 }}>{prompt}</Text>
         {record.labelText ? (
           <Text style={{ fontSize: 13, color: C.muted }}>상자에 적힌 글씨: ‘{record.labelText}’ (검색돼요)</Text>

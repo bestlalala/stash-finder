@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } fro
 
 import type { Room, Spot } from '@/lib/types';
 
-import { pinHalo, shadow } from '@/theme/tokens';
+import { hit, pinHalo, shadow } from '@/theme/tokens';
 import { makeStyles, useColors } from '@/theme/theme';
 
 
@@ -76,7 +76,7 @@ export function RoomPinView({ room, spots, highlightId, onPressSpot, onPressPhot
               <View
                 key={spot.id}
                 pointerEvents="box-none"
-                style={[s.pinWrap, { left: spot.x * size.w - 22, top: spot.y * size.h - TIP - 22 }]}>
+                style={[s.pinWrap, { left: spot.x * size.w - hit.min / 2, top: spot.y * size.h - TIP - hit.min / 2 }]}>
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={`${spot.name} 핀`}
@@ -122,7 +122,7 @@ const useS = makeStyles((C) =>
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   corner: { position: 'absolute', right: 10, bottom: 10 },
   pinWrap: { position: 'absolute', flexDirection: 'row', alignItems: 'center' },
-  hit: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  hit: { width: hit.min, height: hit.min, alignItems: 'center', justifyContent: 'center' },
   // 앱 아이콘과 같은 토마토색 물방울 핀. 뾰족한 끝이 아래를 가리켜요
   pin: {
     width: PIN,

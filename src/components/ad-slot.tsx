@@ -1,10 +1,13 @@
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+
+import { Text } from '@/components/text';
 
 import { useEntitlements } from '@/lib/entitlements-context';
 import { FREE_LIMITS } from '@/lib/plan';
 import { useRecords } from '@/lib/records-context';
 import { makeStyles } from '@/theme/theme';
+import { hit } from '@/theme/tokens';
 
 
 
@@ -53,7 +56,7 @@ const useS = makeStyles((C) =>
   badgeText: { fontSize: 10, color: C.muted },
   title: { fontSize: 14, fontWeight: '700', color: C.text },
   body: { fontSize: 12, color: C.muted },
-  cta: { minHeight: 44, paddingHorizontal: 12, borderRadius: 12, backgroundColor: C.chip, justifyContent: 'center' },
+  cta: { minHeight: hit.min, paddingHorizontal: 12, borderRadius: 12, backgroundColor: C.chip, justifyContent: 'center' },
   ctaText: { fontSize: 13, fontWeight: '700', color: C.text },
   }),
 );

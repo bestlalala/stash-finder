@@ -1,12 +1,15 @@
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
+
+import { Text } from '@/components/text';
 
 import { roomMode, usePlaces } from '@/lib/places-context';
 import { useRecords } from '@/lib/records-context';
 import { spotContents, type SpotContents } from '@/lib/stash-map';
 import type { Spot } from '@/lib/types';
 import { useColors } from '@/theme/theme';
+import { hit } from '@/theme/tokens';
 
 import { PhotoViewer } from './photo-viewer';
 import { RoomLayoutView } from './room-layout-view';
@@ -52,7 +55,7 @@ export function RoomOverview() {
     <View style={{ gap: 10 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <SectionTitle>우리집 한눈에</SectionTitle>
-        <Pressable accessibilityRole="button" onPress={edit} style={{ minHeight: 40, justifyContent: 'center', paddingHorizontal: 4 }}>
+        <Pressable accessibilityRole="button" onPress={edit} style={{ minHeight: hit.min, justifyContent: 'center', paddingHorizontal: 4 }}>
           <Text style={{ fontSize: 14, fontWeight: '600', color: C.textSub }}>{room.name} 고치기 ›</Text>
         </Pressable>
       </View>
