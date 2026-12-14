@@ -23,8 +23,9 @@ type Props = {
   /**
    * 칸 이름을 어디에 쓸지. 기본은 고른 칸에만 써요.
    * 칸마다 글자가 붙으면 읽기 피곤하고 사진을 가려서, 그림의 위치만으로 알아보게 해요.
+   * none: 칸 이름을 그림 밖에 크게 따로 쓸 때 (검색 결과)
    */
-  labels?: 'selected' | 'all';
+  labels?: 'selected' | 'all' | 'none';
   /** 칸 id → 그 칸에 넣은 물건 사진. 있으면 칸 안에 사진을 보여줘요 */
   cellPhotos?: Record<string, string>;
   /** 칸 id → 넣은 개수. 2개 이상이면 숫자 표시 */
@@ -49,7 +50,7 @@ export function FurnitureView({ furnitureId, size, width, height, selectedCellId
             const selected = cell.id === selectedCellId;
             const photo = cellPhotos?.[cell.id];
             const count = cellCounts?.[cell.id] ?? 0;
-            const showLabel = !compact && (labels === 'all' || selected);
+            const showLabel = !compact && labels !== 'none' && (labels === 'all' || selected);
             const handleSide = row.cells.length === 2 ? (ci === 0 ? 'right' : 'left') : 'right';
             return (
               <Pressable
@@ -67,7 +68,8 @@ export function FurnitureView({ furnitureId, size, width, height, selectedCellId
                   selected && s.selected,
                 ]}>
                 {photo ? <Image source={{ uri: photo }} style={StyleSheet.absoluteFill} contentFit="cover" /> : null}
-                {cell.kind === 'drawer' && !photo ? (
+                {/* 이름표를 쓰는 칸은 손잡이를 빼요. 작은 서랍에서 글자와 겹쳐요 */}
+                {cell.kind === 'drawer' && !photo && !showLabel ? (
                   <View style={[s.drawerHandle, compact && { width: 8, height: 2, top: '40%' }, selected && s.handleSelected]} />
                 ) : null}
                 {cell.kind === 'door' && !photo ? (
@@ -90,7 +92,7 @@ export function FurnitureView({ furnitureId, size, width, height, selectedCellId
                     </View>
                   ) : (
                     <Text
-                      style={[s.label, cell.kind === 'drawer' && { marginTop: 8 }, selected && s.labelSelected]}
+                      style={[s.label, selected && s.labelSelected]}
                       numberOfLines={1}>
                       {cell.label}
                     </Text>
