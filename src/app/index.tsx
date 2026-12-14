@@ -1,5 +1,5 @@
-import { router } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import {
   Easing,
@@ -58,6 +58,8 @@ export default function Home() {
   const { rooms } = usePlaces();
   const { isPlus } = useEntitlements();
   const [query, setQuery] = useState('');
+  // 검색하고 돌아오면 검색칸을 비워요. 예전 검색어가 남아 있으면 지우고 다시 적어야 해요
+  useFocusEffect(useCallback(() => setQuery(''), []));
   // 물건 사진만 찍고 위치 사진을 아직 안 찍은 기록
   const pending = records.filter((r) => r.status === 'pending_location' && r.itemPhotoUri);
   const complete = records.filter((r) => r.status === 'complete');
