@@ -21,6 +21,8 @@ export default function Search() {
   const [input, setInput] = useState(params.q ?? '');
   const [query, setQuery] = useState((params.q ?? '').trim());
   const [confirmed, setConfirmed] = useState<string | null>(null);
+  // '없었어요'를 누른 기록. 찾았는지 아직인지 한 번 더 물어요
+  const [missing, setMissing] = useState<string | null>(null);
   const { records, confirmRecord, addWanted, wanted } = useRecords();
 
   const hits = useMemo(
@@ -42,6 +44,17 @@ export default function Search() {
     setInput(q);
     setQuery(q.trim());
     setConfirmed(null);
+    setMissing(null);
+  }
+
+  // 아직 못 찾았으면 카메라 대신 '찾으면 알려주세요'로 남겨요
+  function stillLooking() {
+    if (!alreadyWanted) addWanted(query);
+  }
+
+  // 다른 곳에서 찾았으면 새 기록 대신 이 기록의 위치를 고쳐요
+  function moveTo(id: string) {
+    router.push({ pathname: '/record/move', params: { id, ...(alreadyWanted ? { wanted: query } : {}) } });
   }
 
   // 검색어 없이 열렸을 때도 홈을 보여줘요
@@ -148,12 +161,24 @@ export default function Search() {
         <View style={s.footer}>
           {confirmed === top.record.id ? (
             <Text style={s.done}>✓ 확인했어요. 기록 날짜를 오늘로 바꿨어요.</Text>
+          ) : missing === top.record.id ? (
+            alreadyWanted ? (
+              <View>
+                <Text style={s.done}>✓ 홈에 ‘{query} 찾으셨어요?’ 카드를 남겨뒀어요.</Text>
+                <Button label="찾았어요 · 찾은 자리 찍기" variant="neutral" onPress={() => moveTo(top.record.id)} />
+              </View>
+            ) : (
+              <View style={{ gap: 10 }}>
+                <Text style={s.ask}>그럼 어떻게 됐나요?</Text>
+                <ActionRow
+                  secondary={{ label: '아직 못 찾았어요', onPress: stillLooking }}
+                  primary={{ label: '다른 곳에서 찾았어요', onPress: () => moveTo(top.record.id) }}
+                />
+              </View>
+            )
           ) : top.record.location ? (
             <ActionRow
-              secondary={{
-                label: '없었어요',
-                onPress: () => router.push({ pathname: '/record/item', params: { wanted: query } }),
-              }}
+              secondary={{ label: '없었어요', onPress: () => setMissing(top.record.id) }}
               primary={{
                 label: '✓ 여기 있었어요',
                 onPress: () => {
@@ -167,7 +192,10 @@ export default function Search() {
             <ActionRow
               secondary={{
                 label: '못 찾았어요',
-                onPress: () => router.push({ pathname: '/record/item', params: { wanted: query } }),
+                onPress: () => {
+                  stillLooking();
+                  setMissing(top.record.id);
+                },
               }}
               primary={{
                 label: '위치 정하기',
@@ -217,6 +245,7 @@ const useS = makeStyles((C) =>
     emptyTitle: { ...type.heading, color: C.text },
     sub: { ...type.caption, color: C.textSub },
     done: { ...type.caption, color: C.text, textAlign: 'center', paddingVertical: 14 },
+    ask: { ...type.label, color: C.text, textAlign: 'center' },
     footer: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 20, borderTopWidth: 1, borderTopColor: C.line, backgroundColor: C.bg },
   }),
 );
