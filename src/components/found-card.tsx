@@ -53,6 +53,16 @@ export function FoundCard({ record, matchedTags = [] }: { record: StashRecord; m
   const confirmedLast = !!record.confirmedAt && record.confirmedAt >= record.createdAt;
   // 찾는 말과 맞은 태그를 앞에 보여줘요
   const names = [...matchedTags, ...record.tags.filter((t) => !matchedTags.includes(t))];
+  // 위치 그림과 사진은 언제나 같은 모양(두 칸 나란히)으로 보여줘요.
+  // 수납장 그림 → 넣은 곳 사진 → 물건 사진 순서로 앞의 두 개를 써요
+  const tiles = (
+    [
+      drawing ? { kind: 'drawing' as const, furnitureId: drawing } : null,
+      record.locationPhotoUri ? { kind: 'location' as const, uri: record.locationPhotoUri, title: '넣은 곳 사진' } : null,
+      record.itemPhotoUri ? { kind: 'item' as const, uri: record.itemPhotoUri, title: '물건 사진' } : null,
+    ].filter((t) => t !== null)
+  ).slice(0, 2);
+  const itemInTiles = tiles.some((t) => t.kind === 'item');
   const date = (ts: number) => new Date(ts).toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' });
 
   return (
@@ -88,28 +98,33 @@ export function FoundCard({ record, matchedTags = [] }: { record: StashRecord; m
 
       {pinPhoto && room && spot ? <RoomPinView room={room} spots={spotsIn(room.id)} highlightId={spot.id} showLabels={false} /> : null}
 
-      {drawing || record.locationPhotoUri ? (
+      {tiles.length > 0 ? (
         <View style={{ flexDirection: 'row', gap: 10 }}>
-          {drawing ? (
-            <View style={[s.panel, { flex: 1 }, !record.locationPhotoUri && { height: 200 }]} accessibilityLabel={`${spot?.name ?? '수납장'} 그림`}>
-              <FurnitureView furnitureId={drawing} size={record.locationPhotoUri ? 140 : 180} selectedCellId={record.cellId} labels="none" />
-            </View>
-          ) : null}
-          {record.locationPhotoUri ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="위치 사진 크게 보기"
-              onPress={() => setViewing({ uri: record.locationPhotoUri!, title: '넣은 곳 사진' })}
-              style={{ flex: 1 }}>
-              <Photo uri={record.locationPhotoUri} style={{ height: drawing ? 160 : 220 }} />
-              <Text style={s.caption}>넣은 곳 사진</Text>
-            </Pressable>
-          ) : null}
+          {tiles.map((t) =>
+            t.kind === 'drawing' ? (
+              <View key="drawing" style={{ flex: 1 }}>
+                <View style={s.panel} accessibilityLabel={`${spot?.name ?? '수납장'} 그림`}>
+                  <FurnitureView furnitureId={t.furnitureId} size={140} selectedCellId={record.cellId} labels="none" />
+                </View>
+                <Text style={s.caption}>수납장 그림</Text>
+              </View>
+            ) : (
+              <Pressable
+                key={t.kind}
+                accessibilityRole="button"
+                accessibilityLabel={`${t.title} 크게 보기`}
+                onPress={() => setViewing({ uri: t.uri, title: t.kind === 'item' ? (names[0] ?? t.title) : t.title })}
+                style={{ flex: 1 }}>
+                <Photo uri={t.uri} style={{ height: TILE_H }} />
+                <Text style={s.caption}>{t.title}</Text>
+              </Pressable>
+            ),
+          )}
         </View>
       ) : null}
 
       <View style={s.itemRow}>
-        {record.itemPhotoUri ? (
+        {record.itemPhotoUri && !itemInTiles ? (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="물건 사진 크게 보기"
@@ -146,6 +161,9 @@ export function FoundCard({ record, matchedTags = [] }: { record: StashRecord; m
   );
 }
 
+/** 위치 그림·사진 칸 높이 */
+const TILE_H = 160;
+
 const useS = makeStyles((C) =>
   StyleSheet.create({
     eyebrow: { ...type.caption, fontWeight: '700', color: C.accentPressed },
@@ -159,7 +177,7 @@ const useS = makeStyles((C) =>
     staleBadge: { paddingHorizontal: 10, paddingVertical: 2, borderRadius: radius.chip, backgroundColor: C.pendingBg },
     staleText: { ...type.caption, fontWeight: '700', color: C.pendingFg },
     panel: {
-      height: 160,
+      height: TILE_H,
       borderRadius: 20,
       backgroundColor: C.surface,
       borderWidth: 1,
