@@ -1,5 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+
+import { Text } from '@/components/text';
 
 import { CameraScreen } from '@/components/camera-screen';
 import { goBack } from '@/lib/nav';
@@ -10,7 +12,7 @@ import { useAutoTag } from '@/lib/use-auto-tag';
 import { camera } from '@/theme/tokens';
 import { makeStyles } from '@/theme/theme';
 
-/** 기록 1/2: 넣을 물건 찍기 */
+/** 기록 1/3: 넣을 물건 찍기 */
 export default function ItemCapture() {
   const s = useS();
   // spotId·cellId: 방 그림에서 수납장(칸)을 먼저 눌러 들어왔을 때. 위치가 이미 정해져 있어요

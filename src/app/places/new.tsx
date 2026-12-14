@@ -1,6 +1,8 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
+
+import { Text, TextInput } from '@/components/text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ScreenHeader } from '@/components/screen-header';
@@ -130,7 +132,7 @@ function ModeCard({ selected, title, body, onPress }: { selected: boolean; title
         styles.card,
         { flex: 1, gap: 4, padding: 14, borderWidth: 1.5, borderColor: selected ? C.accent : C.line },
       ]}>
-      <Text style={{ fontSize: 15, fontWeight: '700', color: selected ? C.accent : C.text }}>{title}</Text>
+      <Text style={{ fontSize: 15, fontWeight: '700', color: selected ? C.accentPressed : C.text }}>{title}</Text>
       <Text style={{ fontSize: 12, color: C.muted, lineHeight: 17 }}>{body}</Text>
     </Pressable>
   );

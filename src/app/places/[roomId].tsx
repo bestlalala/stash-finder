@@ -1,6 +1,8 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
+
+import { Text } from '@/components/text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { FurnitureView } from '@/components/furniture-view';
@@ -9,7 +11,7 @@ import { RoomPinView } from '@/components/room-pin-view';
 import { ScreenHeader } from '@/components/screen-header';
 import { SpotNamer } from '@/components/spot-namer';
 import { Button, SectionTitle, useStyles } from '@/components/ui';
-import { confirmDelete as confirm } from '@/lib/confirm';
+import { askDeleteRoom, confirmDelete as confirm } from '@/lib/confirm';
 import { placeLabel } from '@/lib/furniture';
 import { roomMode, usePlaces } from '@/lib/places-context';
 import { useRecords } from '@/lib/records-context';
@@ -17,6 +19,7 @@ import { centerOf, clampBox, CANVAS_H, CANVAS_W, scaleBox } from '@/lib/room-lay
 import { pickRoomPhoto } from '@/lib/room-photo';
 import type { Spot } from '@/lib/types';
 import { useColors } from '@/theme/theme';
+import { hit } from '@/theme/tokens';
 
 /** 방 하나: 수납장(핀) 추가, 이름·그림 바꾸기, 삭제 */
 export default function RoomDetail() {
@@ -24,7 +27,7 @@ export default function RoomDetail() {
   // spotId: 위치 고르기 화면에서 수납장 모양을 바꾸러 왔을 때 그 수납장을 바로 열어요
   const { roomId, spotId } = useLocalSearchParams<{ roomId: string; spotId?: string }>();
   const { rooms, spotsIn, addSpot, updateSpot, deleteSpot, updateRoom, deleteRoom } = usePlaces();
-  const { records, relabelSpot } = useRecords();
+  const { records, relabelSpot, deleteRecord } = useRecords();
   const room = rooms.find((r) => r.id === roomId);
   // 새 수납장 자리. 그림 방이면 x, y가 null이에요
   const [draft, setDraft] = useState<{ x: number | null; y: number | null } | null>(null);
@@ -200,7 +203,7 @@ export default function RoomDetail() {
                 key={sp.id}
                 accessibilityRole="button"
                 onPress={() => startEdit(sp)}
-                style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 }}>
+                style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: hit.min }}>
                 {sp.furniture ? <FurnitureView furnitureId={sp.furniture} size={36} compact /> : null}
                 <Text style={{ fontSize: 15, color: C.text, flex: 1 }}>
                   {sp.x === null ? '·' : `${i + 1}.`} {sp.name}{' '}
@@ -244,13 +247,16 @@ export default function RoomDetail() {
           <Button
             label="방 삭제"
             variant="danger"
-            onPress={() =>
-              confirm(`'${room.name}'과 수납장 ${spots.length}개를 삭제할까요? 기록은 위치 이름만 남아요.`, () => {
-                spots.forEach((sp) => relabelSpot(sp.id, null));
-                deleteRoom(room.id);
-                router.back();
-              })
-            }
+            onPress={async () => {
+              // 이 방 수납장에 넣어 둔 물건 기록
+              const spotIds = new Set(spots.map((sp) => sp.id));
+              const inRoom = records.filter((r) => r.spotId && spotIds.has(r.spotId));
+              if (!(await askDeleteRoom(room.name, spots.length, inRoom.length))) return;
+              inRoom.forEach((r) => deleteRecord(r.id));
+              deleteRoom(room.id);
+              if (router.canGoBack()) router.back();
+              else router.replace('/places');
+            }}
           />
         </View>
       </ScrollView>
@@ -308,7 +314,7 @@ function NudgePad({
           {sizeKey('－', '작게', () => onScale(0.9))}
           {sizeKey('＋', '크게', () => onScale(1.1))}
           {resized ? (
-            <Pressable accessibilityRole="button" onPress={onResetSize} style={{ minHeight: 40, width: '100%', justifyContent: 'center' }}>
+            <Pressable accessibilityRole="button" onPress={onResetSize} style={{ minHeight: hit.min, width: '100%', justifyContent: 'center' }}>
               <Text style={{ fontSize: 13, fontWeight: '600', color: C.textSub }}>원래 크기로 ›</Text>
             </Pressable>
           ) : null}

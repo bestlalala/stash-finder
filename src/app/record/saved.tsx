@@ -1,17 +1,21 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
+
+import { Text } from '@/components/text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { PlaceView } from '@/components/place-view';
 import { AdSlot } from '@/components/ad-slot';
 import { AiStatusLine, MemoBox, NameNeeded } from '@/components/memo-box';
+import { PhotoViewer } from '@/components/photo-viewer';
 import { ScreenHeader } from '@/components/screen-header';
 import { ActionRow, Button, Chip, Photo, SectionTitle, TagEditor, useStyles } from '@/components/ui';
 import { confirmDelete } from '@/lib/confirm';
 import { useRecords } from '@/lib/records-context';
 import { displayName, needsName, timeAgo } from '@/lib/search';
 import { useColors } from '@/theme/theme';
+import { hit } from '@/theme/tokens';
 
 /**
  * 기록 하나.
@@ -27,6 +31,8 @@ export default function Saved() {
   const justSaved = fresh === '1';
   const [editing, setEditing] = useState(justSaved);
   const [confirmed, setConfirmed] = useState(false);
+  // 크게 보고 있는 사진
+  const [viewing, setViewing] = useState<{ uri: string; title: string } | null>(null);
   // AI가 보는 중이면 기다려요. 끝났는데도 이름이 없으면 적어 달라고 해요
   const askName = !!record && record.aiStatus !== 'pending' && needsName(record);
 
@@ -37,6 +43,13 @@ export default function Saved() {
         <Button label="홈으로" onPress={() => router.dismissTo('/')} />
       </SafeAreaView>
     );
+  }
+
+  function askDelete() {
+    confirmDelete('이 기록을 삭제할까요? 사진과 위치 정보가 함께 지워지고 되돌릴 수 없어요.', () => {
+      deleteRecord(record!.id);
+      router.dismissTo('/');
+    });
   }
 
   if (!editing) {
@@ -60,10 +73,22 @@ export default function Saved() {
         <ScrollView contentContainerStyle={{ padding: 20, paddingTop: 8, gap: 20 }}>
           <View style={{ flexDirection: 'row', gap: 10 }}>
             {record.itemPhotoUri ? (
-              <Photo uri={record.itemPhotoUri} label="물건" style={{ flex: 1, height: both ? 170 : 260 }} />
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="물건 사진 크게 보기"
+                style={{ flex: 1 }}
+                onPress={() => setViewing({ uri: record.itemPhotoUri!, title: `${name ?? '물건'} · 물건 사진` })}>
+                <Photo uri={record.itemPhotoUri} label="물건" style={{ height: both ? 170 : 260 }} />
+              </Pressable>
             ) : null}
             {record.locationPhotoUri ? (
-              <Photo uri={record.locationPhotoUri} label="위치" style={{ flex: 1, height: both ? 170 : 260 }} />
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="위치 사진 크게 보기"
+                style={{ flex: 1 }}
+                onPress={() => setViewing({ uri: record.locationPhotoUri!, title: `${name ?? '물건'} · 위치 사진` })}>
+                <Photo uri={record.locationPhotoUri} label="위치" style={{ height: both ? 170 : 260 }} />
+              </Pressable>
             ) : null}
           </View>
 
@@ -114,7 +139,9 @@ export default function Saved() {
             />
           )}
           <AdSlot />
+          <Button label="이 기록 삭제" variant="danger" onPress={askDelete} />
         </ScrollView>
+        <PhotoViewer uri={viewing?.uri ?? null} title={viewing?.title} onClose={() => setViewing(null)} />
       </SafeAreaView>
     );
   }
@@ -168,7 +195,7 @@ export default function Saved() {
             <Button
               label={record.location ? '바꾸기' : '위치 고르기'}
               variant="soft"
-              style={{ minHeight: 40 }}
+              style={{ minHeight: hit.min }}
               onPress={() => router.push({ pathname: '/places/pick', params: { recordId: record.id } })}
             />
           </View>
@@ -180,12 +207,7 @@ export default function Saved() {
         <Button
           label="이 기록 삭제"
           variant="danger"
-          onPress={() =>
-            confirmDelete('이 기록을 삭제할까요? 사진과 위치 정보가 함께 지워지고 되돌릴 수 없어요.', () => {
-              deleteRecord(record.id);
-              router.dismissTo('/');
-            })
-          }
+          onPress={askDelete}
         />
       </ScrollView>
       {justSaved ? (

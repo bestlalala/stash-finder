@@ -63,7 +63,8 @@ Run lint and typecheck before declaring any task done.
 - base: `develop` (릴리스 PR만 `develop` → `main`)
 - Assignee: `bestlalala` (`gh pr create --assignee bestlalala`)
 - 말투: 해요체 쓰지 않음. 제목·본문 모두 개조식으로 간결하게.
-  - 제목 예: `태그 입력 시 미확정 글자 유실 수정`
+  - 제목은 변경 종류 접두어로 시작: `Feat: `, `Fix: `, `Docs: `, `CI: `, `Refactor: `, `Chore: ` (작업 브랜치 접두어와 맞춤)
+  - 제목 예: `Fix: 태그 입력 시 미확정 글자 유실 수정`, `Feat: 사진첩 다중 가져오기 추가`
   - 본문 항목 예: `영어 동의어 묶음 추가.`
 - 본문 구성
   - 문제: 사용자 입장에서 불편했던 점, 재현 순서
@@ -76,7 +77,8 @@ Run lint and typecheck before declaring any task done.
 
 **이슈**
 - 작업하다 발견했지만 이번 범위 밖이거나 추가 검토·결정이 필요한 것은 이슈로 남긴다 (근거·재현, 제안, 관련 파일).
-- 말투와 Assignee는 PR과 같다.
+- 말투, 제목 접두어(`Feat: `, `Fix: ` 등), Assignee는 PR과 같다.
+  - 제목 예: `Fix: 아직요 누르면 찾으셨어요 카드가 사라짐`
 
 ## Navigation & Routing
 

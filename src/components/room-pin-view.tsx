@@ -1,10 +1,13 @@
 import { Image } from 'expo-image';
 import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import Animated from 'react-native-reanimated';
 
 import type { Room, Spot } from '@/lib/types';
 
-import { pinHalo, shadow } from '@/theme/tokens';
+import { hit, pinHalo, shadow } from '@/theme/tokens';
+
+import { useDrop } from './pin-drop';
 import { makeStyles, useColors } from '@/theme/theme';
 
 
@@ -19,6 +22,10 @@ type Props = {
   onPressPhoto?: (x: number, y: number) => void;
   /** 이름을 붙이는 중인 새 핀 자리 */
   draft?: { x: number; y: number } | null;
+  /** 사진을 누를 때 읽어 줄 이름. 없으면 '핀 추가' */
+  photoActionLabel?: string;
+  /** 사진 위 오른쪽 아래에 얹을 것 (예: 크게 보기 표시) */
+  corner?: React.ReactNode;
   /** 핀 옆에 이름표를 보여줄지 */
   showLabels?: boolean;
   style?: StyleProp<ViewStyle>;
@@ -29,7 +36,7 @@ const PIN = 30;
 const TIP = Math.round(PIN * Math.SQRT1_2);
 
 // 사진은 항상 4:3, cover로 보여줘요. 그래야 어느 화면에서든 핀 좌표가 같은 자리를 가리켜요.
-export function RoomPinView({ room, spots, highlightId, onPressSpot, onPressPhoto, draft, showLabels = true, style }: Props) {
+export function RoomPinView({ room, spots, highlightId, onPressSpot, onPressPhoto, photoActionLabel, corner, draft, showLabels = true, style }: Props) {
   const C = useColors();
   const s = useS();
   const [size, setSize] = useState({ w: 0, h: 0 });
@@ -43,7 +50,8 @@ export function RoomPinView({ room, spots, highlightId, onPressSpot, onPressPhot
       <Pressable
         style={StyleSheet.absoluteFill}
         disabled={!onPressPhoto}
-        accessibilityLabel={onPressPhoto ? '사진에서 수납장 자리를 눌러 핀 추가' : undefined}
+        accessibilityRole={onPressPhoto ? 'button' : undefined}
+        accessibilityLabel={onPressPhoto ? (photoActionLabel ?? '사진에서 수납장 자리를 눌러 핀 추가') : undefined}
         onPress={(e) => {
           if (!onPressPhoto || !frameRef.current) return;
           // 누른 화면 좌표에서 사진의 화면 위치를 빼서 사진 안 비율을 구해요 (웹/앱 모두 같은 방식)
@@ -71,16 +79,18 @@ export function RoomPinView({ room, spots, highlightId, onPressSpot, onPressPhot
               <View
                 key={spot.id}
                 pointerEvents="box-none"
-                style={[s.pinWrap, { left: spot.x * size.w - 22, top: spot.y * size.h - TIP - 22 }]}>
+                style={[s.pinWrap, { left: spot.x * size.w - hit.min / 2, top: spot.y * size.h - TIP - hit.min / 2 }]}>
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={`${spot.name} 핀`}
                   onPress={() => onPressSpot?.(spot)}
                   disabled={!onPressSpot}
                   style={s.hit}>
-                  <View style={[s.pin, active && s.pinActive]}>
-                    <Text style={s.pinText}>{i + 1}</Text>
-                  </View>
+                  <DroppingPin active={active}>
+                    <View style={[s.pin, active && s.pinActive]}>
+                      <Text style={s.pinText}>{i + 1}</Text>
+                    </View>
+                  </DroppingPin>
                 </Pressable>
                 {showLabels || active ? (
                   <View pointerEvents="none" style={[s.label, active && { backgroundColor: C.accent }]}>
@@ -94,6 +104,12 @@ export function RoomPinView({ room, spots, highlightId, onPressSpot, onPressPhot
           })
         : null}
 
+      {corner ? (
+        <View pointerEvents="none" style={s.corner}>
+          {corner}
+        </View>
+      ) : null}
+
       {draft && size.w > 0 ? (
         <View
           pointerEvents="none"
@@ -105,12 +121,19 @@ export function RoomPinView({ room, spots, highlightId, onPressSpot, onPressPhot
   );
 }
 
+/** 강조한 핀은 처음 보일 때 위에서 떨어져 꽂혀요. 나머지 핀은 그대로 있어요 */
+function DroppingPin({ active, children }: { active: boolean; children: React.ReactNode }) {
+  const { pinStyle } = useDrop(active);
+  return <Animated.View style={pinStyle}>{children}</Animated.View>;
+}
+
 const useS = makeStyles((C) =>
   StyleSheet.create({
   frame: { width: '100%', aspectRatio: 4 / 3, borderRadius: 20, overflow: 'hidden', backgroundColor: C.placeholder },
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  corner: { position: 'absolute', right: 10, bottom: 10 },
   pinWrap: { position: 'absolute', flexDirection: 'row', alignItems: 'center' },
-  hit: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  hit: { width: hit.min, height: hit.min, alignItems: 'center', justifyContent: 'center' },
   // 앱 아이콘과 같은 토마토색 물방울 핀. 뾰족한 끝이 아래를 가리켜요
   pin: {
     width: PIN,

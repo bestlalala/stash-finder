@@ -2,7 +2,7 @@ import { router, Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import * as SystemUI from 'expo-system-ui';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 
@@ -10,7 +10,9 @@ import { hasSeenOnboarding, markOnboardingSeen } from '@/lib/onboarding';
 import { EntitlementsProvider } from '@/lib/entitlements-context';
 import { PlacesProvider, usePlaces } from '@/lib/places-context';
 import { RecordsProvider, useRecords } from '@/lib/records-context';
+import { loadTextSize } from '@/lib/text-size';
 import { useColors } from '@/theme/theme';
+import { DialogHost } from '@/components/dialog';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -19,7 +21,8 @@ function HideSplashWhenReady() {
   const places = usePlaces();
   const [seen, setSeen] = useState<boolean | null>(null);
   useEffect(() => {
-    hasSeenOnboarding().then(setSeen);
+    // 글자 크기 설정을 먼저 읽어서, 스플래시가 걷힌 뒤 글자가 커지지 않게 해요
+    Promise.all([hasSeenOnboarding(), loadTextSize()]).then(([v]) => setSeen(v));
   }, []);
   const handled = useRef(false);
   useEffect(() => {
@@ -35,12 +38,24 @@ function HideSplashWhenReady() {
   return null;
 }
 
+/**
+ * 웹은 서버가 먼저 그린 HTML(라이트 색)에 앱을 이어 붙여요. 다크 모드면 글자색만 바뀌고
+ * 배경은 서버가 그린 라이트 색으로 남아서 화면마다 색이 섞여요. 그래서 웹에서는 브라우저에 올라온 뒤에 그려요.
+ */
+const noSubscribe = () => () => {};
+function useMountedOnWeb() {
+  // 서버 렌더와 첫 하이드레이션 때는 false, 브라우저에서 다시 그릴 때부터 true
+  return useSyncExternalStore(noSubscribe, () => true, () => false);
+}
+
 export default function RootLayout() {
   const C = useColors();
+  const mounted = useMountedOnWeb();
   // 키보드·모달 전환 때 비치는 뿌리 배경도 지금 모드 색으로
   useEffect(() => {
     SystemUI.setBackgroundColorAsync(C.bg);
   }, [C.bg]);
+  if (!mounted) return null;
   return (
     <SafeAreaProvider>
       <EntitlementsProvider>
@@ -65,6 +80,7 @@ export default function RootLayout() {
           <Stack.Screen name="help" />
           <Stack.Screen name="onboarding" options={{ presentation: 'fullScreenModal', animation: 'fade', gestureEnabled: false }} />
         </Stack>
+        <DialogHost />
         </PlacesProvider>
       </RecordsProvider>
       </EntitlementsProvider>

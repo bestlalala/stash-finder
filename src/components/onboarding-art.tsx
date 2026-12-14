@@ -178,7 +178,7 @@ const useS = makeStyles((C) =>
     searchText: { fontSize: 19, fontWeight: '500', color: C.text },
     caret: { width: 2, height: 24, marginLeft: 2, backgroundColor: C.accent },
     result: { width: 280, padding: 18, gap: 10, borderRadius: radius.card, backgroundColor: C.surface, borderWidth: 1, borderColor: C.line, boxShadow: shadow.float },
-    resultTitle: { fontSize: 15, fontWeight: '700', color: C.accent },
+    resultTitle: { fontSize: 15, fontWeight: '700', color: C.accentPressed },
     resultPlace: { fontSize: 21, fontWeight: '800', color: C.text },
     thumb: { flex: 1, height: 64, borderRadius: 14 },
     thumbItem: { backgroundColor: C.cellDrawer },
