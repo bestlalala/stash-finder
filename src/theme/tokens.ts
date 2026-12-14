@@ -65,6 +65,10 @@ export const camera = {
   track: '#5A4E44',
   scrim: 'rgba(20,16,14,0.45)',
   panel: 'rgba(255,251,245,0.12)',
+  /** 사진 위에 얹는 어두운 이름표 */
+  tag: 'rgba(42,33,27,0.78)',
+  /** 사진 위 글자 그림자 */
+  textShadow: 'rgba(20,16,14,0.6)',
 };
 
 export const type = {

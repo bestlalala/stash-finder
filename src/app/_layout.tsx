@@ -10,6 +10,7 @@ import { hasSeenOnboarding, markOnboardingSeen } from '@/lib/onboarding';
 import { EntitlementsProvider } from '@/lib/entitlements-context';
 import { PlacesProvider, usePlaces } from '@/lib/places-context';
 import { RecordsProvider, useRecords } from '@/lib/records-context';
+import { loadTextSize } from '@/lib/text-size';
 import { useColors } from '@/theme/theme';
 import { DialogHost } from '@/components/dialog';
 
@@ -20,7 +21,8 @@ function HideSplashWhenReady() {
   const places = usePlaces();
   const [seen, setSeen] = useState<boolean | null>(null);
   useEffect(() => {
-    hasSeenOnboarding().then(setSeen);
+    // 글자 크기 설정을 먼저 읽어서, 스플래시가 걷힌 뒤 글자가 커지지 않게 해요
+    Promise.all([hasSeenOnboarding(), loadTextSize()]).then(([v]) => setSeen(v));
   }, []);
   const handled = useRef(false);
   useEffect(() => {

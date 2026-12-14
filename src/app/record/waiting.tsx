@@ -1,5 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
+
+import { Text } from '@/components/text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AiStatusLine, MemoBox } from '@/components/memo-box';
@@ -8,6 +10,7 @@ import { confirmDiscardRecord } from '@/lib/confirm';
 import { useRecords } from '@/lib/records-context';
 import { needsName } from '@/lib/search';
 import { useColors } from '@/theme/theme';
+import { hit } from '@/theme/tokens';
 
 /** 넣는 중: 물건 사진과 AI 메모를 보여주고 위치 찍기로 안내 */
 export default function Waiting() {
@@ -76,7 +79,7 @@ export default function Waiting() {
             <Button
               label="바꾸기"
               variant="soft"
-              style={{ minHeight: 40 }}
+              style={{ minHeight: hit.min }}
               onPress={() => router.push({ pathname: '/places/pick', params: { recordId: record.id } })}
             />
           </View>

@@ -2,7 +2,9 @@ import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+
+import { Text } from '@/components/text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { camera, hit } from '@/theme/tokens';
@@ -99,7 +101,7 @@ export function CameraScreen({ title, step, hint, onClose, onCaptured, top, bott
         <Text style={s.hint}>{hint}</Text>
         {busy ? (
           <View style={s.busy}>
-            <ActivityIndicator color="#FFFFFF" />
+            <ActivityIndicator color={camera.text} />
           </View>
         ) : null}
       </View>
@@ -153,7 +155,7 @@ const useS = makeStyles((C) =>
     textAlign: 'center',
     color: camera.text,
     fontSize: 15,
-    textShadowColor: 'rgba(20,16,14,0.6)',
+    textShadowColor: camera.textShadow,
     textShadowRadius: 4,
   },
   permission: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 14, padding: 24 },
@@ -163,7 +165,7 @@ const useS = makeStyles((C) =>
   controls: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 32, paddingVertical: 20 },
   shutter: { width: 80, height: 80, borderRadius: 40, borderWidth: 4, borderColor: camera.text, alignItems: 'center', justifyContent: 'center' },
   shutterInner: { width: 62, height: 62, borderRadius: 31, backgroundColor: camera.text },
-  side: { width: 56, alignItems: 'center', gap: 6 },
+  side: { width: 80, alignItems: 'center', gap: 6 },
   sideIcon: { width: 48, height: 48, borderRadius: 14, borderWidth: 1.5, borderColor: camera.track, alignItems: 'center', justifyContent: 'center' },
   sideGlyph: { color: camera.text, fontSize: 20 },
   sideText: { color: camera.text, fontSize: 13 },

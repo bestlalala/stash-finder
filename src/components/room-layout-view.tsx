@@ -20,7 +20,7 @@ import {
 import { cellSummary, type SpotContents } from '@/lib/stash-map';
 import type { Spot } from '@/lib/types';
 import { makeStyles, useColors } from '@/theme/theme';
-import { shadow } from '@/theme/tokens';
+import { hit, shadow } from '@/theme/tokens';
 
 import { FurnitureView } from './furniture-view';
 
@@ -288,8 +288,10 @@ function Piece({
         </View>
       </View>
       {editable && selected ? (
-        <View {...resizePan.panHandlers} accessibilityRole="adjustable" accessibilityLabel={`${spot.name} 크기 조절`} style={s.handle}>
-          <Text style={s.handleGlyph}>⤡</Text>
+        <View {...resizePan.panHandlers} accessibilityRole="adjustable" accessibilityLabel={`${spot.name} 크기 조절`} style={s.handleHit}>
+          <View style={s.handle}>
+            <Text style={s.handleGlyph}>⤡</Text>
+          </View>
         </View>
       ) : null}
       {total > 0 ? (
@@ -337,7 +339,9 @@ const useS = makeStyles((C) =>
       borderColor: C.line,
     },
     nameText: { fontSize: 11, lineHeight: 14, fontWeight: '700', color: C.text },
-    handle: { position: 'absolute', right: -14, bottom: -14, width: 36, height: 36, borderRadius: 18, backgroundColor: C.accent, borderWidth: 2, borderColor: C.surface, alignItems: 'center', justifyContent: 'center', zIndex: 30 },
+    // 보이는 원은 36px, 손가락이 잡는 자리는 48px
+    handleHit: { position: 'absolute', right: -20, bottom: -20, width: hit.min, height: hit.min, alignItems: 'center', justifyContent: 'center', zIndex: 30 },
+    handle: { width: 36, height: 36, borderRadius: 18, backgroundColor: C.accent, borderWidth: 2, borderColor: C.surface, alignItems: 'center', justifyContent: 'center' },
     handleGlyph: { color: C.onAccent, fontSize: 17, lineHeight: 20, fontWeight: '800' },
     total: { position: 'absolute', top: -8, right: -6, borderRadius: 9, paddingHorizontal: 6, height: 18, backgroundColor: C.accent, alignItems: 'center', justifyContent: 'center' },
     totalText: { fontSize: 11, lineHeight: 14, fontWeight: '800', color: C.onAccent },

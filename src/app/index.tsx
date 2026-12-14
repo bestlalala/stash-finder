@@ -1,6 +1,8 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+
+import { Text, TextInput } from '@/components/text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AdSlot } from '@/components/ad-slot';
@@ -13,7 +15,7 @@ import { useRecords } from '@/lib/records-context';
 import { displayName, findWantedMatch, needsName, timeAgo } from '@/lib/search';
 import type { StashRecord, WantedItem } from '@/lib/types';
 import { SNOOZE_MS, visibleWanted } from '@/lib/wanted';
-import { shadow } from '@/theme/tokens';
+import { hit, shadow } from '@/theme/tokens';
 import { makeStyles, useColors } from '@/theme/theme';
 
 const EXAMPLES = ['계절옷 · 이불', '선풍기 · 전기장판', '캠핑 · 여행용품', '명절 · 연말 장식', '보증서 · 서류', '여분 부품 · 공구'];
@@ -50,7 +52,7 @@ export default function Home() {
               <Text style={{ fontSize: 14, fontWeight: '600', color: C.text }}>방 · 핀 관리</Text>
             </Pressable>
             <Pressable accessibilityRole="button" onPress={() => router.push('/settings')} style={s.placesBtn}>
-              <Text style={{ fontSize: 14, fontWeight: '600', color: isPlus ? C.accent : C.text }}>{isPlus ? '플러스' : '내 플랜'}</Text>
+              <Text style={{ fontSize: 14, fontWeight: '600', color: isPlus ? C.accentPressed : C.text }}>{isPlus ? '플러스' : '내 플랜'}</Text>
             </Pressable>
           </View>
         </View>
@@ -78,7 +80,7 @@ export default function Home() {
             <Text style={{ flex: 1, fontSize: 15, color: C.text }} numberOfLines={1}>
               <Text style={{ fontWeight: '700' }}>위치 사진 남음</Text> · {r.tags.slice(0, 2).join(', ') || '물건'}
             </Text>
-            <Text style={{ color: C.accent, fontWeight: '700' }}>찍기 ›</Text>
+            <Text style={{ color: C.accentPressed, fontWeight: '700' }}>찍기 ›</Text>
           </Pressable>
         ))}
 
@@ -123,7 +125,8 @@ export default function Home() {
                   style={s.cell}>
                   <Photo uri={r.itemPhotoUri ?? r.locationPhotoUri} style={{ height: 96 }} />
                   <RecordName record={r} />
-                  <Text style={{ fontSize: 12, color: C.muted }} numberOfLines={1}>
+                  {/* 위치는 이 앱의 핵심 정보라 두 줄까지 보여줘요 */}
+                  <Text style={{ fontSize: 12, lineHeight: 17, color: C.muted }} numberOfLines={2}>
                     {r.location || '위치 미정'} · {timeAgo(r.createdAt)}
                   </Text>
                 </Pressable>
@@ -274,8 +277,8 @@ const useS = makeStyles((C) =>
   cardTitle: { fontSize: 16, fontWeight: '700', color: C.text },
   cardBody: { fontSize: 13, color: C.muted, lineHeight: 19 },
   banner: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 8 },
-  placesBtn: { minHeight: 40, paddingHorizontal: 12, borderRadius: 20, borderWidth: 1, borderColor: C.line, backgroundColor: C.surface, justifyContent: 'center' },
-  helpBtn: { width: 40, paddingHorizontal: 0, alignItems: 'center' },
+  placesBtn: { minHeight: hit.min, paddingHorizontal: 12, borderRadius: 20, borderWidth: 1, borderColor: C.line, backgroundColor: C.surface, justifyContent: 'center' },
+  helpBtn: { width: hit.min, paddingHorizontal: 0, alignItems: 'center' },
   example: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12, backgroundColor: C.chip },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   cell: { width: '47%', gap: 6 },

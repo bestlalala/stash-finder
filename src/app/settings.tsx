@@ -1,23 +1,31 @@
 import { router } from 'expo-router';
 import { openBrowserAsync } from 'expo-web-browser';
 import { useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Switch, View } from 'react-native';
+
+import { Text } from '@/components/text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ScreenHeader } from '@/components/screen-header';
-import { Button, SectionTitle, useStyles } from '@/components/ui';
+import { Button, Chip, SectionTitle, useStyles } from '@/components/ui';
 import { type AiPrefs, loadAiPrefs, saveAiPrefs } from '@/lib/ai-prefs';
 import { notify } from '@/lib/confirm';
 import { useEntitlements } from '@/lib/entitlements-context';
 import { usePlaces } from '@/lib/places-context';
 import { LEGAL_URLS } from '@/lib/plan';
 import { useRecords } from '@/lib/records-context';
+import { saveTextSize, type TextSize, useTextSize } from '@/lib/text-size';
 import { makeStyles, useColors } from '@/theme/theme';
 
 function formatDate(ms: number) {
   const d = new Date(ms);
   return `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일`;
 }
+
+const TEXT_SIZES: { value: TextSize; label: string }[] = [
+  { value: 'normal', label: '보통' },
+  { value: 'large', label: '크게' },
+];
 
 /** 내 플랜: 지금 요금제, 이번 달 사용량, 구매 복원 */
 export default function Settings() {
@@ -26,6 +34,7 @@ export default function Settings() {
   const ent = useEntitlements();
   const { rooms } = usePlaces();
   const { records } = useRecords();
+  const textSize = useTextSize();
   const [aiPrefs, setAiPrefs] = useState<AiPrefs>({ enabled: true, consented: false });
 
   useEffect(() => {
@@ -55,6 +64,20 @@ export default function Settings() {
             <UsageRow label="기록" used={records.length} limit={Infinity} unit="건" />
           </View>
           <Text style={{ fontSize: 12, color: C.muted }}>기록과 검색은 요금제와 상관없이 무제한이에요.</Text>
+        </View>
+
+        <View style={{ gap: 10 }}>
+          <SectionTitle>글자 크기</SectionTitle>
+          <View style={styles.card}>
+            <View style={styles.wrap}>
+              {TEXT_SIZES.map((o) => (
+                <Chip key={o.value} label={o.label} selected={textSize === o.value} onPress={() => saveTextSize(o.value)} />
+              ))}
+            </View>
+            <Text style={{ fontSize: 13, color: C.muted, lineHeight: 19 }}>
+              글자가 작아 읽기 힘들면 ‘크게’를 골라 주세요. 앱 안의 글자가 모두 커져요.
+            </Text>
+          </View>
         </View>
 
         <View style={{ gap: 10 }}>
