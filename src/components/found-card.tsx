@@ -53,13 +53,12 @@ export function FoundCard({ record, matchedTags = [] }: { record: StashRecord; m
   const confirmedLast = !!record.confirmedAt && record.confirmedAt >= record.createdAt;
   // 찾는 말과 맞은 태그를 앞에 보여줘요
   const names = [...matchedTags, ...record.tags.filter((t) => !matchedTags.includes(t))];
-  // 방 전체 사진(핀) 아래에 수납장과 물건을 두 칸 나란히 보여줘요.
-  // 왼쪽은 넣은 곳 사진(없으면 수납장 그림), 오른쪽은 물건 사진. 물건 사진이 없으면 남은 수납장 그림을 써요
-  const locTile = record.locationPhotoUri ? { kind: 'location' as const, uri: record.locationPhotoUri, title: '넣은 곳 사진' } : null;
-  const drawTile = drawing ? { kind: 'drawing' as const, furnitureId: drawing } : null;
-  const itemTile = record.itemPhotoUri ? { kind: 'item' as const, uri: record.itemPhotoUri, title: '물건 사진' } : null;
-  const tiles = [locTile ?? drawTile, itemTile, locTile ? drawTile : null].filter((t) => t !== null).slice(0, 2);
-  const itemInTiles = tiles.some((t) => t.kind === 'item');
+  // 맨 위에 '어디'를 크게: 사진 방은 방 전체 사진(핀), 그림 방은 수납장 그림(칸 표시).
+  // 그 아래에 넣은 곳 사진과 물건 사진을 두 칸 나란히 보여줘요
+  const tiles = [
+    record.locationPhotoUri ? { kind: 'location' as const, uri: record.locationPhotoUri, title: '넣은 곳 사진' } : null,
+    record.itemPhotoUri ? { kind: 'item' as const, uri: record.itemPhotoUri, title: '물건 사진' } : null,
+  ].filter((t) => t !== null);
   const date = (ts: number) => new Date(ts).toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' });
 
   return (
@@ -100,40 +99,34 @@ export function FoundCard({ record, matchedTags = [] }: { record: StashRecord; m
         </View>
       ) : null}
 
+      {!pinPhoto && drawing ? (
+        <View>
+          <View style={[s.panel, { height: 200 }]} accessibilityLabel={`${spot?.name ?? '수납장'} 그림`}>
+            <FurnitureView furnitureId={drawing} size={180} selectedCellId={record.cellId} labels="none" />
+          </View>
+          <Text style={s.caption}>{spot?.name ?? '수납장'} 그림</Text>
+        </View>
+      ) : null}
+
       {tiles.length > 0 ? (
         <View style={{ flexDirection: 'row', gap: 10 }}>
-          {tiles.map((t) =>
-            t.kind === 'drawing' ? (
-              <View key="drawing" style={{ flex: 1 }}>
-                <View style={s.panel} accessibilityLabel={`${spot?.name ?? '수납장'} 그림`}>
-                  <FurnitureView furnitureId={t.furnitureId} size={140} selectedCellId={record.cellId} labels="none" />
-                </View>
-                <Text style={s.caption}>수납장 그림</Text>
-              </View>
-            ) : (
-              <Pressable
-                key={t.kind}
-                accessibilityRole="button"
-                accessibilityLabel={`${t.title} 크게 보기`}
-                onPress={() => setViewing({ uri: t.uri, title: t.kind === 'item' ? (names[0] ?? t.title) : t.title })}
-                style={{ flex: 1 }}>
-                <Photo uri={t.uri} style={{ height: TILE_H }} />
-                <Text style={s.caption}>{t.title}</Text>
-              </Pressable>
-            ),
-          )}
+          {tiles.map((t) => (
+            <Pressable
+              key={t.kind}
+              accessibilityRole="button"
+              accessibilityLabel={`${t.title} 크게 보기`}
+              onPress={() => setViewing({ uri: t.uri, title: t.kind === 'item' ? (names[0] ?? t.title) : t.title })}
+              style={{ flex: 1 }}>
+              <Photo uri={t.uri} style={{ height: TILE_H }} />
+              <Text style={s.caption}>{t.title}</Text>
+            </Pressable>
+          ))}
+          {/* 사진이 하나뿐이어도 칸 크기는 같게 */}
+          {tiles.length === 1 ? <View style={{ flex: 1 }} /> : null}
         </View>
       ) : null}
 
       <View style={s.itemRow}>
-        {record.itemPhotoUri && !itemInTiles ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="물건 사진 크게 보기"
-            onPress={() => setViewing({ uri: record.itemPhotoUri!, title: names[0] ?? '물건 사진' })}>
-            <Photo uri={record.itemPhotoUri} size={64} />
-          </Pressable>
-        ) : null}
         <View style={{ flex: 1, gap: 2 }}>
           <Text style={s.caption}>넣은 물건</Text>
           <Text style={s.names} numberOfLines={2}>
