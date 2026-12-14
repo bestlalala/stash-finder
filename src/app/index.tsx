@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import Animated, {
+import {
   Easing,
   FadeIn,
   FadeInDown,
@@ -14,6 +14,7 @@ import Animated, {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AdSlot } from '@/components/ad-slot';
+import { Reflow, ReflowSignal } from '@/components/reflow';
 import { ArtStrip } from '@/components/step-art';
 import { RoomOverview } from '@/components/room-overview';
 import { ActionRow, Button, Photo, PressScale, SectionTitle, useStyles } from '@/components/ui';
@@ -52,7 +53,7 @@ export default function Home() {
   const styles = useStyles();
   const s = useS();
   const enter = useEnter();
-  const { ready, records } = useRecords();
+  const { ready, records, wanted } = useRecords();
   const { rooms } = usePlaces();
   const { isPlus } = useEntitlements();
   const [query, setQuery] = useState('');
@@ -60,6 +61,8 @@ export default function Home() {
   const pending = records.filter((r) => r.status === 'pending_location' && r.itemPhotoUri);
   const complete = records.filter((r) => r.status === 'complete');
   const undecided = complete.filter((r) => !r.location.trim());
+  // 홈에 보이는 걸 정하는 값들. 하나라도 바뀌면 자리 이동 애니메이션이 다시 재요 (Reflow 참고)
+  const reflowSignal = useMemo(() => [records, wanted, rooms], [records, wanted, rooms]);
 
   function search(q: string) {
     const v = q.trim();
@@ -71,111 +74,113 @@ export default function Home() {
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }}>
       {/* 저장된 기록을 다 불러온 뒤 한 번 다시 그려요. 처음 보이는 것들은 나타나는 연출 없이 그냥 있어요 */}
       <LayoutAnimationConfig skipEntering key={ready ? 'ready' : 'loading'}>
-        <ScrollView contentContainerStyle={{ padding: 20, gap: 20, paddingBottom: 120 }} keyboardShouldPersistTaps="handled">
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-            <Text style={{ fontSize: 22, fontWeight: '700', color: C.text }}>우리집</Text>
-            <View style={{ flexDirection: 'row', gap: 8 }}>
-              <PressScale accessibilityRole="button" accessibilityLabel="도움말" onPress={() => router.push('/help')} scaleTo={0.92} style={[s.placesBtn, s.helpBtn]}>
-                <Text style={{ fontSize: 17, fontWeight: '800', color: C.text }}>?</Text>
-              </PressScale>
-              <PressScale accessibilityRole="button" onPress={() => router.push('/places')} scaleTo={0.95} style={s.placesBtn}>
-                <Text style={{ fontSize: 14, fontWeight: '600', color: C.text }}>방 · 핀 관리</Text>
-              </PressScale>
-              <PressScale accessibilityRole="button" onPress={() => router.push('/settings')} scaleTo={0.95} style={s.placesBtn}>
-                <Text style={{ fontSize: 14, fontWeight: '600', color: isPlus ? C.accent : C.text }}>{isPlus ? '플러스' : '내 플랜'}</Text>
-              </PressScale>
+        <ReflowSignal.Provider value={reflowSignal}>
+          <ScrollView contentContainerStyle={{ padding: 20, gap: 20, paddingBottom: 120 }} keyboardShouldPersistTaps="handled">
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Text style={{ fontSize: 22, fontWeight: '700', color: C.text }}>우리집</Text>
+              <View style={{ flexDirection: 'row', gap: 8 }}>
+                <PressScale accessibilityRole="button" accessibilityLabel="도움말" onPress={() => router.push('/help')} scaleTo={0.92} style={[s.placesBtn, s.helpBtn]}>
+                  <Text style={{ fontSize: 17, fontWeight: '800', color: C.text }}>?</Text>
+                </PressScale>
+                <PressScale accessibilityRole="button" onPress={() => router.push('/places')} scaleTo={0.95} style={s.placesBtn}>
+                  <Text style={{ fontSize: 14, fontWeight: '600', color: C.text }}>방 · 핀 관리</Text>
+                </PressScale>
+                <PressScale accessibilityRole="button" onPress={() => router.push('/settings')} scaleTo={0.95} style={s.placesBtn}>
+                  <Text style={{ fontSize: 14, fontWeight: '600', color: isPlus ? C.accent : C.text }}>{isPlus ? '플러스' : '내 플랜'}</Text>
+                </PressScale>
+              </View>
             </View>
-          </View>
 
-          <TextInput
-            value={query}
-            onChangeText={setQuery}
-            onSubmitEditing={() => search(query)}
-            returnKeyType="search"
-            placeholder="뭘 찾으세요?"
-            placeholderTextColor={C.muted}
-            accessibilityLabel="물건 검색"
-            style={s.search}
-          />
+            <TextInput
+              value={query}
+              onChangeText={setQuery}
+              onSubmitEditing={() => search(query)}
+              returnKeyType="search"
+              placeholder="뭘 찾으세요?"
+              placeholderTextColor={C.muted}
+              accessibilityLabel="물건 검색"
+              style={s.search}
+            />
 
-          <WantedSection />
+            <WantedSection />
 
-          {pending.map((r) => (
-            <Animated.View key={r.id} entering={enter} exiting={exitFade} layout={reflow}>
-              <PressScale
-                accessibilityRole="button"
-                onPress={() => router.push({ pathname: '/record/location', params: { id: r.id } })}
-                style={[s.banner, { backgroundColor: C.accentSoft }]}>
-                <Photo uri={r.itemPhotoUri} size={40} />
-                <Text style={{ flex: 1, fontSize: 15, color: C.text }} numberOfLines={1}>
-                  <Text style={{ fontWeight: '700' }}>위치 사진 남음</Text> · {r.tags.slice(0, 2).join(', ') || '물건'}
-                </Text>
-                <Text style={{ color: C.accent, fontWeight: '700' }}>찍기 ›</Text>
-              </PressScale>
-            </Animated.View>
-          ))}
+            {pending.map((r) => (
+              <Reflow key={r.id} entering={enter} exiting={exitFade} layout={reflow}>
+                <PressScale
+                  accessibilityRole="button"
+                  onPress={() => router.push({ pathname: '/record/location', params: { id: r.id } })}
+                  style={[s.banner, { backgroundColor: C.accentSoft }]}>
+                  <Photo uri={r.itemPhotoUri} size={40} />
+                  <Text style={{ flex: 1, fontSize: 15, color: C.text }} numberOfLines={1}>
+                    <Text style={{ fontWeight: '700' }}>위치 사진 남음</Text> · {r.tags.slice(0, 2).join(', ') || '물건'}
+                  </Text>
+                  <Text style={{ color: C.accent, fontWeight: '700' }}>찍기 ›</Text>
+                </PressScale>
+              </Reflow>
+            ))}
 
-          {undecided.length > 0 ? (
-            <Animated.View entering={enter} exiting={exitFade} layout={reflow}>
-              <PressScale
-                accessibilityRole="button"
-                onPress={() => router.push({ pathname: '/places/pick', params: { recordId: undecided[0].id } })}
-                style={[s.banner, { backgroundColor: C.warnSoft }]}>
-                <Photo uri={undecided[0].itemPhotoUri ?? undecided[0].locationPhotoUri} size={40} />
-                <Text style={{ flex: 1, fontSize: 15, color: C.text }} numberOfLines={1}>
-                  <Text style={{ fontWeight: '700' }}>위치 미정 {undecided.length}건</Text> · 핀으로 정해 주세요
-                </Text>
-                <Text style={{ color: C.warnText, fontWeight: '700' }}>정하기 ›</Text>
-              </PressScale>
-            </Animated.View>
-          ) : null}
+            {undecided.length > 0 ? (
+              <Reflow entering={enter} exiting={exitFade} layout={reflow}>
+                <PressScale
+                  accessibilityRole="button"
+                  onPress={() => router.push({ pathname: '/places/pick', params: { recordId: undecided[0].id } })}
+                  style={[s.banner, { backgroundColor: C.warnSoft }]}>
+                  <Photo uri={undecided[0].itemPhotoUri ?? undecided[0].locationPhotoUri} size={40} />
+                  <Text style={{ flex: 1, fontSize: 15, color: C.text }} numberOfLines={1}>
+                    <Text style={{ fontWeight: '700' }}>위치 미정 {undecided.length}건</Text> · 핀으로 정해 주세요
+                  </Text>
+                  <Text style={{ color: C.warnText, fontWeight: '700' }}>정하기 ›</Text>
+                </PressScale>
+              </Reflow>
+            ) : null}
 
-          {complete.length > 0 || pending.length > 0 || rooms.length > 0 ? (
-            <Animated.View entering={enter} layout={reflow}>
-              <RoomOverview />
-            </Animated.View>
-          ) : null}
+            {complete.length > 0 || pending.length > 0 || rooms.length > 0 ? (
+              <Reflow entering={enter} layout={reflow}>
+                <RoomOverview />
+              </Reflow>
+            ) : null}
 
-          {complete.length === 0 && pending.length === 0 ? (
-            <Animated.View key="empty" entering={enterFade} exiting={exitFade} layout={reflow} style={styles.card}>
-              <ArtStrip name="room-canvas" />
-              <Text style={s.cardTitle}>오래 넣어둘 물건, 한 장 찍어두세요</Text>
-              <Text style={s.cardBody}>몇 달 뒤에 검색하면 어디 있는지 찾아드려요. 이럴 때 찍어두면 좋아요.</Text>
-              <View style={styles.wrap}>
-                {EXAMPLES.map((e) => (
-                  <View key={e} style={s.example}>
-                    <Text style={{ fontSize: 13, color: C.text }}>{e}</Text>
-                  </View>
-                ))}
-              </View>
-              <Button label="넣어둘 물건 찍기" variant="primary" onPress={() => router.push('/record/item')} />
-            </Animated.View>
-          ) : (
-            <Animated.View key="recent" entering={enterFade} layout={reflow} style={{ gap: 12 }}>
-              <SectionTitle>최근 기록</SectionTitle>
-              <View style={s.grid}>
-                {complete.slice(0, 12).map((r) => (
-                  <Animated.View key={r.id} entering={enter} exiting={exitFade} layout={reflow} style={s.cell}>
-                    <PressScale
-                      accessibilityRole="button"
-                      onPress={() => router.push({ pathname: '/record/saved', params: { id: r.id } })}
-                      style={s.cellInner}>
-                      <Photo uri={r.itemPhotoUri ?? r.locationPhotoUri} style={{ height: 96 }} />
-                      <RecordName record={r} />
-                      <Text style={{ fontSize: 12, color: C.muted }} numberOfLines={1}>
-                        {r.location || '위치 미정'} · {timeAgo(r.createdAt)}
-                      </Text>
-                    </PressScale>
-                  </Animated.View>
-                ))}
-              </View>
-            </Animated.View>
-          )}
+            {complete.length === 0 && pending.length === 0 ? (
+              <Reflow key="empty" entering={enterFade} exiting={exitFade} layout={reflow} style={styles.card}>
+                <ArtStrip name="room-canvas" />
+                <Text style={s.cardTitle}>오래 넣어둘 물건, 한 장 찍어두세요</Text>
+                <Text style={s.cardBody}>몇 달 뒤에 검색하면 어디 있는지 찾아드려요. 이럴 때 찍어두면 좋아요.</Text>
+                <View style={styles.wrap}>
+                  {EXAMPLES.map((e) => (
+                    <View key={e} style={s.example}>
+                      <Text style={{ fontSize: 13, color: C.text }}>{e}</Text>
+                    </View>
+                  ))}
+                </View>
+                <Button label="넣어둘 물건 찍기" variant="primary" onPress={() => router.push('/record/item')} />
+              </Reflow>
+            ) : (
+              <Reflow key="recent" entering={enterFade} layout={reflow} style={{ gap: 12 }}>
+                <SectionTitle>최근 기록</SectionTitle>
+                <View style={s.grid}>
+                  {complete.slice(0, 12).map((r) => (
+                    <Reflow key={r.id} entering={enter} exiting={exitFade} layout={reflow} style={s.cell}>
+                      <PressScale
+                        accessibilityRole="button"
+                        onPress={() => router.push({ pathname: '/record/saved', params: { id: r.id } })}
+                        style={s.cellInner}>
+                        <Photo uri={r.itemPhotoUri ?? r.locationPhotoUri} style={{ height: 96 }} />
+                        <RecordName record={r} />
+                        <Text style={{ fontSize: 12, color: C.muted }} numberOfLines={1}>
+                          {r.location || '위치 미정'} · {timeAgo(r.createdAt)}
+                        </Text>
+                      </PressScale>
+                    </Reflow>
+                  ))}
+                </View>
+              </Reflow>
+            )}
 
-          <Animated.View layout={reflow}>
-            <AdSlot />
-          </Animated.View>
-        </ScrollView>
+            <Reflow layout={reflow}>
+              <AdSlot />
+            </Reflow>
+          </ScrollView>
+        </ReflowSignal.Provider>
       </LayoutAnimationConfig>
 
       <PressScale
@@ -209,8 +214,8 @@ function WantedSection() {
   if (matched) {
     const { item, record } = matched;
     return (
-      <Animated.View entering={enter} exiting={exitFade} layout={reflow} style={{ gap: 10 }}>
-        <Animated.View key={`match:${item.query}:${record.id}`} entering={enterFade} exiting={exitFade} layout={reflow} style={styles.card}>
+      <Reflow entering={enter} exiting={exitFade} layout={reflow} style={{ gap: 10 }}>
+        <Reflow key={`match:${item.query}:${record.id}`} entering={enterFade} exiting={exitFade} layout={reflow} style={styles.card}>
           <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
             <Photo uri={record.itemPhotoUri ?? record.locationPhotoUri} size={64} />
             <View style={{ flex: 1, gap: 2 }}>
@@ -224,17 +229,17 @@ function WantedSection() {
             secondary={{ label: '아니에요', onPress: () => rejectWantedMatch(item.query, record.id) }}
             primary={{ label: '맞아요', onPress: () => removeWanted(item.query) }}
           />
-        </Animated.View>
+        </Reflow>
         <MoreWanted items={visible.filter((w) => w.query !== item.query)} />
-      </Animated.View>
+      </Reflow>
     );
   }
 
   const [first, ...rest] = visible;
   if (!first) return null;
   return (
-    <Animated.View entering={enter} exiting={exitFade} layout={reflow} style={{ gap: 10 }}>
-      <Animated.View key={`wanted:${first.query}`} entering={enterFade} exiting={exitFade} layout={reflow} style={styles.card}>
+    <Reflow entering={enter} exiting={exitFade} layout={reflow} style={{ gap: 10 }}>
+      <Reflow key={`wanted:${first.query}`} entering={enterFade} exiting={exitFade} layout={reflow} style={styles.card}>
         <View style={{ gap: 2 }}>
           <Text style={s.cardTitle}>{first.query} 찾으셨어요?</Text>
           <Text style={s.cardBody}>검색했는데 기록이 없었어요. 찾은 곳을 한 장 남겨두세요.</Text>
@@ -253,9 +258,9 @@ function WantedSection() {
           style={s.quietBtn}>
           <Text style={s.quietText}>그만 찾을래요</Text>
         </PressScale>
-      </Animated.View>
+      </Reflow>
       <MoreWanted items={rest} />
-    </Animated.View>
+    </Reflow>
   );
 }
 
@@ -264,11 +269,11 @@ function MoreWanted({ items }: { items: WantedItem[] }) {
   const s = useS();
   if (items.length === 0) return null;
   return (
-    <Animated.View entering={enterFade} exiting={exitFade} layout={reflow} style={{ gap: 6 }}>
+    <Reflow entering={enterFade} exiting={exitFade} layout={reflow} style={{ gap: 6 }}>
       <Text style={s.cardBody}>그 밖에 찾는 중 {items.length}개</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {items.map((w) => (
-          <Animated.View key={w.query} entering={enterFade} exiting={exitFade} layout={reflow}>
+          <Reflow key={w.query} entering={enterFade} exiting={exitFade} layout={reflow}>
             <PressScale
               accessibilityRole="button"
               accessibilityLabel={`${w.query} 다시 검색`}
@@ -276,10 +281,10 @@ function MoreWanted({ items }: { items: WantedItem[] }) {
               style={s.wantedChip}>
               <Text style={s.wantedChipText}>{w.query}</Text>
             </PressScale>
-          </Animated.View>
+          </Reflow>
         ))}
       </View>
-    </Animated.View>
+    </Reflow>
   );
 }
 
