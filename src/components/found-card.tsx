@@ -53,15 +53,12 @@ export function FoundCard({ record, matchedTags = [] }: { record: StashRecord; m
   const confirmedLast = !!record.confirmedAt && record.confirmedAt >= record.createdAt;
   // 찾는 말과 맞은 태그를 앞에 보여줘요
   const names = [...matchedTags, ...record.tags.filter((t) => !matchedTags.includes(t))];
-  // 위치 그림과 사진은 언제나 같은 모양(두 칸 나란히)으로 보여줘요.
-  // 수납장 그림 → 넣은 곳 사진 → 물건 사진 순서로 앞의 두 개를 써요
-  const tiles = (
-    [
-      drawing ? { kind: 'drawing' as const, furnitureId: drawing } : null,
-      record.locationPhotoUri ? { kind: 'location' as const, uri: record.locationPhotoUri, title: '넣은 곳 사진' } : null,
-      record.itemPhotoUri ? { kind: 'item' as const, uri: record.itemPhotoUri, title: '물건 사진' } : null,
-    ].filter((t) => t !== null)
-  ).slice(0, 2);
+  // 방 전체 사진(핀) 아래에 수납장과 물건을 두 칸 나란히 보여줘요.
+  // 왼쪽은 넣은 곳 사진(없으면 수납장 그림), 오른쪽은 물건 사진. 물건 사진이 없으면 남은 수납장 그림을 써요
+  const locTile = record.locationPhotoUri ? { kind: 'location' as const, uri: record.locationPhotoUri, title: '넣은 곳 사진' } : null;
+  const drawTile = drawing ? { kind: 'drawing' as const, furnitureId: drawing } : null;
+  const itemTile = record.itemPhotoUri ? { kind: 'item' as const, uri: record.itemPhotoUri, title: '물건 사진' } : null;
+  const tiles = [locTile ?? drawTile, itemTile, locTile ? drawTile : null].filter((t) => t !== null).slice(0, 2);
   const itemInTiles = tiles.some((t) => t.kind === 'item');
   const date = (ts: number) => new Date(ts).toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' });
 
@@ -96,7 +93,12 @@ export function FoundCard({ record, matchedTags = [] }: { record: StashRecord; m
         </View>
       </View>
 
-      {pinPhoto && room && spot ? <RoomPinView room={room} spots={spotsIn(room.id)} highlightId={spot.id} showLabels={false} /> : null}
+      {pinPhoto && room && spot ? (
+        <View>
+          <RoomPinView room={room} spots={spotsIn(room.id)} highlightId={spot.id} showLabels={false} />
+          <Text style={s.caption}>{room.name} 전체 사진</Text>
+        </View>
+      ) : null}
 
       {tiles.length > 0 ? (
         <View style={{ flexDirection: 'row', gap: 10 }}>
