@@ -1,9 +1,62 @@
 import { Image } from 'expo-image';
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
+import Animated, { cubicBezier, useReducedMotion, type CSSStyle } from 'react-native-reanimated';
 
 import { makeStyles, useColors, type Colors } from '@/theme/theme';
-import { hit, radius, type } from '@/theme/tokens';
+import { hit, motion, radius, type } from '@/theme/tokens';
+
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
+
+type PressScaleProps = Omit<PressableProps, 'style' | 'children'> & {
+  /** 누르는 중인지에 따라 스타일을 바꾸려면 함수로 넘겨요 */
+  style?: StyleProp<ViewStyle> | ((pressed: boolean) => StyleProp<ViewStyle>);
+  /** 눌렀을 때 줄어드는 정도. 작은 버튼일수록 조금 더 줄여야 보여요 */
+  scaleTo?: number;
+  children?: React.ReactNode;
+};
+
+/**
+ * 누르는 순간 살짝 줄어드는 Pressable. 손을 대자마자 반응해야 눌린 느낌이 나요.
+ * 애니메이션은 Reanimated CSS 트랜지션이라 UI 스레드에서 돌아요 (상태는 누를 때·뗄 때 두 번만 바뀜).
+ * 동작 줄이기가 켜져 있으면 크기 대신 살짝 흐려지는 걸로만 알려요.
+ */
+export function PressScale({ style, scaleTo = 0.97, disabled, onPressIn, onPressOut, children, ...rest }: PressScaleProps) {
+  const reduced = useReducedMotion();
+  const [pressed, setPressed] = useState(false);
+  const on = pressed && !disabled;
+  return (
+    <AnimatedPressable
+      {...rest}
+      disabled={disabled}
+      pressRetentionOffset={16}
+      onPressIn={(e) => {
+        setPressed(true);
+        onPressIn?.(e);
+      }}
+      onPressOut={(e) => {
+        setPressed(false);
+        onPressOut?.(e);
+      }}
+      style={[
+        pressMotion.base,
+        typeof style === 'function' ? style(on) : style,
+        on && (reduced ? pressMotion.dim : { transform: [{ scale: scaleTo }] }),
+      ]}>
+      {children}
+    </AnimatedPressable>
+  );
+}
+
+const pressMotion: { base: CSSStyle; dim: ViewStyle } = {
+  base: {
+    transform: [{ scale: 1 }],
+    transitionProperty: ['transform', 'opacity', 'backgroundColor'],
+    transitionDuration: motion.press,
+    transitionTimingFunction: cubicBezier(0.23, 1, 0.32, 1),
+  },
+  dim: { opacity: 0.7 },
+};
 
 type ButtonProps = {
   label: string;
@@ -17,20 +70,20 @@ export function Button({ label, onPress, variant = 'dark', disabled, style }: Bu
   const C = useColors();
   const styles = useStyles();
   return (
-    <Pressable
+    <PressScale
       accessibilityRole="button"
       accessibilityState={{ disabled }}
       onPress={onPress}
       disabled={disabled}
-      style={({ pressed }) => [
+      style={(pressed) => [
         styles.button,
         buttonSkin(C)[variant],
         variant === 'primary' && pressed && { backgroundColor: C.accentPressed },
-        { opacity: disabled ? 0.4 : 1, transform: [{ scale: pressed && !disabled ? 0.97 : 1 }] },
+        { opacity: disabled ? 0.4 : 1 },
         style,
       ]}>
       <Text style={[styles.buttonText, { color: buttonText(C)[variant] }]}>{label}</Text>
-    </Pressable>
+    </PressScale>
   );
 }
 
