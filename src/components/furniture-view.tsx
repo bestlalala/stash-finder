@@ -49,6 +49,12 @@ type Props = {
   openPhotos?: Record<string, string[]>;
   /** 이 칸 위로 핀이 떨어져 꽂혀요 (검색 결과) */
   pinCellId?: string | null;
+  /**
+   * 이 칸만 누를 수 있게 해요 (검색 결과에서 찾은 칸). 이 값을 넘기면(null 포함)
+   * 다른 칸은 누를 수 없고 읽기 도구에서도 숨겨요. 눌러도 아무 일 없는 칸이 버튼으로 읽히지 않게요.
+   * 넘기지 않으면 onPressCell이 있을 때 모든 칸을 누를 수 있어요 (칸 고르기 화면).
+   */
+  pressableCellId?: string | null;
 };
 
 /** 서랍을 열면 앞판이 칸 높이의 이만큼 내려가요 */
@@ -75,6 +81,7 @@ export function FurnitureView({
   openCellId,
   openPhotos,
   pinCellId,
+  pressableCellId,
 }: Props) {
   const s = useS();
   const preset = getFurniture(furnitureId);
@@ -96,6 +103,8 @@ export function FurnitureView({
               const selected = cell.id === selectedCellId;
               const showLabel = !compact && labels !== 'none' && (labels === 'all' || selected);
               const handleSide = row.cells.length === 2 ? (ci === 0 ? 'right' : 'left') : 'right';
+              const onlyOne = pressableCellId !== undefined;
+              const pressable = !!onPressCell && (!onlyOne || cell.id === pressableCellId);
               const common = {
                 cell,
                 selected,
@@ -103,7 +112,8 @@ export function FurnitureView({
                 handleSide,
                 photo: cellPhotos?.[cell.id],
                 count: cellCounts?.[cell.id] ?? 0,
-                onPress: onPressCell ? () => onPressCell(cell) : undefined,
+                onPress: pressable ? () => onPressCell(cell) : undefined,
+                hidden: onlyOne && cell.id !== pressableCellId,
               } as const;
               return openable ? (
                 <OpeningCell
@@ -132,13 +142,16 @@ type CellProps = {
   photo?: string;
   count: number;
   onPress?: () => void;
+  /** 읽기 도구에서 숨겨요 (pressableCellId 참고) */
+  hidden?: boolean;
 };
 
 /** 움직이지 않는 칸 (썸네일·고르기 화면) */
-function StillCell({ cell, selected, showLabel, handleSide, photo, count, onPress, compact }: CellProps & { compact: boolean }) {
+function StillCell({ cell, selected, showLabel, handleSide, photo, count, onPress, hidden, compact }: CellProps & { compact: boolean }) {
   const s = useS();
   return (
     <Pressable
+      aria-hidden={hidden || undefined}
       disabled={!onPress}
       onPress={onPress}
       accessibilityRole={onPress ? 'button' : undefined}
@@ -218,7 +231,7 @@ function CountMark({ count, photo, compact }: { count: number; photo: boolean; c
  * - 문: 경첩(문고리 반대편)을 축으로 돌아 열려요.
  * - 선반: 앞판이 없어서 겉색이 걷히고 안쪽에 사진이 놓여요.
  */
-function OpeningCell({ cell, selected, showLabel, handleSide, photo, count, onPress, open, photos, pin }: CellProps & { open: boolean; photos: string[]; pin: boolean }) {
+function OpeningCell({ cell, selected, showLabel, handleSide, photo, count, onPress, hidden, open, photos, pin }: CellProps & { open: boolean; photos: string[]; pin: boolean }) {
   const C = useColors();
   const s = useS();
   const reduced = useReducedMotion();
@@ -248,12 +261,15 @@ function OpeningCell({ cell, selected, showLabel, handleSide, photo, count, onPr
 
   return (
     <Pressable
+      aria-hidden={hidden || undefined}
       disabled={!onPress}
       onPress={onPress}
       onLayout={(e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
       accessibilityRole={onPress ? 'button' : undefined}
       accessibilityLabel={label}
-      accessibilityState={onPress ? { selected, expanded: open } : undefined}
+      accessibilityHint={onPress ? (open ? '누르면 닫혀요' : '누르면 열어서 안을 보여줘요') : undefined}
+      // accessibilityState는 웹에 안 붙어요. aria-expanded는 웹·앱 모두에서 '펼침/접힘'으로 읽혀요
+      aria-expanded={onPress ? open : undefined}
       style={[
         s.cell,
         s.openableCell,
