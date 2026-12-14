@@ -137,7 +137,6 @@ export default function RoomDetail() {
           <SpotNamer
             key={`${draft.x}-${draft.y}`}
             title={isDrawing ? '새 수납장' : '이 자리에 있는 수납장'}
-            placeholder="예: 안방 붙박이장"
             submitLabel="추가"
             onCancel={() => setDraft(null)}
             onSubmit={(name, furniture) => {
@@ -173,7 +172,6 @@ export default function RoomDetail() {
           ) : null}
           <SpotNamer
             key={editing.id}
-            autoFocus={!isDrawing}
             title={`수정 · 기록 ${usedCount(editing.id)}건`}
             initial={editing.name}
             initialFurniture={editing.furniture ?? null}
