@@ -12,8 +12,11 @@ import { HelpButton, ScreenHeader } from '@/components/screen-header';
 import { SpotNamer } from '@/components/spot-namer';
 import { StepBar } from '@/components/step-bar';
 import { Button, Chip, useStyles } from '@/components/ui';
+import { UpsellNotice } from '@/components/upsell';
 import { findCell, placeLabel } from '@/lib/furniture';
+import { useEntitlements } from '@/lib/entitlements-context';
 import { goBack } from '@/lib/nav';
+import { FREE_LIMITS } from '@/lib/plan';
 import { roomMode, usePlaces } from '@/lib/places-context';
 import { useRecords } from '@/lib/records-context';
 import { pickRoomPhoto } from '@/lib/room-photo';
@@ -27,6 +30,9 @@ export default function PickSpot() {
   const params = useLocalSearchParams<{ recordId: string; roomId?: string }>();
   const { rooms, spotsIn, getSpot, addSpot, updateRoom } = usePlaces();
   const { records, updateRecord } = useRecords();
+  const { roomLimit } = useEntitlements();
+  // 무료 방 한도에서 '+ 방 추가'를 누르면 방 추가 화면으로 넘기지 않고 여기서 알려요 (기록 흐름이 끊기지 않게)
+  const [limitNotice, setLimitNotice] = useState(false);
   const record = records.find((r) => r.id === params.recordId);
   const current = getSpot(record?.spotId);
   const [roomId, setRoomId] = useState(params.roomId ?? current?.roomId ?? rooms[0]?.id);
@@ -132,7 +138,12 @@ export default function PickSpot() {
               ))}
               <Chip
                 label="+ 방 추가"
-                onPress={() => router.replace({ pathname: '/places/new', params: { recordId: record.id } })}
+                selected={limitNotice}
+                onPress={() =>
+                  rooms.length >= roomLimit
+                    ? setLimitNotice((v) => !v)
+                    : router.replace({ pathname: '/places/new', params: { recordId: record.id } })
+                }
               />
               {room ? (
                 <Chip
@@ -141,6 +152,17 @@ export default function PickSpot() {
                 />
               ) : null}
             </View>
+
+            {limitNotice && rooms.length >= roomLimit ? (
+              <View style={{ gap: 8 }}>
+                <UpsellNotice
+                  reason="rooms"
+                  title={`방은 ${FREE_LIMITS.rooms}개까지 무료예요`}
+                  body="지금 있는 방에 수납장을 더해서 넣을 수 있어요. 수납장 추가는 무료예요. 기록은 그대로 이어서 하면 돼요."
+                />
+                <Button label="있는 방에서 고를게요" variant="ghost" onPress={() => setLimitNotice(false)} />
+              </View>
+            ) : null}
 
             {!room ? (
               <View style={styles.card}>
