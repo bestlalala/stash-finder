@@ -65,8 +65,16 @@ export default function LocationCapture() {
     // 물건 사진이 없으면 위치 사진에서 태그를 뽑아요
     if (!record.itemPhotoUri) autoTag(record.id, saved);
     // 저장 화면에서 위치 사진만 더하러 왔으면 그 화면으로 돌아가요
-    if (alreadySaved) goBack();
-    else router.replace({ pathname: '/record/saved', params: { id: record.id, fresh: '1' } });
+    if (alreadySaved) {
+      goBack();
+      return;
+    }
+    router.replace({ pathname: '/record/saved', params: { id: record.id, fresh: '1' } });
+    // 위치를 안 고르고 찍었으면 위치 고르기를 바로 이어서 열어요. 위치 칸을 못 보고 셔터만 누르는 경우가 많아요.
+    // 저장 화면 위에 열어서, 고르거나 '위치 미정으로 두기'를 누르면 저장 화면으로 돌아가요
+    if (!record.location) {
+      router.push({ pathname: '/places/pick', params: { recordId: record.id, afterShot: '1' } });
+    }
   }
 
   // 위치 사진은 선택이에요. 물건 사진이 있고 위치도 골랐으면 사진 없이 저장할 수 있어요
