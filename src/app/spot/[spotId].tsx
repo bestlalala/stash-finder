@@ -21,12 +21,15 @@ export default function SpotDetail() {
   const C = useColors();
   const styles = useStyles();
   const { spotId } = useLocalSearchParams<{ spotId: string }>();
-  const { getSpot, getRoom } = usePlaces();
+  const { ready, getSpot, getRoom } = usePlaces();
   const { records } = useRecords();
   const spot = getSpot(spotId);
   const room = spot ? getRoom(spot.roomId) : undefined;
   const [cellId, setCellId] = useState<string | null>(null);
   const contents = useMemo(() => (spot ? spotContents(records, spot.id) : undefined), [records, spot]);
+
+  // 저장소에서 장소를 불러오기 전에는 '찾을 수 없어요'를 띄우지 않아요
+  if (!ready) return <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} />;
 
   if (!spot || !contents) {
     return (
