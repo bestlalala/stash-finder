@@ -15,7 +15,7 @@ import { useAutoTag } from '@/lib/use-auto-tag';
 import { camera } from '@/theme/tokens';
 import { makeStyles } from '@/theme/theme';
 
-/** 기록 2/2: 어디에 넣었는지 찍기. id가 없으면 물건 찍기를 건너뛴 경우라 여기서 기록을 만들어요. */
+/** 기록 3/3: 어디에 넣었는지 찍기. id가 없으면 물건 찍기를 건너뛴 경우라 여기서 기록을 만들어요. */
 export default function LocationCapture() {
   const s = useS();
   const params = useLocalSearchParams<{ id?: string; wanted?: string; spotId?: string; cellId?: string }>();
@@ -89,7 +89,7 @@ export default function LocationCapture() {
   return (
     <CameraScreen
       title="어디에 넣었는지 찍기"
-      step={2}
+      step={3}
       helpTopic="location"
       hint="상자나 수납장이 보이게 찍어 주세요"
       onClose={close}
