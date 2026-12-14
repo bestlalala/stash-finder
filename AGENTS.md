@@ -74,6 +74,9 @@ Run lint and typecheck before declaring any task done.
   - 관련 이슈: 해결하는 이슈는 `closes #번호`로 한 줄씩. 관련만 있는 이슈는 `관련 #번호`.
 - `closes #번호`는 PR이 기본 브랜치(`main`)에 들어갈 때만 이슈를 자동으로 닫는다. `develop`에 머지될 때는 안 닫히므로, `develop` → `main` 릴리스 PR 본문에 이번에 들어가는 `closes #번호`를 모아 적는다.
 - 푸시 전에 lint·typecheck·test를 통과시킨다. 머지는 사람이 한다.
+- 머지 방식
+  - `develop` → `main` 릴리스 PR은 **merge commit**으로 머지한다. squash하면 `develop` 커밋이 `main`에서 새 커밋 하나로 바뀌어 두 브랜치가 갈라지고, 매번 `main`을 `develop`에 다시 합치는 동기화 PR이 필요해진다. `main` ruleset("Protect main")이 merge commit만 허용한다.
+  - 작업 브랜치 → `develop` PR은 squash해도 된다. 이슈별로 커밋을 나눈 PR은 커밋이 남도록 merge commit으로 머지한다.
 
 **이슈**
 - 작업하다 발견했지만 이번 범위 밖이거나 추가 검토·결정이 필요한 것은 이슈로 남긴다 (근거·재현, 제안, 관련 파일).

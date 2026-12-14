@@ -24,30 +24,54 @@ export function confirmDelete(message: string, onYes: () => void) {
 }
 
 /**
- * 방을 지우기 전에 물어요. 그 방에 넣어 둔 물건이 있으면, 물건 기록까지 함께 지울지 고르게 해요.
- * true면 방·수납장과 그 안의 물건 기록을 모두 지워요.
+ * 방 삭제를 고른 결과.
+ * - room: 방·수납장만 지우고 물건 기록은 남겨요 (위치 이름 글자는 그대로라 검색돼요)
+ * - all: 방·수납장과 그 안의 물건 기록·사진까지 모두 지워요
+ * - cancel: 지우지 않아요
  */
-export function askDeleteRoom(roomName: string, spotCount: number, recordCount: number): Promise<boolean> {
+export type DeleteRoomChoice = 'room' | 'all' | 'cancel';
+
+/**
+ * 방을 지우기 전에 물어요. 그 방에 넣어 둔 물건이 있으면, 기록은 남길지 함께 지울지 고르게 해요.
+ * 기본(주 버튼)은 기록을 남기는 쪽이에요. 방을 다시 꾸미려다 기록까지 잃지 않게요.
+ */
+export function askDeleteRoom(roomName: string, spotCount: number, recordCount: number): Promise<DeleteRoomChoice> {
   const title = `‘${roomName}’을(를) 삭제할까요?`;
-  const message =
-    recordCount > 0
-      ? `여기에 넣어 둔 물건 기록 ${recordCount}개도 사진과 함께 모두 지워져요. 되돌릴 수 없어요.`
-      : spotCount > 0
-        ? `수납장 ${spotCount}개도 같이 지워져요.`
-        : undefined;
-  const yesLabel = recordCount > 0 ? '물건까지 모두 삭제' : '방 삭제';
-  if (Platform.OS === 'web') {
-    return showDialog(title, message, [{ label: '삭제 안 함', value: false, kind: 'cancel' }, { label: yesLabel, value: true, kind: 'destructive' }], false);
+  const cancel = { label: '삭제 안 함', value: 'cancel' as const, kind: 'cancel' as const };
+
+  if (recordCount > 0) {
+    const message =
+      `여기에 넣어 둔 물건 기록이 ${recordCount}개 있어요. ` +
+      '방만 지우면 기록은 사진과 위치 이름 그대로 남아요. 물건까지 지우면 사진도 모두 지워지고 되돌릴 수 없어요.';
+    const keep = { label: '방만 삭제 (기록은 남김)', value: 'room' as const };
+    const all = { label: '물건까지 모두 삭제', value: 'all' as const, kind: 'destructive' as const };
+    if (Platform.OS === 'web') return showDialog<DeleteRoomChoice>(title, message, [keep, all, cancel], 'cancel');
+    return new Promise((resolve) => {
+      Alert.alert(
+        title,
+        message,
+        [
+          { text: keep.label, onPress: () => resolve('room') },
+          { text: all.label, style: 'destructive', onPress: () => resolve('all') },
+          { text: cancel.label, style: 'cancel', onPress: () => resolve('cancel') },
+        ],
+        { cancelable: true, onDismiss: () => resolve('cancel') },
+      );
+    });
   }
+
+  const message = spotCount > 0 ? `수납장 ${spotCount}개도 같이 지워져요.` : undefined;
+  const yes = { label: '방 삭제', value: 'room' as const, kind: 'destructive' as const };
+  if (Platform.OS === 'web') return showDialog<DeleteRoomChoice>(title, message, [cancel, yes], 'cancel');
   return new Promise((resolve) => {
     Alert.alert(
       title,
       message,
       [
-        { text: '삭제 안 함', style: 'cancel', onPress: () => resolve(false) },
-        { text: yesLabel, style: 'destructive', onPress: () => resolve(true) },
+        { text: cancel.label, style: 'cancel', onPress: () => resolve('cancel') },
+        { text: yes.label, style: 'destructive', onPress: () => resolve('room') },
       ],
-      { cancelable: true, onDismiss: () => resolve(false) },
+      { cancelable: true, onDismiss: () => resolve('cancel') },
     );
   });
 }
