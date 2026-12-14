@@ -35,6 +35,8 @@ export function normalize(s: string) {
 
 export function expandQuery(query: string): string[] {
   const q = normalize(query);
+  // 빈 문자열은 모든 낱말에 포함돼서, 그대로 두면 동의어 묶음을 다 끌어와요
+  if (!q) return [];
   const terms = new Set([q]);
   for (const group of SYNONYM_GROUPS) {
     if (group.some((w) => normalize(w).includes(q) || q.includes(normalize(w)))) {
@@ -47,6 +49,8 @@ export function expandQuery(query: string): string[] {
 /** 검색어에 대해 다른 이름 후보 (결과가 없을 때 제안) */
 export function relatedNames(query: string): string[] {
   const q = normalize(query);
+  // 빈 문자열은 모든 낱말에 포함돼서, 그대로 두면 동의어 묶음을 다 끌어와요
+  if (!q) return [];
   const names: string[] = [];
   for (const group of SYNONYM_GROUPS) {
     if (!group.some((w) => normalize(w).includes(q) || q.includes(normalize(w)))) continue;
