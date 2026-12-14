@@ -1,6 +1,8 @@
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
+
+import { Text } from '@/components/text';
 
 import { roomMode, usePlaces } from '@/lib/places-context';
 import { useRecords } from '@/lib/records-context';
@@ -36,7 +38,7 @@ export function RoomOverview() {
     return (
       <View style={styles.card}>
         <Text style={{ fontSize: 16, fontWeight: '700', color: C.text }}>우리집 방을 만들어 두세요</Text>
-        <Text style={{ fontSize: 15, color: C.muted, lineHeight: 22 }}>
+        <Text style={{ fontSize: 13, color: C.muted, lineHeight: 19 }}>
           수납장 그림을 방처럼 늘어놓으면, 어디에 뭐가 있는지 한눈에 보고 수납장을 눌러 바로 기록할 수 있어요.
         </Text>
         <Button label="방 만들기" variant="soft" onPress={() => router.push('/places/new')} />
@@ -54,7 +56,7 @@ export function RoomOverview() {
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <SectionTitle>우리집 한눈에</SectionTitle>
         <Pressable accessibilityRole="button" onPress={edit} style={{ minHeight: hit.min, justifyContent: 'center', paddingHorizontal: 4 }}>
-          <Text style={{ fontSize: 15, fontWeight: '600', color: C.textSub }}>{room.name} 고치기 ›</Text>
+          <Text style={{ fontSize: 14, fontWeight: '600', color: C.textSub }}>{room.name} 고치기 ›</Text>
         </Pressable>
       </View>
 
@@ -81,7 +83,7 @@ export function RoomOverview() {
           photoActionLabel={`${room.name} 사진 크게 보기`}
           corner={
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, minHeight: 30, borderRadius: 15, backgroundColor: C.surface }}>
-              <Text style={{ fontSize: 15, fontWeight: '700', color: C.text }}>⤢ 크게 보기</Text>
+              <Text style={{ fontSize: 13, fontWeight: '700', color: C.text }}>⤢ 크게 보기</Text>
             </View>
           }
         />
@@ -90,7 +92,7 @@ export function RoomOverview() {
       )}
 
       {roomSpots.length > 0 ? (
-        <Text style={{ fontSize: 15, color: C.muted, textAlign: 'center' }}>
+        <Text style={{ fontSize: 13, color: C.muted, textAlign: 'center' }}>
           수납장을 누르면 칸마다 뭐가 있는지 보고, 바로 넣을 수 있어요.
         </Text>
       ) : null}
@@ -105,7 +107,7 @@ function EmptyRoom({ text, action, onPress }: { text: string; action: string; on
   const styles = useStyles();
   return (
     <View style={styles.card}>
-      <Text style={{ fontSize: 15, color: C.text, lineHeight: 22 }}>{text}</Text>
+      <Text style={{ fontSize: 14, color: C.text, lineHeight: 21 }}>{text}</Text>
       <Button label={action} variant="soft" onPress={onPress} />
     </View>
   );

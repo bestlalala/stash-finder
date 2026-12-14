@@ -1,4 +1,6 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+
+import { Text } from '@/components/text';
 
 import { router } from 'expo-router';
 
@@ -48,7 +50,7 @@ const useS = makeStyles((C) =>
   header: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 12, paddingVertical: 8 },
   back: { width: hit.min, height: hit.min, alignItems: 'center', justifyContent: 'center' },
   title: { fontSize: 18, fontWeight: '700', color: C.text },
-  subtitle: { fontSize: 15, color: C.muted },
+  subtitle: { fontSize: 13, color: C.muted },
   help: { width: 32, height: 32, borderRadius: 16, borderWidth: 1.5, borderColor: C.line, backgroundColor: C.surface, alignItems: 'center', justifyContent: 'center' },
   helpText: { fontSize: 16, fontWeight: '800', color: C.text },
   }),

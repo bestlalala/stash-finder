@@ -1,5 +1,7 @@
 import { Image } from 'expo-image';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+
+import { Text } from '@/components/text';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 
 import { camera, hit, type } from '@/theme/tokens';

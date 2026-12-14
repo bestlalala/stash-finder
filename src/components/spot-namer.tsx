@@ -1,5 +1,7 @@
 import { useState } from 'react';
-import { Text, TextInput, View } from 'react-native';
+import { View } from 'react-native';
+
+import { Text, TextInput } from '@/components/text';
 
 import { getFurniture } from '@/lib/furniture';
 
@@ -47,7 +49,7 @@ export function SpotNamer({
   return (
     <View style={[styles.card, { gap: 12 }]}>
       <Text style={{ fontSize: 15, fontWeight: '700', color: C.text }}>{title}</Text>
-      <Text style={{ fontSize: 15, color: C.muted }}>집에 있는 것과 비슷한 모양을 고르면 칸까지 기록할 수 있어요.</Text>
+      <Text style={{ fontSize: 13, color: C.muted }}>집에 있는 것과 비슷한 모양을 고르면 칸까지 기록할 수 있어요.</Text>
       <FurniturePicker value={furniture} onChange={pickFurniture} />
       <TextInput
         value={name}

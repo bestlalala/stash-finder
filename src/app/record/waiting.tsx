@@ -1,5 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
+
+import { Text } from '@/components/text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AiStatusLine, MemoBox } from '@/components/memo-box';
@@ -62,7 +64,7 @@ export default function Waiting() {
           <TagEditor tags={record.tags} onChange={(tags) => updateRecord(record.id, { tags })} />
           <AiStatusLine record={record} />
           {record.aiStatus === 'done' ? (
-            <Text style={{ fontSize: 15, color: C.muted }}>사진에 보이는 것만 적어요. 틀린 건 눌러서 빼 주세요.</Text>
+            <Text style={{ fontSize: 12, color: C.muted }}>사진에 보이는 것만 적어요. 틀린 건 눌러서 빼 주세요.</Text>
           ) : null}
         </View>
         <MemoBox record={record} />
@@ -70,7 +72,7 @@ export default function Waiting() {
       {placed ? (
         <View style={{ padding: 20, gap: 12 }}>
           <View style={[styles.card, { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12 }]}>
-            <Text style={{ fontSize: 15, color: C.muted }}>넣을 곳</Text>
+            <Text style={{ fontSize: 13, color: C.muted }}>넣을 곳</Text>
             <Text style={{ flex: 1, fontSize: 16, fontWeight: '600', color: C.text }} numberOfLines={1}>
               {record.location}
             </Text>
@@ -97,7 +99,7 @@ export default function Waiting() {
         </View>
       ) : (
         <View style={{ padding: 20, gap: 8 }}>
-          <Text style={{ fontSize: 15, color: C.muted, textAlign: 'center' }}>
+          <Text style={{ fontSize: 14, color: C.muted, textAlign: 'center' }}>
             ‘나중에’를 누르면 홈에 ‘위치 사진 남음’으로 남아요.
           </Text>
           <ActionRow

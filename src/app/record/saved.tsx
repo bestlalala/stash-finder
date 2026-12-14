@@ -1,6 +1,8 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
+
+import { Text } from '@/components/text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { PlaceView } from '@/components/place-view';
@@ -100,7 +102,7 @@ export default function Saved() {
 
           {record.memo.trim() ? (
             <View style={styles.card}>
-              <Text style={{ fontSize: 15, color: C.muted }}>메모</Text>
+              <Text style={{ fontSize: 13, color: C.muted }}>메모</Text>
               <Text style={{ fontSize: 16, color: C.text, lineHeight: 24 }}>{record.memo.trim()}</Text>
             </View>
           ) : null}
@@ -114,16 +116,16 @@ export default function Saved() {
           </View>
 
           <View style={{ gap: 4 }}>
-            <Text style={{ fontSize: 15, color: C.muted }}>
+            <Text style={{ fontSize: 14, color: C.muted }}>
               넣은 날 · {date(record.createdAt)} ({timeAgo(record.createdAt)})
             </Text>
-            <Text style={{ fontSize: 15, color: C.muted }}>
+            <Text style={{ fontSize: 14, color: C.muted }}>
               {record.confirmedAt ? `마지막으로 확인한 날 · ${date(record.confirmedAt)}` : '아직 확인한 적 없어요'}
             </Text>
           </View>
 
           {confirmed ? (
-            <Text style={{ fontSize: 15, color: C.text, textAlign: 'center', paddingVertical: 14 }}>
+            <Text style={{ fontSize: 14, color: C.text, textAlign: 'center', paddingVertical: 14 }}>
               ✓ 확인했어요. 기록 날짜를 오늘로 바꿨어요.
             </Text>
           ) : (
@@ -153,7 +155,7 @@ export default function Saved() {
           {record.locationPhotoUri ? <Photo uri={record.locationPhotoUri} label="위치" size={64} /> : null}
           <View style={{ flex: 1 }}>
             <Text style={{ fontSize: 18, fontWeight: '700', color: C.text }}>{justSaved ? '✓ 저장했어요' : '기록 수정'}</Text>
-            <Text style={{ fontSize: 15, color: askName ? C.warnText : C.muted }}>
+            <Text style={{ fontSize: 13, color: askName ? C.warnText : C.muted }}>
               {askName ? '물건 이름만 하나 적어 주세요.' : justSaved ? '아래는 확인만 하세요.' : '고친 내용은 바로 저장돼요.'}
             </Text>
           </View>

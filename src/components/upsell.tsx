@@ -1,5 +1,7 @@
 import { router } from 'expo-router';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+
+import { Text } from '@/components/text';
 
 import { Button, useStyles } from './ui';
 import { useColors } from '@/theme/theme';
@@ -12,7 +14,7 @@ export function UpsellNotice({ title, body, reason }: { title: string; body: str
     <View style={[styles.card, { backgroundColor: C.warnSoft, borderColor: C.warnSoft }]}>
       <View style={{ gap: 4 }}>
         <Text style={{ fontSize: 15, fontWeight: '700', color: C.text }}>{title}</Text>
-        <Text style={{ fontSize: 15, color: C.text, lineHeight: 22 }}>{body}</Text>
+        <Text style={{ fontSize: 13, color: C.text, lineHeight: 19 }}>{body}</Text>
       </View>
       <Button
         label="플러스 알아보기"

@@ -1,7 +1,9 @@
 import { useLocalSearchParams } from 'expo-router';
 import { openBrowserAsync } from 'expo-web-browser';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+
+import { Text } from '@/components/text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ScreenHeader } from '@/components/screen-header';
@@ -82,7 +84,7 @@ export default function Plus() {
               <Text style={{ fontSize: 16, color: C.accent, fontWeight: '700' }}>✓</Text>
               <View style={{ flex: 1, gap: 2 }}>
                 <Text style={{ fontSize: 15, fontWeight: '700', color: C.text }}>{b.title}</Text>
-                <Text style={{ fontSize: 15, color: C.muted }}>{b.body}</Text>
+                <Text style={{ fontSize: 13, color: C.muted }}>{b.body}</Text>
               </View>
             </View>
           ))}
@@ -105,11 +107,11 @@ export default function Plus() {
                     <Text style={{ fontSize: 16, fontWeight: '700', color: C.text }}>{p.title}</Text>
                     {p.badge ? (
                       <View style={s.badge}>
-                        <Text style={{ fontSize: 13, fontWeight: '700', color: C.onAccent }}>{p.badge}</Text>
+                        <Text style={{ fontSize: 11, fontWeight: '700', color: C.onAccent }}>{p.badge}</Text>
                       </View>
                     ) : null}
                   </View>
-                  {p.note ? <Text style={{ fontSize: 15, color: C.muted }}>{p.note}</Text> : null}
+                  {p.note ? <Text style={{ fontSize: 12, color: C.muted }}>{p.note}</Text> : null}
                 </View>
                 <Text style={{ fontSize: 16, fontWeight: '700', color: C.text }}>{p.price}</Text>
               </Pressable>
@@ -125,7 +127,7 @@ export default function Plus() {
             style={[styles.card, { flexDirection: 'row', alignItems: 'center', padding: 14 }]}>
             <View style={{ flex: 1, gap: 2 }}>
               <Text style={{ fontSize: 15, fontWeight: '700', color: C.text }}>{PRODUCTS.remove_ads.title}</Text>
-              <Text style={{ fontSize: 15, color: C.muted }}>구독 없이 {PRODUCTS.remove_ads.note}</Text>
+              <Text style={{ fontSize: 12, color: C.muted }}>구독 없이 {PRODUCTS.remove_ads.note}</Text>
             </View>
             <Text style={{ fontSize: 15, fontWeight: '700', color: C.text }}>{PRODUCTS.remove_ads.price} ›</Text>
           </Pressable>
@@ -176,6 +178,6 @@ const useS = makeStyles((C) =>
   radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: C.line, alignItems: 'center', justifyContent: 'center' },
   radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: C.accent },
   badge: { paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6, backgroundColor: C.accent },
-  legal: { fontSize: 15, color: C.muted, lineHeight: 22 },
+  legal: { fontSize: 11, color: C.muted, lineHeight: 16 },
   }),
 );

@@ -1,6 +1,8 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
+
+import { Text, TextInput } from '@/components/text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ScreenHeader } from '@/components/screen-header';
@@ -78,7 +80,7 @@ export default function NewRoom() {
               <Chip key={n} label={n} selected={n === trimmed} onPress={() => setName(n)} />
             ))}
           </View>
-          {taken ? <Text style={{ fontSize: 15, color: C.warnText }}>같은 이름의 방이 이미 있어요.</Text> : null}
+          {taken ? <Text style={{ fontSize: 12, color: C.warnText }}>같은 이름의 방이 이미 있어요.</Text> : null}
         </View>
 
         <View style={{ gap: 10 }}>
@@ -102,7 +104,7 @@ export default function NewRoom() {
         {mode === 'photo' ? (
         <View style={{ gap: 10 }}>
           <SectionTitle>방 전체 사진</SectionTitle>
-          <Text style={{ fontSize: 15, color: C.muted }}>수납장이 한눈에 보이게 가로로 넓게 찍어 주세요. 나중에 찍어도 돼요.</Text>
+          <Text style={{ fontSize: 13, color: C.muted }}>수납장이 한눈에 보이게 가로로 넓게 찍어 주세요. 나중에 찍어도 돼요.</Text>
           {photoUri ? <Photo uri={photoUri} style={{ width: '100%', aspectRatio: 4 / 3 }} /> : null}
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <Button label={photoUri ? '다시 찍기' : '사진 찍기'} variant="soft" style={{ flex: 1 }} onPress={() => choose('camera')} />
@@ -131,7 +133,7 @@ function ModeCard({ selected, title, body, onPress }: { selected: boolean; title
         { flex: 1, gap: 4, padding: 14, borderWidth: 1.5, borderColor: selected ? C.accent : C.line },
       ]}>
       <Text style={{ fontSize: 15, fontWeight: '700', color: selected ? C.accentPressed : C.text }}>{title}</Text>
-      <Text style={{ fontSize: 15, color: C.muted, lineHeight: 22 }}>{body}</Text>
+      <Text style={{ fontSize: 12, color: C.muted, lineHeight: 17 }}>{body}</Text>
     </Pressable>
   );
 }

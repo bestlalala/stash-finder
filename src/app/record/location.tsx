@@ -1,6 +1,8 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+
+import { Text } from '@/components/text';
 
 import { CameraScreen } from '@/components/camera-screen';
 import { Chip, Photo } from '@/components/ui';
@@ -182,7 +184,7 @@ const useS = makeStyles((C) =>
     alignItems: 'center',
     gap: 10,
   },
-  suggestLabel: { color: camera.textSub, fontSize: 15 },
+  suggestLabel: { color: camera.textSub, fontSize: 13 },
   suggestValue: { color: camera.text, fontSize: 16, fontWeight: '600' },
   suggestAction: { color: C.onAccent, backgroundColor: C.accent, fontSize: 15, fontWeight: '700', paddingHorizontal: 14, paddingVertical: 8, borderRadius: 10, overflow: 'hidden' },
   itemRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginHorizontal: 16, marginTop: 12 },

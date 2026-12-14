@@ -1,5 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+
+import { Text } from '@/components/text';
 
 import { CameraScreen } from '@/components/camera-screen';
 import { goBack } from '@/lib/nav';

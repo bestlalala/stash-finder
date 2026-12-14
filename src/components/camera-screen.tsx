@@ -2,7 +2,9 @@ import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+
+import { Text } from '@/components/text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { camera, hit } from '@/theme/tokens';
@@ -166,6 +168,6 @@ const useS = makeStyles((C) =>
   side: { width: 80, alignItems: 'center', gap: 6 },
   sideIcon: { width: 48, height: 48, borderRadius: 14, borderWidth: 1.5, borderColor: camera.track, alignItems: 'center', justifyContent: 'center' },
   sideGlyph: { color: camera.text, fontSize: 20 },
-  sideText: { color: camera.text, fontSize: 15 },
+  sideText: { color: camera.text, fontSize: 13 },
   }),
 );

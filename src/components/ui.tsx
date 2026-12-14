@@ -1,6 +1,8 @@
 import { Image } from 'expo-image';
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+
+import { Text, TextInput } from '@/components/text';
 
 import { makeStyles, useColors, type Colors } from '@/theme/theme';
 import { camera, hit, radius, type } from '@/theme/tokens';
@@ -102,6 +104,7 @@ export function Chip({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={onRemove ? `${label} 빼기` : label}
+      accessibilityState={selected === undefined ? undefined : { selected }}
       onPress={onRemove ?? onPress}
       style={[
         styles.chip,
@@ -242,7 +245,7 @@ export const useStyles = makeStyles((C) =>
     paddingHorizontal: 10,
     paddingVertical: 4,
   },
-  photoLabelText: { fontSize: 15, lineHeight: 22, fontWeight: '700', color: camera.text },
+  photoLabelText: { fontSize: 13, lineHeight: 18, fontWeight: '700', color: camera.text },
   section: { ...type.caption, fontWeight: '700', color: C.textSub },
   card: { backgroundColor: C.surface, borderRadius: radius.card, borderWidth: 1, borderColor: C.line, padding: 20, gap: 12 },
 }),

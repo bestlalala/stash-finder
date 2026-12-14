@@ -1,6 +1,8 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
+
+import { Text } from '@/components/text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { FurnitureView } from '@/components/furniture-view';
@@ -98,7 +100,7 @@ export default function RoomDetail() {
               onDragChange={(dragging) => setScrollOn(!dragging)}
               contentsOf={undefined}
             />
-            <Text style={{ fontSize: 15, color: C.muted, textAlign: 'center', lineHeight: 22 }}>
+            <Text style={{ fontSize: 13, color: C.muted, textAlign: 'center', lineHeight: 19 }}>
               {spots.length > 0
                 ? '끌어서 옮겨요. 다른 수납장이나 벽에 맞으면 선이 나타나고 딱 붙어요.'
                 : '아래 + 수납장 추가로 집에 있는 수납장을 놓아 보세요.'}
@@ -165,7 +167,7 @@ export default function RoomDetail() {
             />
           ) : null}
           {!isDrawing && room.photoUri ? (
-            <Text style={{ fontSize: 15, color: editing.x === null ? C.warnText : C.muted, textAlign: 'center' }}>
+            <Text style={{ fontSize: 13, color: editing.x === null ? C.warnText : C.muted, textAlign: 'center' }}>
               {editing.x === null ? '사진에서 이 수납장 자리를 눌러 핀을 꽂아 주세요' : '사진을 누르면 핀이 그 자리로 옮겨져요'}
             </Text>
           ) : null}
@@ -205,7 +207,7 @@ export default function RoomDetail() {
                 {sp.furniture ? <FurnitureView furnitureId={sp.furniture} size={36} compact /> : null}
                 <Text style={{ fontSize: 15, color: C.text, flex: 1 }}>
                   {sp.x === null ? '·' : `${i + 1}.`} {sp.name}{' '}
-                  <Text style={{ color: sp.x === null ? C.warnText : C.muted, fontSize: 15 }}>
+                  <Text style={{ color: sp.x === null ? C.warnText : C.muted, fontSize: 13 }}>
                     {sp.x === null ? '· 사진에 자리 없음' : `· 기록 ${usedCount(sp.id)}건`}
                   </Text>
                 </Text>
@@ -304,7 +306,7 @@ function NudgePad({
       <View style={{ flex: 1, gap: 8 }}>
         <View style={{ gap: 2 }}>
           <Text style={{ fontSize: 15, fontWeight: '700', color: C.text }}>위치와 크기</Text>
-          <Text style={{ fontSize: 15, color: C.muted, lineHeight: 22 }}>
+          <Text style={{ fontSize: 13, color: C.muted, lineHeight: 19 }}>
             모서리의 ⤡ 를 끌어도 크기가 바뀌어요.
           </Text>
         </View>
@@ -313,7 +315,7 @@ function NudgePad({
           {sizeKey('＋', '크게', () => onScale(1.1))}
           {resized ? (
             <Pressable accessibilityRole="button" onPress={onResetSize} style={{ minHeight: hit.min, width: '100%', justifyContent: 'center' }}>
-              <Text style={{ fontSize: 15, fontWeight: '600', color: C.textSub }}>원래 크기로 ›</Text>
+              <Text style={{ fontSize: 13, fontWeight: '600', color: C.textSub }}>원래 크기로 ›</Text>
             </Pressable>
           ) : null}
         </View>
