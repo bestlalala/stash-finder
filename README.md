@@ -44,7 +44,7 @@ npm run web        # 브라우저 (카메라 없이 화면만 확인할 때)
 | `src/lib/billing.ts` | 스토어 결제. **지금은 모의 구현** (개발 빌드에서만 결제 성공) |
 | `src/lib/entitlements-context.tsx` | 플러스·광고 제거 여부, 이번 달 AI 사용량 |
 | `src/components/ad-slot.tsx` | 광고 자리. **지금은 자체 광고** |
-| `src/app/plus.tsx`, `src/app/settings.tsx` | 페이월, 내 플랜 |
+| `src/app/plus.tsx`, `src/app/settings.tsx` | 페이월, 설정 |
 
 ## 다음 단계
 

@@ -27,7 +27,7 @@ const TEXT_SIZES: { value: TextSize; label: string }[] = [
   { value: 'large', label: '크게' },
 ];
 
-/** 내 플랜: 지금 요금제, 이번 달 사용량, 구매 복원 */
+/** 설정: 지금 요금제, 이번 달 사용량, 구매 복원, AI 태그, 글자 크기 */
 export default function Settings() {
   const C = useColors();
   const styles = useStyles();
@@ -45,7 +45,7 @@ export default function Settings() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }}>
-      <ScreenHeader title="내 플랜" />
+      <ScreenHeader title="설정" />
       <ScrollView contentContainerStyle={{ padding: 20, paddingTop: 8, gap: 20 }}>
         <View style={styles.card}>
           <Text style={{ fontSize: 13, color: C.muted }}>지금 쓰는 요금제</Text>

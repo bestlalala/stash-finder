@@ -19,7 +19,6 @@ import { Reflow, ReflowSignal } from '@/components/reflow';
 import { ArtStrip } from '@/components/step-art';
 import { RoomOverview } from '@/components/room-overview';
 import { ActionRow, Button, Photo, PressScale, SectionTitle, useStyles } from '@/components/ui';
-import { useEntitlements } from '@/lib/entitlements-context';
 import { usePlaces } from '@/lib/places-context';
 import { useRecords } from '@/lib/records-context';
 import { displayName, findWantedMatch, needsName, timeAgo } from '@/lib/search';
@@ -56,7 +55,6 @@ export default function Home() {
   const enter = useEnter();
   const { ready, records, wanted } = useRecords();
   const { rooms } = usePlaces();
-  const { isPlus } = useEntitlements();
   const [query, setQuery] = useState('');
   // 물건 사진만 찍고 위치 사진을 아직 안 찍은 기록
   const pending = records.filter((r) => r.status === 'pending_location' && r.itemPhotoUri);
@@ -84,10 +82,10 @@ export default function Home() {
                   <Text style={{ fontSize: 17, fontWeight: '800', color: C.text }}>?</Text>
                 </PressScale>
                 <PressScale accessibilityRole="button" onPress={() => router.push('/places')} scaleTo={0.95} style={s.placesBtn}>
-                  <Text style={{ fontSize: 14, fontWeight: '600', color: C.text }}>방 · 핀 관리</Text>
+                  <Text style={{ fontSize: 14, fontWeight: '600', color: C.text }}>우리집 공간</Text>
                 </PressScale>
                 <PressScale accessibilityRole="button" onPress={() => router.push('/settings')} scaleTo={0.95} style={s.placesBtn}>
-                  <Text style={{ fontSize: 14, fontWeight: '600', color: isPlus ? C.accentPressed : C.text }}>{isPlus ? '플러스' : '내 플랜'}</Text>
+                  <Text style={{ fontSize: 14, fontWeight: '600', color: C.text }}>설정</Text>
                 </PressScale>
               </View>
             </View>
@@ -193,7 +191,9 @@ export default function Home() {
         onPress={() => router.push('/record/item')}
         scaleTo={0.92}
         style={s.fab}>
-        <Text style={{ color: C.onAccent, fontSize: 30, lineHeight: 32 }}>+</Text>
+        {/* + 만 두면 뭘 하는 버튼인지 알기 어려워서 글자를 같이 둬요 */}
+        <Text style={{ color: C.onAccent, fontSize: 26, lineHeight: 30, fontWeight: '600' }}>+</Text>
+        <Text style={{ color: C.onAccent, fontSize: 18, fontWeight: '700' }}>넣기</Text>
       </PressScale>
     </SafeAreaView>
   );
@@ -345,10 +345,12 @@ const useS = makeStyles((C) =>
     position: 'absolute',
     right: 20,
     bottom: 36,
-    width: 64,
-    height: 64,
-    borderRadius: 32,
+    minHeight: 60,
+    paddingHorizontal: 22,
+    borderRadius: 30,
     backgroundColor: C.accent,
+    flexDirection: 'row',
+    gap: 6,
     alignItems: 'center',
     justifyContent: 'center',
     boxShadow: shadow.float,
