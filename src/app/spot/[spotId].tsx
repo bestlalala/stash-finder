@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 
 import { Text } from '@/components/text';
+import Animated, { FadeIn, FadeOut, LayoutAnimationConfig, LinearTransition } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { FurnitureView } from '@/components/furniture-view';
@@ -12,7 +13,7 @@ import { findCell } from '@/lib/furniture';
 import { usePlaces } from '@/lib/places-context';
 import { useRecords } from '@/lib/records-context';
 import { displayName, timeAgo } from '@/lib/search';
-import { cellSummary, spotContents } from '@/lib/stash-map';
+import { cellSummary, photoOf, spotContents } from '@/lib/stash-map';
 import { useColors } from '@/theme/theme';
 
 /** 수납장 하나: 칸마다 뭐가 들어 있는지 보고, 여기에 바로 넣을 물건을 찍어요 */
@@ -36,7 +37,12 @@ export default function SpotDetail() {
     );
   }
 
-  const { photos, counts } = cellSummary(contents);
+  const { counts } = cellSummary(contents);
+  // 칸을 열면 안에서 올라오는 사진들 (최근 것부터)
+  const inside: Record<string, string[]> = {};
+  for (const [id, list] of Object.entries(contents.byCell)) {
+    inside[id] = list.map(photoOf).filter((u): u is string => !!u);
+  }
   const cell = findCell(spot.furniture, cellId);
   const list = cell ? (contents.byCell[cell.id] ?? []) : contents.all;
 
@@ -62,50 +68,55 @@ export default function SpotDetail() {
               furnitureId={spot.furniture}
               size={280}
               selectedCellId={cellId}
-              cellPhotos={photos}
+              openCellId={cellId}
+              openPhotos={inside}
               cellCounts={counts}
               onPressCell={(c) => setCellId((cur) => (cur === c.id ? null : c.id))}
             />
-            <Text style={{ fontSize: 13, color: C.muted, marginTop: 12, textAlign: 'center' }}>
-              {cell ? `‘${cell.label}’만 보고 있어요. 다시 누르면 전체를 봐요.` : '칸을 누르면 그 칸에 넣은 것만 볼 수 있어요.'}
+            <Text style={{ fontSize: 15, color: C.textSub, marginTop: 20, textAlign: 'center' }}>
+              {cell ? `‘${cell.label}’ 열림 · 다시 누르면 닫혀요.` : '칸을 누르면 열어서 안에 넣은 걸 볼 수 있어요.'}
             </Text>
           </View>
         ) : null}
 
-        <View style={{ gap: 10 }}>
-          <SectionTitle>
-            {cell ? `${cell.label} · ${list.length}건` : `여기에 넣은 것 ${contents.total}건`}
-          </SectionTitle>
-          {list.length === 0 ? (
-            <View style={styles.card}>
-              <Text style={{ fontSize: 15, color: C.text, lineHeight: 22 }}>
-                {cell ? '이 칸은 아직 비어 있어요.' : '아직 넣은 물건이 없어요.'}
-              </Text>
-              <Text style={{ fontSize: 13, color: C.muted }}>아래 버튼으로 물건을 찍으면 여기에 쌓여요.</Text>
-            </View>
-          ) : (
-            list.map((r) => (
-              <Pressable
-                key={r.id}
-                accessibilityRole="button"
-                onPress={() => router.push({ pathname: '/record/saved', params: { id: r.id } })}
-                style={[styles.card, { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12 }]}>
-                <Photo uri={r.itemPhotoUri ?? r.locationPhotoUri} size={56} />
-                <View style={{ flex: 1, gap: 2 }}>
-                  <Text style={{ fontSize: 16, fontWeight: '600', color: C.text }} numberOfLines={1}>
-                    {displayName(r) ?? '이름 없음'}
-                  </Text>
-                  <Text style={{ fontSize: 13, color: C.muted }} numberOfLines={1}>
-                    {findCell(spot.furniture, r.cellId)?.label ?? (spot.furniture ? '칸 미정' : '')}
-                    {spot.furniture ? ' · ' : ''}
-                    {timeAgo(r.createdAt)}
-                  </Text>
-                </View>
-                <Text style={{ fontSize: 20, color: C.muted }}>›</Text>
-              </Pressable>
-            ))
-          )}
-        </View>
+        {/* 처음 열 때는 목록이 그냥 있고, 칸을 바꿀 때만 바뀐 만큼 움직여요 */}
+        <LayoutAnimationConfig skipEntering>
+          <View style={{ gap: 10 }}>
+            <SectionTitle>
+              {cell ? `${cell.label} · ${list.length}건` : `여기에 넣은 것 ${contents.total}건`}
+            </SectionTitle>
+            {list.length === 0 ? (
+              <View style={styles.card}>
+                <Text style={{ fontSize: 15, color: C.text, lineHeight: 22 }}>
+                  {cell ? '이 칸은 아직 비어 있어요.' : '아직 넣은 물건이 없어요.'}
+                </Text>
+                <Text style={{ fontSize: 13, color: C.muted }}>아래 버튼으로 물건을 찍으면 여기에 쌓여요.</Text>
+              </View>
+            ) : (
+              list.map((r) => (
+                <Animated.View key={r.id} entering={FadeIn.duration(200)} exiting={FadeOut.duration(120)} layout={LinearTransition.duration(250)}>
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => router.push({ pathname: '/record/saved', params: { id: r.id } })}
+                    style={[styles.card, { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12 }]}>
+                    <Photo uri={r.itemPhotoUri ?? r.locationPhotoUri} size={56} />
+                    <View style={{ flex: 1, gap: 2 }}>
+                      <Text style={{ fontSize: 16, fontWeight: '600', color: C.text }} numberOfLines={1}>
+                        {displayName(r) ?? '이름 없음'}
+                      </Text>
+                      <Text style={{ fontSize: 13, color: C.muted }} numberOfLines={1}>
+                        {findCell(spot.furniture, r.cellId)?.label ?? (spot.furniture ? '칸 미정' : '')}
+                        {spot.furniture ? ' · ' : ''}
+                        {timeAgo(r.createdAt)}
+                      </Text>
+                    </View>
+                    <Text style={{ fontSize: 20, color: C.muted }}>›</Text>
+                  </Pressable>
+                </Animated.View>
+              ))
+            )}
+          </View>
+        </LayoutAnimationConfig>
       </ScrollView>
       <View style={{ padding: 20 }}>
         <Button

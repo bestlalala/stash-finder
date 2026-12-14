@@ -1,13 +1,23 @@
 import { Image } from 'expo-image';
-import { useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import Animated, {
+  interpolate,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withSpring,
+  type SharedValue,
+} from 'react-native-reanimated';
 
-import { FURNITURE, getFurniture, type FurnitureCell } from '@/lib/furniture';
+import { FURNITURE, getFurniture, type CellKind, type FurnitureCell } from '@/lib/furniture';
 import { makeStyles, useColors } from '@/theme/theme';
+import { motion, shadow } from '@/theme/tokens';
 
-
+import { DropPin } from './pin-drop';
 
 // 그리기 규칙(디자인 캔버스 '수납장 일러스트'): 몸통 2px · 칸 1.5px 선, 서랍/선반/문 색 3종, 그림자·나뭇결 없음 — 선은 C.stroke
+// 열리는 그림(openCellId)일 때만 움직여요: 서랍은 앞으로 빠지고, 문은 경첩 쪽으로 돌아 열리고, 선반은 안쪽만 보여요.
 
 type Props = {
   furnitureId: string;
@@ -30,10 +40,42 @@ type Props = {
   cellPhotos?: Record<string, string>;
   /** 칸 id → 넣은 개수. 2개 이상이면 숫자 표시 */
   cellCounts?: Record<string, number>;
+  /**
+   * 열어 둘 칸. 이 값을 넘기면(null 포함) 칸이 진짜 가구처럼 열리고 닫히는 그림이 돼요.
+   * 넘기지 않으면 예전처럼 움직임 없는 그림이에요 (썸네일·온보딩 등).
+   */
+  openCellId?: string | null;
+  /** 칸 id → 열었을 때 안에서 올라오는 사진 (최근 것부터, 3장까지 보여요) */
+  openPhotos?: Record<string, string[]>;
+  /** 이 칸 위로 핀이 떨어져 꽂혀요 (검색 결과) */
+  pinCellId?: string | null;
 };
 
+/** 서랍을 열면 앞판이 칸 높이의 이만큼 내려가요 */
+const DRAWER_PULL = 0.42;
+/** 문이 열리는 각도 */
+const DOOR_SWING = 68;
+/** 열린 문·선반 위쪽 이름표 자리 */
+const LABEL_ROOM = 24;
+/** 칸 안 사진의 기울기. 같은 칸을 열 때마다 같은 모양이 되게 고정해요 */
+const TILT = [-7, 5, -2];
+
 /** 미리 그려둔 수납장 모양. 칸을 누를 수 있어요 */
-export function FurnitureView({ furnitureId, size, width, height, selectedCellId, onPressCell, compact, labels = 'selected', cellPhotos, cellCounts }: Props) {
+export function FurnitureView({
+  furnitureId,
+  size,
+  width,
+  height,
+  selectedCellId,
+  onPressCell,
+  compact,
+  labels = 'selected',
+  cellPhotos,
+  cellCounts,
+  openCellId,
+  openPhotos,
+  pinCellId,
+}: Props) {
   const s = useS();
   const preset = getFurniture(furnitureId);
   if (!preset) return null;
@@ -41,75 +83,261 @@ export function FurnitureView({ furnitureId, size, width, height, selectedCellId
   const w = stretched ? width : preset.aspect >= 1 ? size : size * preset.aspect;
   const h = stretched ? height : preset.aspect >= 1 ? size / preset.aspect : size;
   const pad = compact ? 3 : 6;
+  const openable = openCellId !== undefined && !compact;
 
   return (
     <View style={[s.frame, { width: w, height: h, padding: pad, gap: pad, borderRadius: compact ? 4 : 10 }, compact && { borderWidth: 1.5 }]}>
-      {preset.rows.map((row, ri) => (
-        <View key={ri} style={{ flex: row.flex, flexDirection: 'row', gap: pad }}>
-          {row.cells.map((cell, ci) => {
-            const selected = cell.id === selectedCellId;
-            const photo = cellPhotos?.[cell.id];
-            const count = cellCounts?.[cell.id] ?? 0;
-            const showLabel = !compact && labels !== 'none' && (labels === 'all' || selected);
-            const handleSide = row.cells.length === 2 ? (ci === 0 ? 'right' : 'left') : 'right';
-            return (
-              <Pressable
-                key={cell.id}
-                disabled={!onPressCell}
-                onPress={() => onPressCell?.(cell)}
-                accessibilityRole={onPressCell ? 'button' : undefined}
-                accessibilityLabel={onPressCell || !compact ? cell.label : undefined}
-                accessibilityState={onPressCell ? { selected } : undefined}
-                style={[
-                  s.cell,
-                  { flex: cell.flex ?? 1, borderRadius: compact ? 2 : 5 },
-                  compact && { borderWidth: 1 },
-                  s[cell.kind],
-                  selected && s.selected,
-                ]}>
-                {photo ? <Image source={{ uri: photo }} style={StyleSheet.absoluteFill} contentFit="cover" /> : null}
-                {/* 이름표를 쓰는 칸은 손잡이를 빼요. 작은 서랍에서 글자와 겹쳐요 */}
-                {cell.kind === 'drawer' && !photo && !showLabel ? (
-                  <View style={[s.drawerHandle, compact && { width: 8, height: 2, top: '40%' }, selected && s.handleSelected]} />
-                ) : null}
-                {cell.kind === 'door' && !photo ? (
-                  <View
-                    style={[
-                      s.doorKnob,
-                      { [handleSide]: compact ? 2 : 6 },
-                      compact && { width: 3, height: 3 },
-                      selected && s.handleSelected,
-                    ]}
-                  />
-                ) : null}
-                {cell.kind === 'shelf' && !compact && !photo ? <View style={[s.shelfLine, selected && s.handleSelected]} /> : null}
-                {showLabel ? (
-                  photo ? (
-                    <View style={s.labelOnPhoto}>
-                      <Text style={[s.label, selected && s.labelSelected]} numberOfLines={1}>
-                        {cell.label}
-                      </Text>
-                    </View>
-                  ) : (
-                    <Text
-                      style={[s.label, selected && s.labelSelected]}
-                      numberOfLines={1}>
-                      {cell.label}
-                    </Text>
-                  )
-                ) : null}
-                {count > 1 ? (
-                  <View style={[s.badge, compact && s.badgeSmall]} pointerEvents="none">
-                    <Text style={[s.badgeText, compact && { fontSize: 9, lineHeight: 11 }]}>{count}</Text>
-                  </View>
-                ) : null}
-                {count === 1 && !photo ? <View style={s.dot} pointerEvents="none" /> : null}
-              </Pressable>
-            );
-          })}
-        </View>
-      ))}
+      {preset.rows.map((row, ri) => {
+        // 열린 칸·핀이 있는 줄은 이웃 줄 위로 올라와야 빠진 서랍이 안 가려져요
+        const raised = row.cells.some((c) => c.id === openCellId || c.id === pinCellId);
+        return (
+          <View key={ri} style={{ flex: row.flex, flexDirection: 'row', gap: pad, zIndex: raised ? 2 : 1 }}>
+            {row.cells.map((cell, ci) => {
+              const selected = cell.id === selectedCellId;
+              const showLabel = !compact && labels !== 'none' && (labels === 'all' || selected);
+              const handleSide = row.cells.length === 2 ? (ci === 0 ? 'right' : 'left') : 'right';
+              const common = {
+                cell,
+                selected,
+                showLabel,
+                handleSide,
+                photo: cellPhotos?.[cell.id],
+                count: cellCounts?.[cell.id] ?? 0,
+                onPress: onPressCell ? () => onPressCell(cell) : undefined,
+              } as const;
+              return openable ? (
+                <OpeningCell
+                  key={cell.id}
+                  {...common}
+                  open={cell.id === openCellId}
+                  photos={openPhotos?.[cell.id] ?? []}
+                  pin={cell.id === pinCellId}
+                />
+              ) : (
+                <StillCell key={cell.id} {...common} compact={!!compact} />
+              );
+            })}
+          </View>
+        );
+      })}
     </View>
+  );
+}
+
+type CellProps = {
+  cell: FurnitureCell;
+  selected: boolean;
+  showLabel: boolean;
+  handleSide: 'left' | 'right';
+  photo?: string;
+  count: number;
+  onPress?: () => void;
+};
+
+/** 움직이지 않는 칸 (썸네일·고르기 화면) */
+function StillCell({ cell, selected, showLabel, handleSide, photo, count, onPress, compact }: CellProps & { compact: boolean }) {
+  const s = useS();
+  return (
+    <Pressable
+      disabled={!onPress}
+      onPress={onPress}
+      accessibilityRole={onPress ? 'button' : undefined}
+      accessibilityLabel={onPress || !compact ? cell.label : undefined}
+      accessibilityState={onPress ? { selected } : undefined}
+      style={[
+        s.cell,
+        { flex: cell.flex ?? 1, borderRadius: compact ? 2 : 5 },
+        compact && { borderWidth: 1 },
+        s[cell.kind],
+        selected && s.selected,
+      ]}>
+      {photo ? <Image source={{ uri: photo }} style={StyleSheet.absoluteFill} contentFit="cover" /> : null}
+      {/* 이름표를 쓰는 칸은 손잡이를 빼요. 작은 서랍에서 글자와 겹쳐요 */}
+      {!photo ? <Hardware kind={cell.kind} compact={compact} selected={selected} handleSide={handleSide} hideHandle={showLabel} /> : null}
+      {showLabel ? (
+        photo ? (
+          <View style={s.labelOnPhoto}>
+            <Text style={[s.label, selected && s.labelSelected]} numberOfLines={1}>
+              {cell.label}
+            </Text>
+          </View>
+        ) : (
+          <Text style={[s.label, selected && s.labelSelected]} numberOfLines={1}>
+            {cell.label}
+          </Text>
+        )
+      ) : null}
+      <CountMark count={count} photo={!!photo} compact={compact} />
+    </Pressable>
+  );
+}
+
+/** 손잡이·문고리·선반 선 */
+function Hardware({
+  kind,
+  compact,
+  selected,
+  handleSide,
+  hideHandle,
+}: {
+  kind: CellKind;
+  compact: boolean;
+  selected: boolean;
+  handleSide: 'left' | 'right';
+  hideHandle?: boolean;
+}) {
+  const s = useS();
+  if (kind === 'drawer') {
+    return hideHandle ? null : <View style={[s.drawerHandle, compact && { width: 8, height: 2, top: '40%' }, selected && s.handleSelected]} />;
+  }
+  if (kind === 'door') {
+    return (
+      <View
+        style={[s.doorKnob, { [handleSide]: compact ? 2 : 6 }, compact && { width: 3, height: 3 }, selected && s.handleSelected]}
+      />
+    );
+  }
+  return compact ? null : <View style={[s.shelfLine, selected && s.handleSelected]} />;
+}
+
+function CountMark({ count, photo, compact }: { count: number; photo: boolean; compact: boolean }) {
+  const s = useS();
+  if (count > 1) {
+    return (
+      <View style={[s.badge, compact && s.badgeSmall]} pointerEvents="none">
+        <Text style={[s.badgeText, compact && { fontSize: 9, lineHeight: 11 }]}>{count}</Text>
+      </View>
+    );
+  }
+  return count === 1 && !photo ? <View style={s.dot} pointerEvents="none" /> : null;
+}
+
+/**
+ * 열리고 닫히는 칸. 안쪽(그늘진 색)과 앞판을 따로 그려서 앞판만 움직여요.
+ * - 서랍: 앞판이 아래로 빠지며 살짝 커져요(앞으로 당겨짐). 위로 드러난 안쪽에서 사진이 올라와요.
+ * - 문: 경첩(문고리 반대편)을 축으로 돌아 열려요.
+ * - 선반: 앞판이 없어서 겉색이 걷히고 안쪽에 사진이 놓여요.
+ */
+function OpeningCell({ cell, selected, showLabel, handleSide, photo, count, onPress, open, photos, pin }: CellProps & { open: boolean; photos: string[]; pin: boolean }) {
+  const C = useColors();
+  const s = useS();
+  const reduced = useReducedMotion();
+  const [box, setBox] = useState({ w: 0, h: 0 });
+  const p = useSharedValue(open ? 1 : 0);
+
+  useEffect(() => {
+    // 동작 줄이기면 움직이지 않고 바로 열린·닫힌 모양이 돼요
+    p.value = reduced ? (open ? 1 : 0) : withSpring(open ? 1 : 0, motion.open);
+  }, [open, reduced, p]);
+
+  const kind = cell.kind;
+  const hinge = handleSide === 'right' ? 'left' : 'right';
+  const h = box.h;
+  const faceStyle = useAnimatedStyle(() => {
+    if (kind === 'drawer') return { transform: [{ translateY: p.value * h * DRAWER_PULL }, { scale: 1 + 0.05 * p.value }] };
+    if (kind === 'door') {
+      const deg = (hinge === 'left' ? -1 : 1) * DOOR_SWING * p.value;
+      return { transform: [{ perspective: 600 }, { rotateY: `${deg}deg` }] };
+    }
+    return { opacity: interpolate(p.value, [0, 1], [1, 0], 'clamp') };
+  });
+
+  const shown = photos.slice(0, 3);
+  const ps = photoSize(kind, box.w, box.h, showLabel ? LABEL_ROOM : 0);
+  const label = open ? `${cell.label}, 열림${shown.length ? `, 사진 ${photos.length}장` : ''}` : cell.label;
+
+  return (
+    <Pressable
+      disabled={!onPress}
+      onPress={onPress}
+      onLayout={(e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
+      accessibilityRole={onPress ? 'button' : undefined}
+      accessibilityLabel={label}
+      accessibilityState={onPress ? { selected, expanded: open } : undefined}
+      style={[
+        s.cell,
+        s.openableCell,
+        { flex: cell.flex ?? 1, borderRadius: 5, zIndex: open || pin ? 2 : 1 },
+        (selected || open) && { borderColor: C.accent, borderWidth: 2 },
+      ]}>
+      {/* 안쪽에서 올라오는 사진. 서랍이면 아랫부분은 앞판 뒤에 숨어요 */}
+      {box.h > 0 && shown.length > 0 ? (
+        <View
+          pointerEvents="none"
+          style={[
+            s.photoRow,
+            kind === 'drawer'
+              ? { bottom: box.h * (1 - DRAWER_PULL) - ps * 0.45 }
+              : // 문·선반은 가운데쯤, 위쪽 이름표와 안 겹치게 조금 아래로
+                { top: 0, bottom: 0, paddingTop: showLabel ? LABEL_ROOM : 0, alignItems: 'center' },
+            kind === 'door' ? { [hinge === 'left' ? 'paddingLeft' : 'paddingRight']: box.w * 0.28 } : null,
+          ]}>
+          {shown.map((uri, i) => (
+            <Print key={`${uri}-${i}`} uri={uri} index={i} size={ps} progress={p} overlap={shown.length > 1} />
+          ))}
+        </View>
+      ) : null}
+
+      <Animated.View
+        pointerEvents="none"
+        style={[
+          s.face,
+          s[kind],
+          kind === 'door' && { transformOrigin: hinge },
+          selected && !open && s.selected,
+          (selected || open) && { borderColor: C.accent },
+          open && kind === 'drawer' && s.faceLifted,
+          faceStyle,
+        ]}>
+        {photo ? <Image source={{ uri: photo }} style={[StyleSheet.absoluteFill, { borderRadius: 3 }]} contentFit="cover" /> : null}
+        {!photo ? <Hardware kind={kind} compact={false} selected={selected || open} handleSide={handleSide} hideHandle={showLabel} /> : null}
+      </Animated.View>
+
+      {showLabel ? (
+        <View pointerEvents="none" style={[s.labelPill, open ? (kind === 'drawer' ? s.labelPillBottom : s.labelPillTop) : null]}>
+          <Text style={[s.label, s.labelSelected]} numberOfLines={1}>
+            {cell.label}
+          </Text>
+        </View>
+      ) : null}
+      {!open ? <CountMark count={count} photo={!!photo} compact={false} /> : null}
+      {/* 서랍은 가운데에서 사진이 올라오니 핀은 오른쪽에 꽂아 사진을 안 가려요 */}
+      {pin && box.w > 0 ? <DropPin x={kind === 'drawer' ? box.w * 0.82 : box.w / 2} y={4} /> : null}
+    </Pressable>
+  );
+}
+
+/** 칸 안 사진 한 장 크기. 서랍은 낮고 넓어서 높이 기준, 문·선반은 짧은 쪽 기준 */
+function photoSize(kind: CellKind, w: number, h: number, labelRoom: number) {
+  const clamp = (v: number) => Math.max(26, Math.min(84, v));
+  if (kind === 'drawer') return clamp(Math.min(h * 0.9, w * 0.34));
+  // 문은 열린 문짝이 경첩 쪽을 가려서 남은 폭 기준
+  if (kind === 'door') return clamp(Math.min(w * 0.5, (h - labelRoom) * 0.72));
+  return clamp(Math.min(w * 0.4, (h - labelRoom) * 0.72));
+}
+
+/** 인화 사진처럼 흰 테두리를 두른 물건 사진. 열리는 만큼 아래에서 올라와요 (뒤의 사진일수록 조금 늦게) */
+function Print({ uri, index, size, progress, overlap }: { uri: string; index: number; size: number; progress: SharedValue<number>; overlap: boolean }) {
+  const s = useS();
+  const from = 0.2 + index * 0.14;
+  const to = Math.min(1, 0.8 + index * 0.08);
+  const style = useAnimatedStyle(() => {
+    const t = interpolate(progress.value, [from, to], [0, 1], 'clamp');
+    return {
+      opacity: t,
+      transform: [{ translateY: (1 - t) * size * 0.5 }, { rotate: `${TILT[index] * t}deg` }],
+    };
+  });
+  const frame = Math.max(2, Math.round(size * 0.07));
+  return (
+    <Animated.View
+      style={[
+        s.print,
+        { width: size, height: size * 1.12, padding: frame, paddingBottom: frame * 2.4, marginLeft: overlap && index > 0 ? -size * 0.28 : 0, zIndex: 3 - index },
+        style,
+      ]}>
+      <Image source={{ uri }} style={{ flex: 1, borderRadius: 2 }} contentFit="cover" />
+    </Animated.View>
   );
 }
 
@@ -199,6 +427,16 @@ const useS = makeStyles((C) =>
   doorKnob: { position: 'absolute', top: '45%', width: 5, height: 5, borderRadius: 3, backgroundColor: C.stroke },
   shelfLine: { position: 'absolute', bottom: 0, left: 0, right: 0, height: 1.5, backgroundColor: C.stroke },
   handleSelected: { backgroundColor: C.accent },
+  // 열리는 칸: 칸 자체는 그늘진 안쪽, 그 위에 앞판(face)을 따로 얹어요. 빠진 서랍이 칸 밖으로 나와도 보이게 안 잘라요
+  openableCell: { overflow: 'visible', backgroundColor: C.cellInside },
+  // 앞판은 칸 테두리 위에 정확히 겹쳐서, 닫혀 있을 땐 예전 그림과 똑같아 보여요
+  face: { position: 'absolute', top: -1.5, left: -1.5, right: -1.5, bottom: -1.5, borderRadius: 5, borderWidth: 1.5, borderColor: C.stroke, alignItems: 'center', justifyContent: 'center' },
+  faceLifted: { boxShadow: shadow.float },
+  photoRow: { position: 'absolute', left: 0, right: 0, flexDirection: 'row', justifyContent: 'center', alignItems: 'flex-end' },
+  print: { backgroundColor: C.print, borderRadius: 3, boxShadow: shadow.pin },
+  labelPill: { position: 'absolute', alignSelf: 'center', maxWidth: '94%', paddingHorizontal: 6, borderRadius: 6, backgroundColor: C.surface, zIndex: 4 },
+  labelPillBottom: { bottom: 4 },
+  labelPillTop: { top: 4 },
   labelOnPhoto: { position: 'absolute', left: 3, right: 3, bottom: 3, borderRadius: 6, backgroundColor: C.surface, opacity: 0.92, alignItems: 'center', paddingVertical: 1 },
   badge: { position: 'absolute', top: 2, right: 2, minWidth: 18, height: 18, paddingHorizontal: 4, borderRadius: 9, backgroundColor: C.accent, alignItems: 'center', justifyContent: 'center' },
   badgeSmall: { minWidth: 13, height: 13, paddingHorizontal: 2, borderRadius: 7, top: 1, right: 1 },
