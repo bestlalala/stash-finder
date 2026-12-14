@@ -1,6 +1,8 @@
 import { Image } from 'expo-image';
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+
+import { FixedText, Text } from '@/components/text';
 import Animated, {
   interpolate,
   useAnimatedStyle,
@@ -162,7 +164,8 @@ function StillCell({ cell, selected, showLabel, handleSide, photo, count, onPres
             </Text>
           </View>
         ) : (
-          <Text style={[s.label, selected && s.labelSelected]} numberOfLines={1}>
+          // 글자를 크게 하면 좁은 칸에서 한 줄에 안 들어가요. 말줄임 대신 띄어쓰기에서 두 줄로 넘겨요
+          <Text style={[s.label, s.labelWrap, selected && s.labelSelected]} numberOfLines={2}>
             {cell.label}
           </Text>
         )
@@ -205,7 +208,7 @@ function CountMark({ count, photo, compact }: { count: number; photo: boolean; c
   if (count > 1) {
     return (
       <View style={[s.badge, compact && s.badgeSmall]} pointerEvents="none">
-        <Text style={[s.badgeText, compact && { fontSize: 9, lineHeight: 11 }]}>{count}</Text>
+        <FixedText style={[s.badgeText, compact && { fontSize: 9, lineHeight: 11 }]}>{count}</FixedText>
       </View>
     );
   }
@@ -363,7 +366,7 @@ export function FurniturePicker({
       contentContainerStyle={{ gap: 8, paddingVertical: 2 }}>
       {allowNone ? (
         <PickerTile label="그림 없이" selected={value === null} onPress={() => onChange(null)}>
-          <Text style={{ fontSize: 22, color: C.muted }}>–</Text>
+          <FixedText style={{ fontSize: 22, color: C.muted }}>–</FixedText>
         </PickerTile>
       ) : null}
       {FURNITURE.filter((f) => !f.legacy || f.id === value).map((f) => (
@@ -443,6 +446,7 @@ const useS = makeStyles((C) =>
   dot: { position: 'absolute', top: 3, right: 3, width: 8, height: 8, borderRadius: 4, backgroundColor: C.accent },
   badgeText: { color: C.onAccent, fontSize: 11, lineHeight: 14, fontWeight: '800' },
   label: { fontSize: 13, fontWeight: '600', color: C.text, paddingHorizontal: 2 },
+  labelWrap: { lineHeight: 16, textAlign: 'center' },
   labelSelected: { color: C.accentPressed, fontWeight: '800' },
   tile: {
     width: 84,

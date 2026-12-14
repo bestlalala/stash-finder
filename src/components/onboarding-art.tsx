@@ -1,4 +1,7 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+
+// 장식용 작은 그림이라 안 글자는 글자 크기 설정을 따르지 않아요 (커지면 그림이 깨져요)
+import { FixedText as Text } from '@/components/text';
 
 import { FurnitureView } from '@/components/furniture-view';
 import { makeStyles } from '@/theme/theme';

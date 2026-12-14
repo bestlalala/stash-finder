@@ -21,3 +21,11 @@ export function TextInput({ style, ...props }: React.ComponentProps<typeof RNTex
   const k = useTextScale();
   return <RNTextInput {...props} style={[style, scaleFont(StyleSheet.flatten(style), k)]} />;
 }
+
+/**
+ * 글자 크기 설정을 따르지 않는 글자. 그림의 일부라서 커지면 모양이 깨지는 곳에만 써요.
+ * - 크기가 정해진 도형 안 기호·숫자 (핀 번호, 칸 개수 배지, 손잡이 ⤡ 등)
+ * - 장식용 작은 그림(도움말·온보딩 그림) 안 글자. 스크린리더에서 숨기고, 같은 내용은 옆 글로 따로 보여줘요
+ * 사람이 읽어야 하는 글은 Text를 써요.
+ */
+export const FixedText = RNText;

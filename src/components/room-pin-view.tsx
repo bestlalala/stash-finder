@@ -1,6 +1,8 @@
 import { Image } from 'expo-image';
 import { useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+
+import { FixedText, Text } from '@/components/text';
 import Animated from 'react-native-reanimated';
 
 import type { Room, Spot } from '@/lib/types';
@@ -88,7 +90,7 @@ export function RoomPinView({ room, spots, highlightId, onPressSpot, onPressPhot
                   style={s.hit}>
                   <DroppingPin active={active}>
                     <View style={[s.pin, active && s.pinActive]}>
-                      <Text style={s.pinText}>{i + 1}</Text>
+                      <FixedText style={s.pinText}>{i + 1}</FixedText>
                     </View>
                   </DroppingPin>
                 </Pressable>
@@ -114,7 +116,7 @@ export function RoomPinView({ room, spots, highlightId, onPressSpot, onPressPhot
         <View
           pointerEvents="none"
           style={[s.pin, s.pinDraft, { position: 'absolute', left: draft.x * size.w - PIN / 2, top: draft.y * size.h - TIP - PIN / 2 }]}>
-          <Text style={s.pinText}>+</Text>
+          <FixedText style={s.pinText}>+</FixedText>
         </View>
       ) : null}
     </View>
