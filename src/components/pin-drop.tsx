@@ -18,9 +18,9 @@ const FALL = 72;
 
 /**
  * 핀이 위에서 떨어져 꽂히는 움직임. 0 → 1로 가요.
- * 동작 줄이기가 켜져 있으면 떨어지지 않고 흐려졌다 나타나기만 해요.
+ * 동작 줄이기가 켜져 있으면 떨어지지 않고 흐려졌다 나타나기만 해요. fall은 떨어지는 높이(px)예요.
  */
-export function useDrop(active: boolean, delay = 0) {
+export function useDrop(active: boolean, delay = 0, fall = FALL) {
   const reduced = useReducedMotion();
   const p = useSharedValue(active ? 0 : 1);
   useEffect(() => {
@@ -36,7 +36,7 @@ export function useDrop(active: boolean, delay = 0) {
 
   const pinStyle = useAnimatedStyle(() => ({
     opacity: reduced ? p.value : interpolate(p.value, [0, 0.25], [0, 1], 'clamp'),
-    transform: reduced ? [] : [{ translateY: (p.value - 1) * FALL }],
+    transform: reduced ? [] : [{ translateY: (p.value - 1) * fall }],
   }));
   // 바닥 그림자: 핀이 가까워질수록 진해지고 커져요
   const shadowStyle = useAnimatedStyle(() => ({

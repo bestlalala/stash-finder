@@ -6,6 +6,7 @@ import { Text } from '@/components/text';
 import { getFurniture } from '@/lib/furniture';
 import { roomMode, usePlaces } from '@/lib/places-context';
 import { splitPlace } from '@/lib/place-text';
+import { tapPin } from '@/lib/haptics';
 import { isStale, lastSeen, timeAgo } from '@/lib/search';
 import { takenOutLabel } from '@/lib/take-out';
 import type { StashRecord } from '@/lib/types';
@@ -77,6 +78,14 @@ export function FoundCard({ record, matchedTags = [] }: { record: StashRecord; m
     const t = setTimeout(() => setOpenedFor(record.id), reduced ? 0 : motion.drop.duration + 120);
     return () => clearTimeout(t);
   }, [record.id, record.cellId, reduced]);
+  // 핀이 꽂히는 순간 가볍게 톡. 글보다 먼저 손으로 '여기!'를 알려줘요 (결과가 바뀔 때마다 한 번)
+  const located = !takenOut && !!place;
+  useEffect(() => {
+    if (!located) return;
+    const t = setTimeout(tapPin, reduced ? 0 : PIN_LAND);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 다시 넣고 돌아왔을 때는 다시 넣기 쪽이 진동을 줘요
+  }, [record.id]);
   const date = (ts: number) => new Date(ts).toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' });
 
   return (
@@ -204,6 +213,9 @@ export function FoundCard({ record, matchedTags = [] }: { record: StashRecord; m
     </View>
   );
 }
+
+/** 핀 스프링이 바닥에 처음 닿는 때 (ms). 진동을 여기 맞춰요 */
+const PIN_LAND = Math.round(motion.drop.duration * 0.45);
 
 /** 위치 그림·사진 칸 높이 */
 const TILE_H = 160;
