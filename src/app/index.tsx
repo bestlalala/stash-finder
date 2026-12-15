@@ -62,7 +62,8 @@ export default function Home() {
   const [query, setQuery] = useState('');
   // 물건 사진만 찍고 위치 사진을 아직 안 찍은 기록
   const pending = records.filter((r) => r.status === 'pending_location' && r.itemPhotoUri);
-  const complete = records.filter((r) => r.status === 'complete');
+  // 넣은 날 순서. 다시 넣은 기록은 넣은 날이 바뀌어서 앞으로 와요
+  const complete = records.filter((r) => r.status === 'complete').sort((a, b) => b.createdAt - a.createdAt);
   const undecided = complete.filter((r) => !r.location.trim() && !r.takenOutAt);
   // 꺼내 쓰는 중인 것. 다 쓰면 눌러서 바로 다시 넣어요
   const takenOut = complete.filter((r) => r.takenOutAt);

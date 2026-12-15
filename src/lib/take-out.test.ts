@@ -30,11 +30,12 @@ test('takenOutLabel: 월·일로 적어요', () => {
   assert.equal(takenOutLabel(new Date(2026, 11, 15, 9).getTime()), '12월 15일 꺼냄');
 });
 
-test('putBackPatch: 새로 찍었으면 위치 사진을 바꾸고 꺼내 쓰는 중을 풀어요', () => {
+test('putBackPatch: 새로 찍었으면 위치 사진을 바꾸고 꺼내 쓰는 중을 풀고 넣은 날도 바꿔요', () => {
   assert.deepEqual(putBackPatch(home, other, 'new.jpg', 'old.jpg', 900), {
     takenOutAt: null,
     locationPhotoUri: 'new.jpg',
     status: 'complete',
+    createdAt: 900,
     confirmedAt: 900,
   });
 });
@@ -45,4 +46,10 @@ test('putBackPatch: 사진 없이 원래 자리에 넣으면 예전 위치 사�
 
 test('putBackPatch: 사진 없이 다른 곳에 넣으면 틀린 예전 위치 사진을 비워요', () => {
   assert.equal(putBackPatch(home, other, null, 'old.jpg', 900).locationPhotoUri, null);
+});
+
+test('putBackPatch: 사진 없이 넣어도 넣은 날과 확인 날짜를 다시 넣은 때로 바꿔요', () => {
+  const p = putBackPatch(home, { ...home }, null, 'old.jpg', 1234);
+  assert.equal(p.createdAt, 1234);
+  assert.equal(p.confirmedAt, 1234);
 });

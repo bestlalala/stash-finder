@@ -36,6 +36,7 @@ export function takenOutLabel(ts: number): string {
  * - 새로 찍었으면 위치 사진을 바꿔요
  * - 안 찍었는데 원래 자리 그대로면 예전 위치 사진도 그대로 맞아요
  * - 안 찍었는데 다른 곳에 넣었으면 예전 위치 사진은 틀린 곳이라 비워요
+ * - 넣은 날도 다시 넣은 날로 바꿔요 (최근 기록 맨 앞으로 와요)
  */
 export function putBackPatch(
   original: Place,
@@ -49,6 +50,7 @@ export function putBackPatch(
     takenOutAt: null,
     locationPhotoUri: photoUri ?? (keepOld ? oldPhotoUri : null),
     status: 'complete',
+    createdAt: now,
     confirmedAt: now,
   };
 }

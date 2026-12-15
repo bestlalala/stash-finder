@@ -55,7 +55,7 @@ export function FoundCard({ record, matchedTags = [] }: { record: StashRecord; m
   const drawing = !takenOut && spot?.furniture && getFurniture(spot.furniture) ? spot.furniture : null;
   const stale = isStale(record);
   const seen = lastSeen(record);
-  const confirmedLast = !!record.confirmedAt && record.confirmedAt >= record.createdAt;
+  const confirmedLast = !!record.confirmedAt && record.confirmedAt > record.createdAt;
   // 찾는 말과 맞은 태그를 앞에 보여줘요
   const names = [...matchedTags, ...record.tags.filter((t) => !matchedTags.includes(t))];
   // 맨 위에 '어디'를 크게: 사진 방은 방 전체 사진(핀), 그림 방은 수납장 그림(칸 표시).
