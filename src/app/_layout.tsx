@@ -1,4 +1,4 @@
-import { router, Stack } from 'expo-router';
+import { router, Stack, usePathname } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import * as SystemUI from 'expo-system-ui';
 import { StatusBar } from 'expo-status-bar';
@@ -19,6 +19,7 @@ SplashScreen.preventAutoHideAsync();
 function HideSplashWhenReady() {
   const { ready, records } = useRecords();
   const places = usePlaces();
+  const pathname = usePathname();
   const [seen, setSeen] = useState<boolean | null>(null);
   useEffect(() => {
     // 글자 크기 설정을 먼저 읽어서, 스플래시가 걷힌 뒤 글자가 커지지 않게 해요
@@ -31,10 +32,11 @@ function HideSplashWhenReady() {
     if (!seen) {
       // 이미 기록이 있는 사람(앱 업데이트)에게는 안 보여줘요
       if (records.length > 0) markOnboardingSeen();
-      else router.push('/onboarding');
+      // 주소로 온보딩을 바로 연 경우엔 이미 떠 있으니 한 번 더 쌓지 않아요
+      else if (pathname !== '/onboarding') router.push('/onboarding');
     }
     SplashScreen.hideAsync();
-  }, [ready, places.ready, seen, records.length]);
+  }, [ready, places.ready, seen, records.length, pathname]);
   return null;
 }
 
