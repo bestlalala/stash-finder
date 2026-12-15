@@ -23,7 +23,7 @@ import { useColors } from '@/theme/theme';
 export default function PickSpot() {
   const C = useColors();
   const styles = useStyles();
-  const params = useLocalSearchParams<{ recordId: string; roomId?: string }>();
+  const params = useLocalSearchParams<{ recordId: string; roomId?: string; afterShot?: string }>();
   const { rooms, spotsIn, getSpot, addSpot, updateRoom } = usePlaces();
   const { records, updateRecord } = useRecords();
   const record = records.find((r) => r.id === params.recordId);
@@ -71,7 +71,13 @@ export default function PickSpot() {
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }}>
       <ScreenHeader
         title={cellFor?.furniture ? '어느 칸인가요?' : '어디에 넣었나요?'}
-        subtitle={cellFor?.furniture ? `${room?.name ?? ''} › ${cellFor.name}` : '수납장을 누르면 위치가 정해져요'}
+        subtitle={
+          cellFor?.furniture
+            ? `${room?.name ?? ''} › ${cellFor.name}`
+            : params.afterShot
+              ? '사진은 저장했어요. 수납장을 누르면 위치가 정해져요'
+              : '수납장을 누르면 위치가 정해져요'
+        }
         right={<HelpButton topic="location" />}
       />
       <ScrollView contentContainerStyle={{ padding: 20, paddingTop: 8, gap: 16 }} keyboardShouldPersistTaps="handled">
