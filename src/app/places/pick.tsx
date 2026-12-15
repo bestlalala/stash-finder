@@ -180,7 +180,6 @@ export default function PickSpot() {
               <SpotNamer
                 key={`${draft.x}-${draft.y}`}
                 title={isDrawing ? '새 수납장' : '이 자리에 있는 수납장'}
-                placeholder="예: 안방 붙박이장"
                 submitLabel={'여기에 넣었어요'}
                 onCancel={() => setDraft(null)}
                 onSubmit={(name, furniture) => pickSpot(addSpot(room.id, { name, x: draft.x, y: draft.y, furniture }))}
