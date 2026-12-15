@@ -114,7 +114,7 @@ export function FoundCard({ record, matchedTags = [] }: { record: StashRecord; m
 
       {!pinPhoto && drawing ? (
         <View>
-          <View style={[s.panel, { height: 200 }]} accessibilityLabel={`${spot?.name ?? '수납장'} 그림`}>
+          <View style={[s.panel, { height: 200 }]} role="group" aria-label={`${spot?.name ?? '수납장'} 그림`}>
             <FurnitureView
               key={record.id}
               furnitureId={drawing}
@@ -124,10 +124,9 @@ export function FoundCard({ record, matchedTags = [] }: { record: StashRecord; m
               pinCellId={record.cellId}
               openCellId={opened ? record.cellId : null}
               openPhotos={record.cellId && insidePhoto ? { [record.cellId]: [insidePhoto] } : undefined}
-              onPressCell={(c) => {
-                // 찾은 칸을 누르면 열고 닫아요. 다른 칸은 이 화면에서 볼 게 없어요
-                if (c.id === record.cellId) setOpenedFor((v) => (v === record.id ? null : record.id));
-              }}
+              // 찾은 칸만 눌러서 열고 닫아요. 다른 칸은 이 화면에서 볼 게 없어서 버튼으로 읽히지 않게 숨겨요
+              pressableCellId={record.cellId ?? null}
+              onPressCell={() => setOpenedFor((v) => (v === record.id ? null : record.id))}
             />
           </View>
           <Text style={s.caption}>{spot?.name ?? '수납장'} 그림</Text>
@@ -163,7 +162,7 @@ export function FoundCard({ record, matchedTags = [] }: { record: StashRecord; m
 
       <Pressable
         accessibilityRole="button"
-        accessibilityState={{ expanded: more }}
+        aria-expanded={more}
         onPress={() => setMore((v) => !v)}
         style={s.moreBtn}>
         <Text style={s.moreText}>{more ? '▾ 접기' : '▸ 메모·날짜 더 보기'}</Text>
