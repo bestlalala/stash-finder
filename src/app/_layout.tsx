@@ -77,6 +77,7 @@ export default function RootLayout() {
           <Stack.Screen name="places/[roomId]" />
           <Stack.Screen name="places/pick" />
           <Stack.Screen name="spot/[spotId]" />
+          <Stack.Screen name="room/[roomId]" options={{ presentation: 'fullScreenModal' }} />
           <Stack.Screen name="plus" options={{ animation: 'slide_from_bottom' }} />
           <Stack.Screen name="settings" />
           <Stack.Screen name="help" />

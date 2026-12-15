@@ -70,7 +70,16 @@ export function RoomOverview() {
 
       {drawing ? (
         roomSpots.length > 0 ? (
-          <RoomLayoutView spots={roomSpots} onPressSpot={open} contentsOf={(id) => contents[id]} />
+          <RoomLayoutView
+            spots={roomSpots}
+            onPressSpot={open}
+            contentsOf={(id) => contents[id]}
+            onPressCanvas={() => router.push({ pathname: '/room/[roomId]', params: { roomId: room.id } })}
+            canvasActionLabel={`${room.name} 크게 보기`}
+            corner={<BigBadge />}
+            onPressRecord={(r) => router.push({ pathname: '/record/saved', params: { id: r.id } })}
+            onMoveRecord={(r) => router.push({ pathname: '/places/pick', params: { recordId: r.id } })}
+          />
         ) : (
           <EmptyRoom text="수납장 그림을 골라 방을 꾸며 보세요." action="수납장 놓으러 가기" onPress={edit} />
         )
@@ -81,23 +90,31 @@ export function RoomOverview() {
           onPressSpot={open}
           onPressPhoto={() => setViewing(true)}
           photoActionLabel={`${room.name} 사진 크게 보기`}
-          corner={
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, minHeight: 30, borderRadius: 15, backgroundColor: C.surface }}>
-              <Text style={{ fontSize: 13, fontWeight: '700', color: C.text }}>⤢ 크게 보기</Text>
-            </View>
-          }
+          corner={<BigBadge />}
         />
       ) : (
         <EmptyRoom text="방 사진을 찍으면 그 위에 수납장 핀을 꽂을 수 있어요." action="방 사진 찍으러 가기" onPress={edit} />
       )}
 
       {roomSpots.length > 0 ? (
-        <Text style={{ fontSize: 13, color: C.muted, textAlign: 'center' }}>
-          수납장을 누르면 칸마다 뭐가 있는지 보고, 바로 넣을 수 있어요.
+        <Text style={{ fontSize: 13, color: C.muted, textAlign: 'center', lineHeight: 19 }}>
+          {drawing
+            ? '핀을 누르면 물건을, 수납장을 누르면 안을 봐요. 빈 곳을 누르면 크게 봐요.'
+            : '수납장을 누르면 칸마다 뭐가 있는지 보고, 바로 넣을 수 있어요.'}
         </Text>
       ) : null}
 
       <PhotoViewer uri={viewing && !drawing ? room.photoUri : null} title={room.name} onClose={() => setViewing(false)} />
+    </View>
+  );
+}
+
+/** 캔버스·사진 위 '크게 보기' 표시. 눌리는 건 그 아래 캔버스예요 */
+function BigBadge() {
+  const C = useColors();
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, minHeight: 30, borderRadius: 15, backgroundColor: C.surface, borderWidth: 1, borderColor: C.line }}>
+      <Text style={{ fontSize: 13, fontWeight: '700', color: C.text }}>⤢ 크게 보기</Text>
     </View>
   );
 }
