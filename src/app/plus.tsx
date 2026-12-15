@@ -98,7 +98,7 @@ export default function Plus() {
               <Pressable
                 key={id}
                 accessibilityRole="radio"
-                accessibilityState={{ selected: on }}
+                aria-checked={on}
                 onPress={() => setSelected(id)}
                 style={[s.option, on && { borderColor: C.accent, backgroundColor: C.accentSoft }]}>
                 <View style={[s.radio, on && { borderColor: C.accent }]}>{on ? <View style={s.radioDot} /> : null}</View>

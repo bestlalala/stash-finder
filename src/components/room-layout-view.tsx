@@ -257,8 +257,8 @@ function Piece({
     <View
       {...pan.panHandlers}
       accessibilityRole="button"
-      accessibilityLabel={`${spot.name}${total ? `, ${total}건` : ''}`}
-      accessibilityState={{ selected }}
+      // 웹은 role=button의 선택 상태(aria-selected)를 안 읽어서 '선택됨'을 이름에 붙여요
+      accessibilityLabel={`${spot.name}${total ? `, ${total}건` : ''}${selected ? ', 선택됨' : ''}`}
       style={[
         s.piece,
         { left: box.x * scale, top: box.y * scale, width: w, height: h },
