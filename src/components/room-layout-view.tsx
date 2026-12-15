@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { PanResponder, StyleSheet, Text, View } from 'react-native';
+import { PanResponder, StyleSheet, View } from 'react-native';
+
+import { FixedText, Text } from '@/components/text';
 
 import { getFurniture } from '@/lib/furniture';
 import {
@@ -290,7 +292,7 @@ function Piece({
       {editable && selected ? (
         <View {...resizePan.panHandlers} accessibilityRole="adjustable" accessibilityLabel={`${spot.name} 크기 조절`} style={s.handleHit}>
           <View style={s.handle}>
-            <Text style={s.handleGlyph}>⤡</Text>
+            <FixedText style={s.handleGlyph}>⤡</FixedText>
           </View>
         </View>
       ) : null}
@@ -343,7 +345,7 @@ const useS = makeStyles((C) =>
     handleHit: { position: 'absolute', right: -20, bottom: -20, width: hit.min, height: hit.min, alignItems: 'center', justifyContent: 'center', zIndex: 30 },
     handle: { width: 36, height: 36, borderRadius: 18, backgroundColor: C.accent, borderWidth: 2, borderColor: C.surface, alignItems: 'center', justifyContent: 'center' },
     handleGlyph: { color: C.onAccent, fontSize: 17, lineHeight: 20, fontWeight: '800' },
-    total: { position: 'absolute', top: -8, right: -6, borderRadius: 9, paddingHorizontal: 6, height: 18, backgroundColor: C.accent, alignItems: 'center', justifyContent: 'center' },
+    total: { position: 'absolute', top: -8, right: -6, borderRadius: 9, paddingHorizontal: 6, minHeight: 18, backgroundColor: C.accent, alignItems: 'center', justifyContent: 'center' },
     totalText: { fontSize: 11, lineHeight: 14, fontWeight: '800', color: C.onAccent },
   }),
 );
