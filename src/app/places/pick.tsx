@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { BackHandler, ScrollView, View } from 'react-native';
 
 import { Text } from '@/components/text';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -10,9 +10,13 @@ import { RoomLayoutView } from '@/components/room-layout-view';
 import { RoomPinView } from '@/components/room-pin-view';
 import { HelpButton, ScreenHeader } from '@/components/screen-header';
 import { SpotNamer } from '@/components/spot-namer';
+import { StepBar } from '@/components/step-bar';
 import { Button, Chip, useStyles } from '@/components/ui';
+import { UpsellNotice } from '@/components/upsell';
 import { findCell, placeLabel } from '@/lib/furniture';
+import { useEntitlements } from '@/lib/entitlements-context';
 import { goBack } from '@/lib/nav';
+import { FREE_LIMITS } from '@/lib/plan';
 import { roomMode, usePlaces } from '@/lib/places-context';
 import { useRecords } from '@/lib/records-context';
 import { pickRoomPhoto } from '@/lib/room-photo';
@@ -26,6 +30,9 @@ export default function PickSpot() {
   const params = useLocalSearchParams<{ recordId: string; roomId?: string; afterShot?: string }>();
   const { rooms, spotsIn, getSpot, addSpot, updateRoom } = usePlaces();
   const { records, updateRecord } = useRecords();
+  const { roomLimit } = useEntitlements();
+  // 무료 방 한도에서 '+ 방 추가'를 누르면 방 추가 화면으로 넘기지 않고 여기서 알려요 (기록 흐름이 끊기지 않게)
+  const [limitNotice, setLimitNotice] = useState(false);
   const record = records.find((r) => r.id === params.recordId);
   const current = getSpot(record?.spotId);
   const [roomId, setRoomId] = useState(params.roomId ?? current?.roomId ?? rooms[0]?.id);
@@ -35,6 +42,17 @@ export default function PickSpot() {
   const cellFor = cellForId ? getSpot(cellForId) : undefined;
   // 방 수정에서 방을 지우고 돌아오면 남은 첫 방을 보여 줘요
   const room = rooms.find((r) => r.id === roomId) ?? rooms[0];
+  const pickingCell = !!cellFor?.furniture;
+
+  // 칸 고르는 중엔 뒤로(‹, 안드로이드 뒤로 버튼)가 위치 고르기를 빠져나가지 않고 수납장 목록으로 돌아가요
+  useEffect(() => {
+    if (!pickingCell) return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      setCellForId(null);
+      return true;
+    });
+    return () => sub.remove();
+  }, [pickingCell]);
 
   if (!record) {
     return (
@@ -79,7 +97,14 @@ export default function PickSpot() {
               : '수납장을 누르면 위치가 정해져요'
         }
         right={<HelpButton topic="location" />}
+        onBack={pickingCell ? () => setCellForId(null) : undefined}
       />
+      {/* 기록 중에 들어왔으면 위치 찍기(3단계)의 일부라는 걸 보여 줘요. 저장된 기록의 위치만 고칠 땐 숨겨요 */}
+      {record.status !== 'complete' ? (
+        <View style={{ alignItems: 'center', paddingBottom: 4 }}>
+          <StepBar step={3} tone="paper" />
+        </View>
+      ) : null}
       <ScrollView contentContainerStyle={{ padding: 20, paddingTop: 8, gap: 16 }} keyboardShouldPersistTaps="handled">
         {cellFor?.furniture ? (
           <>
@@ -119,7 +144,12 @@ export default function PickSpot() {
               ))}
               <Chip
                 label="+ 방 추가"
-                onPress={() => router.replace({ pathname: '/places/new', params: { recordId: record.id } })}
+                selected={limitNotice}
+                onPress={() =>
+                  rooms.length >= roomLimit
+                    ? setLimitNotice((v) => !v)
+                    : router.replace({ pathname: '/places/new', params: { recordId: record.id } })
+                }
               />
               {room ? (
                 <Chip
@@ -128,6 +158,17 @@ export default function PickSpot() {
                 />
               ) : null}
             </View>
+
+            {limitNotice && rooms.length >= roomLimit ? (
+              <View style={{ gap: 8 }}>
+                <UpsellNotice
+                  reason="rooms"
+                  title={`방은 ${FREE_LIMITS.rooms}개까지 무료예요`}
+                  body="지금 있는 방에 수납장을 더해서 넣을 수 있어요. 수납장 추가는 무료예요. 기록은 그대로 이어서 하면 돼요."
+                />
+                <Button label="있는 방에서 고를게요" variant="ghost" onPress={() => setLimitNotice(false)} />
+              </View>
+            ) : null}
 
             {!room ? (
               <View style={styles.card}>

@@ -210,7 +210,7 @@ function Tags() {
   );
 }
 
-/** 홈의 "위치 사진 남음" 줄 */
+/** 홈의 "넣은 곳 사진을 아직 안 찍었어요" 줄 */
 function Banner() {
   const s = useS();
   return (

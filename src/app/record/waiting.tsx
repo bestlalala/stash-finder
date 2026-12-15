@@ -105,7 +105,7 @@ export default function Waiting() {
       ) : (
         <View style={{ padding: 20, gap: 8 }}>
           <Text style={{ fontSize: 14, color: C.muted, textAlign: 'center' }}>
-            ‘나중에’를 누르면 홈에 ‘위치 사진 남음’으로 남아요.
+            ‘나중에’를 누르면 홈에 남아서 넣은 곳 사진을 이어서 찍을 수 있어요.
           </Text>
           <ActionRow
             secondary={{ label: '나중에', onPress: () => router.dismissTo('/') }}
