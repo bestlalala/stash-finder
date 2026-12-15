@@ -180,10 +180,13 @@ export function TagEditor({
   tags,
   onChange,
   placeholder = '물건 이름 적기 (예: 선풍기)',
+  autoFocus,
 }: {
   tags: string[];
   onChange: (tags: string[]) => void;
   placeholder?: string;
+  /** 열자마자 입력칸에 커서를 둬요 (이름을 적으러 들어왔을 때) */
+  autoFocus?: boolean;
 }) {
   const C = useColors();
   const styles = useStyles();
@@ -226,6 +229,7 @@ export function TagEditor({
           }}
           placeholder={placeholder}
           placeholderTextColor={C.muted}
+          autoFocus={autoFocus}
           accessibilityLabel="태그 더하기"
           style={[styles.input, { flex: 1 }]}
           returnKeyType="done"

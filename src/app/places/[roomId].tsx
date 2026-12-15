@@ -1,12 +1,14 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, View } from 'react-native';
+import { KeyboardScrollView } from '@/components/keyboard-scroll';
 
 import { Text } from '@/components/text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { FurnitureView } from '@/components/furniture-view';
-import { layoutBoxes, RoomLayoutView } from '@/components/room-layout-view';
+import { MoreMenu } from '@/components/more-menu';
+import { layoutBoxes, RoomLayoutView, useFixAutoLayout } from '@/components/room-layout-view';
 import { RoomPinView } from '@/components/room-pin-view';
 import { ScreenHeader } from '@/components/screen-header';
 import { SpotNamer } from '@/components/spot-namer';
@@ -19,7 +21,7 @@ import { centerOf, clampBox, CANVAS_H, CANVAS_W, scaleBox } from '@/lib/room-lay
 import { pickRoomPhoto } from '@/lib/room-photo';
 import type { Spot } from '@/lib/types';
 import { useColors } from '@/theme/theme';
-import { hit } from '@/theme/tokens';
+import { hit, shadow } from '@/theme/tokens';
 
 /** 방 하나: 수납장(핀) 추가, 이름·그림 바꾸기, 삭제 */
 export default function RoomDetail() {
@@ -34,21 +36,11 @@ export default function RoomDetail() {
   const [editingId, setEditingId] = useState<string | null>(spotId ?? null);
   // 수납장을 끄는 동안엔 바깥 스크롤을 잠가요
   const [scrollOn, setScrollOn] = useState(true);
+  // 위치·크기 버튼은 끌기가 어려운 사람만 쓰니까 평소엔 접어 둬요
+  const [nudgeOpen, setNudgeOpen] = useState(false);
 
-  // 그림 방: 자리가 없는 수납장은 지금 보이는 자리를 저장해 둬요. 안 그러면 다른 수납장을 옮길 때 자동 자리가 같이 움직여요
-  const drawingRoom = room ? roomMode(room) === 'drawing' : false;
-  const roomIdForSpots = room?.id;
-  useEffect(() => {
-    if (!drawingRoom || !roomIdForSpots) return;
-    const roomSpots = spotsIn(roomIdForSpots);
-    const need = roomSpots.filter((sp) => sp.layoutX == null || sp.layoutY == null);
-    if (need.length === 0) return;
-    const boxes = layoutBoxes(roomSpots);
-    for (const sp of need) {
-      const c = centerOf(boxes[sp.id]);
-      updateSpot(sp.id, { layoutX: c.x, layoutY: c.y });
-    }
-  }, [drawingRoom, roomIdForSpots, spotsIn, updateSpot]);
+  // 그림 방: 자리가 없는 수납장은 지금 보이는 자리를 저장해 둬요
+  useFixAutoLayout(room?.id);
 
   if (!room) {
     return (
@@ -77,19 +69,45 @@ export default function RoomDetail() {
         ? `사진에 자리가 없는 수납장 ${unplaced}개 · 아래 목록에서 골라 자리를 눌러 주세요`
         : '사진에서 수납장 자리를 누르면 핀이 생겨요';
 
-  function switchMode() {
+  function setMode(mode: 'drawing' | 'photo') {
+    if ((mode === 'drawing') === isDrawing) return;
     setDraft(null);
     setEditingId(null);
     // 핀 위치와 방 사진은 지우지 않아서, 다시 바꾸면 그대로 돌아와요
-    updateRoom(room!.id, { mode: isDrawing ? 'photo' : 'drawing' });
+    updateRoom(room!.id, { mode });
   }
+
+  async function askDelete() {
+    // 이 방 수납장에 넣어 둔 물건 기록
+    const spotIds = new Set(spots.map((sp) => sp.id));
+    const inRoom = records.filter((r) => r.spotId && spotIds.has(r.spotId));
+    const choice = await askDeleteRoom(room!.name, spots.length, inRoom.length);
+    if (choice === 'cancel') return;
+    if (choice === 'all') inRoom.forEach((r) => deleteRecord(r.id));
+    // 기록을 남기면 지워질 수납장과의 연결만 끊어요. 위치 이름 글자는 그대로라 검색돼요
+    else spots.forEach((sp) => relabelSpot(sp.id, null));
+    deleteRoom(room!.id);
+    if (router.canGoBack()) router.back();
+    else router.replace('/places');
+  }
+
+  const addSpotDraft = () => {
+    setEditingId(null);
+    setDraft({ x: null, y: null });
+  };
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }}>
-      <ScreenHeader title={room.name} subtitle={subtitle} />
-      <ScrollView scrollEnabled={scrollOn} contentContainerStyle={{ padding: 20, paddingTop: 8, gap: 16 }} keyboardShouldPersistTaps="handled">
+      <ScreenHeader
+        title={room.name}
+        subtitle={subtitle}
+        right={<MoreMenu label="방 메뉴" items={[{ label: '방 삭제', destructive: true, onPress: askDelete }]} />}
+      />
+      <KeyboardScrollView scrollEnabled={scrollOn} contentContainerStyle={{ padding: 20, paddingTop: 8, gap: 16 }} keyboardShouldPersistTaps="handled">
+        <ModeSwitch drawing={isDrawing} onChange={setMode} />
         {isDrawing ? (
           <View style={{ gap: 10 }}>
+            <View style={{ marginBottom: hit.min / 2 }}>
             <RoomLayoutView
               spots={spots}
               editable
@@ -100,19 +118,34 @@ export default function RoomDetail() {
               onDragChange={(dragging) => setScrollOn(!dragging)}
               contentsOf={undefined}
             />
+            {/* 캔버스 오른쪽 아래 모서리에 반쯤 걸친 추가 버튼. 안쪽에 두면 구석의 수납장을 가려요 */}
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="수납장 추가"
+              onPress={addSpotDraft}
+              style={({ pressed }) => [
+                {
+                  position: 'absolute',
+                  right: 12,
+                  bottom: -hit.min / 2,
+                  zIndex: 30,
+                  minHeight: hit.min,
+                  paddingHorizontal: 16,
+                  borderRadius: hit.min / 2,
+                  backgroundColor: pressed ? C.accentPressed : C.accent,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  boxShadow: shadow.float,
+                },
+              ]}>
+              <Text style={{ fontSize: 15, fontWeight: '700', color: C.onAccent }}>+ 수납장</Text>
+            </Pressable>
+            </View>
             <Text style={{ fontSize: 13, color: C.muted, textAlign: 'center', lineHeight: 19 }}>
               {spots.length > 0
                 ? '끌어서 옮겨요. 다른 수납장이나 벽에 맞으면 선이 나타나고 딱 붙어요.'
-                : '아래 + 수납장 추가로 집에 있는 수납장을 놓아 보세요.'}
+                : '오른쪽 아래 + 수납장으로 집에 있는 수납장을 놓아 보세요.'}
             </Text>
-            <Button
-              label="+ 수납장 추가"
-              variant="soft"
-              onPress={() => {
-                setEditingId(null);
-                setDraft({ x: null, y: null });
-              }}
-            />
           </View>
         ) : (
           <RoomPinView
@@ -146,8 +179,20 @@ export default function RoomDetail() {
           />
         ) : editing ? (
           <>
-          {isDrawing ? (
+          {isDrawing && !nudgeOpen ? (
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => setNudgeOpen(true)}
+              style={{ minHeight: hit.min, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6 }}>
+              <View style={{ width: 22, height: 22, borderRadius: 11, borderWidth: 1.5, borderColor: C.textSub, alignItems: 'center', justifyContent: 'center' }}>
+                <Text style={{ fontSize: 13, fontWeight: '800', color: C.textSub }}>?</Text>
+              </View>
+              <Text style={{ fontSize: 14, fontWeight: '600', color: C.textSub }}>끌기가 어려우세요? 버튼으로 옮기기</Text>
+            </Pressable>
+          ) : null}
+          {isDrawing && nudgeOpen ? (
             <NudgePad
+              onClose={() => setNudgeOpen(false)}
               onNudge={(dx, dy) => {
                 const box = layoutBoxes(spots)[editing.id];
                 if (!box) return;
@@ -237,31 +282,55 @@ export default function RoomDetail() {
               />
             </View>
           ) : null}
-          <Button
-            label={isDrawing ? '방 사진 + 핀으로 바꾸기' : '그림으로만 쓰기로 바꾸기'}
-            variant="soft"
-            onPress={switchMode}
-          />
-          <Button
-            label="방 삭제"
-            variant="danger"
-            onPress={async () => {
-              // 이 방 수납장에 넣어 둔 물건 기록
-              const spotIds = new Set(spots.map((sp) => sp.id));
-              const inRoom = records.filter((r) => r.spotId && spotIds.has(r.spotId));
-              const choice = await askDeleteRoom(room.name, spots.length, inRoom.length);
-              if (choice === 'cancel') return;
-              if (choice === 'all') inRoom.forEach((r) => deleteRecord(r.id));
-              // 기록을 남기면 지워질 수납장과의 연결만 끊어요. 위치 이름 글자는 그대로라 검색돼요
-              else spots.forEach((sp) => relabelSpot(sp.id, null));
-              deleteRoom(room.id);
-              if (router.canGoBack()) router.back();
-              else router.replace('/places');
-            }}
-          />
         </View>
-      </ScrollView>
+      </KeyboardScrollView>
+      {/* 수납장을 추가·수정하는 중엔 그 카드의 저장·취소를 쓰니까 숨겨요 */}
+      {!draft && !editing ? (
+        <View style={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: 12 }}>
+          <Button label="완료" variant="primary" onPress={() => router.dismissTo('/')} />
+        </View>
+      ) : null}
     </SafeAreaView>
+  );
+}
+
+/** 방을 보여주는 방식. 버튼 두 개짜리 고르기로, 지금 방식이 눌려 있어요 */
+function ModeSwitch({ drawing, onChange }: { drawing: boolean; onChange: (mode: 'drawing' | 'photo') => void }) {
+  const C = useColors();
+  const option = (mode: 'drawing' | 'photo', label: string) => {
+    const on = (mode === 'drawing') === drawing;
+    return (
+      <Pressable
+        accessibilityRole="radio"
+        accessibilityState={{ checked: on }}
+        // 웹은 radio의 선택 상태를 안 읽을 때가 있어서 이름에도 붙여요
+        accessibilityLabel={`${label}${on ? ', 선택됨' : ''}`}
+        onPress={() => onChange(mode)}
+        style={{
+          flex: 1,
+          minHeight: hit.min,
+          borderRadius: hit.min / 2 - 4,
+          alignItems: 'center',
+          justifyContent: 'center',
+          flexDirection: 'row',
+          gap: 6,
+          backgroundColor: on ? C.surface : 'transparent',
+          borderWidth: on ? 1 : 0,
+          borderColor: C.line,
+        }}>
+        {on ? <Text style={{ fontSize: 14, fontWeight: '800', color: C.accent }}>✓</Text> : null}
+        <Text style={{ fontSize: 15, fontWeight: on ? '700' : '600', color: on ? C.text : C.textSub }}>{label}</Text>
+      </Pressable>
+    );
+  };
+  return (
+    <View style={{ gap: 6 }}>
+      <Text style={{ fontSize: 13, fontWeight: '600', color: C.textSub }}>방 보여주는 방식</Text>
+      <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', padding: 4, gap: 4, borderRadius: hit.min / 2, backgroundColor: C.sunk }}>
+        {option('drawing', '수납장 그림')}
+        {option('photo', '방 사진 + 핀')}
+      </View>
+    </View>
   );
 }
 
@@ -271,7 +340,9 @@ function NudgePad({
   onScale,
   onResetSize,
   resized,
+  onClose,
 }: {
+  onClose: () => void;
   onNudge: (dx: number, dy: number) => void;
   onScale: (factor: number) => void;
   onResetSize: () => void;
@@ -303,14 +374,22 @@ function NudgePad({
     </Pressable>
   );
   return (
-    <View style={[styles.card, { flexDirection: 'row', alignItems: 'center', gap: 16 }]}>
+    <View style={[styles.card, { gap: 4 }]}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <Text style={{ fontSize: 15, fontWeight: '700', color: C.text }}>위치와 크기</Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="위치와 크기 버튼 접기"
+          onPress={onClose}
+          style={{ minHeight: hit.min, paddingHorizontal: 8, justifyContent: 'center' }}>
+          <Text style={{ fontSize: 14, fontWeight: '600', color: C.textSub }}>접기 ▴</Text>
+        </Pressable>
+      </View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
       <View style={{ flex: 1, gap: 8 }}>
-        <View style={{ gap: 2 }}>
-          <Text style={{ fontSize: 15, fontWeight: '700', color: C.text }}>위치와 크기</Text>
-          <Text style={{ fontSize: 13, color: C.muted, lineHeight: 19 }}>
-            모서리의 ⤡ 를 끌어도 크기가 바뀌어요.
-          </Text>
-        </View>
+        <Text style={{ fontSize: 13, color: C.muted, lineHeight: 19 }}>
+          모서리의 ⤡ 를 끌어도 크기가 바뀌어요.
+        </Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
           {sizeKey('－', '작게', () => onScale(0.9))}
           {sizeKey('＋', '크게', () => onScale(1.1))}
@@ -328,6 +407,7 @@ function NudgePad({
           {key('▼', '아래', 0, STEP)}
           {key('▶', '오른쪽', STEP, 0)}
         </View>
+      </View>
       </View>
     </View>
   );

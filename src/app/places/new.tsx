@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { KeyboardScrollView } from '@/components/keyboard-scroll';
 
 import { Text, TextInput } from '@/components/text';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -64,7 +65,7 @@ export default function NewRoom() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }}>
       <ScreenHeader title="방 추가" />
-      <ScrollView contentContainerStyle={{ padding: 20, paddingTop: 8, gap: 20 }} keyboardShouldPersistTaps="handled">
+      <KeyboardScrollView contentContainerStyle={{ padding: 20, paddingTop: 8, gap: 20 }} keyboardShouldPersistTaps="handled">
         <View style={{ gap: 10 }}>
           <SectionTitle>방 이름</SectionTitle>
           <TextInput
@@ -112,7 +113,7 @@ export default function NewRoom() {
           </View>
         </View>
         ) : null}
-      </ScrollView>
+      </KeyboardScrollView>
       <View style={{ padding: 20 }}>
         <Button variant="primary" label={mode === 'drawing' ? '저장하고 수납장 고르기' : photoUri ? '저장하고 핀 꽂기' : '저장'} disabled={!trimmed || taken} onPress={save} />
       </View>

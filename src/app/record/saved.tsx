@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
+import { KeyboardScrollView } from '@/components/keyboard-scroll';
 
 import { Text } from '@/components/text';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -8,10 +9,12 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { PlaceView } from '@/components/place-view';
 import { AdSlot } from '@/components/ad-slot';
 import { AiStatusLine, MemoBox, NameNeeded } from '@/components/memo-box';
+import { MoreMenu } from '@/components/more-menu';
 import { PhotoViewer } from '@/components/photo-viewer';
 import { ScreenHeader } from '@/components/screen-header';
 import { ActionRow, Button, Chip, Photo, SectionTitle, TagEditor, useStyles } from '@/components/ui';
 import { confirmDelete } from '@/lib/confirm';
+import { goBack } from '@/lib/nav';
 import { useRecords } from '@/lib/records-context';
 import { displayName, needsName, timeAgo } from '@/lib/search';
 import { takenOutLabel } from '@/lib/take-out';
@@ -30,12 +33,14 @@ export default function Saved() {
   const { records, updateRecord, deleteRecord, confirmRecord } = useRecords();
   const record = records.find((r) => r.id === id);
   const justSaved = fresh === '1';
-  const [editing, setEditing] = useState(justSaved);
+  // AI가 보는 중이면 기다려요. 끝났는데도 이름이 없으면 적어 달라고 해요
+  const askName = !!record && record.aiStatus !== 'pending' && needsName(record);
+  // 이름 없이 저장한 기록을 열면 보기 화면 대신 바로 이름 적는 화면을 열어요. 이름이 없으면 검색에 안 나와서요
+  const [nameFirst] = useState(askName && !justSaved);
+  const [editing, setEditing] = useState(justSaved || nameFirst);
   const [confirmed, setConfirmed] = useState(false);
   // 크게 보고 있는 사진
   const [viewing, setViewing] = useState<{ uri: string; title: string } | null>(null);
-  // AI가 보는 중이면 기다려요. 끝났는데도 이름이 없으면 적어 달라고 해요
-  const askName = !!record && record.aiStatus !== 'pending' && needsName(record);
 
   if (!record) {
     return (
@@ -53,6 +58,17 @@ export default function Saved() {
     });
   }
 
+  const moveTo = () => router.push({ pathname: '/places/pick', params: { recordId: record.id } });
+  const menu = (
+    <MoreMenu
+      label="기록 메뉴"
+      items={[
+        ...(record.takenOutAt ? [] : [{ label: '다른 곳으로 옮기기', onPress: moveTo }]),
+        { label: '이 기록 삭제', destructive: true, onPress: askDelete },
+      ]}
+    />
+  );
+
   if (!editing) {
     const name = displayName(record);
     const date = (ts: number) => new Date(ts).toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' });
@@ -62,13 +78,16 @@ export default function Saved() {
         <ScreenHeader
           title={name ?? '이름 없음'}
           right={
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="수정"
-              onPress={() => setEditing(true)}
-              style={{ width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' }}>
-              <Text style={{ fontSize: 22, color: C.text }}>✎</Text>
-            </Pressable>
+            <View style={{ flexDirection: 'row' }}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="수정"
+                onPress={() => setEditing(true)}
+                style={{ width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' }}>
+                <Text style={{ fontSize: 22, color: C.text }}>✎</Text>
+              </Pressable>
+              {menu}
+            </View>
           }
         />
         <ScrollView contentContainerStyle={{ padding: 20, paddingTop: 8, gap: 20 }}>
@@ -125,6 +144,7 @@ export default function Saved() {
                   {record.location || '위치 미정'}
                 </Text>
                 <PlaceView spotId={record.spotId} cellId={record.cellId} />
+                <Button label={record.location ? '다른 곳으로 옮기기' : '위치 정하기'} variant="soft" onPress={moveTo} />
               </>
             )}
           </View>
@@ -159,7 +179,6 @@ export default function Saved() {
             />
           )}
           <AdSlot />
-          <Button label="이 기록 삭제" variant="danger" onPress={askDelete} />
         </ScrollView>
         <PhotoViewer uri={viewing?.uri ?? null} title={viewing?.title} onClose={() => setViewing(null)} />
       </SafeAreaView>
@@ -168,7 +187,7 @@ export default function Saved() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }}>
-      <ScrollView contentContainerStyle={{ padding: 20, gap: 20 }} keyboardShouldPersistTaps="handled">
+      <KeyboardScrollView contentContainerStyle={{ padding: 20, gap: 20 }} keyboardShouldPersistTaps="handled">
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           {record.itemPhotoUri ? <Photo uri={record.itemPhotoUri} label="물건" size={64} /> : null}
           {record.itemPhotoUri ? <Text style={{ color: C.muted }}>›</Text> : null}
@@ -179,11 +198,12 @@ export default function Saved() {
               {askName ? '물건 이름만 하나 적어 주세요.' : justSaved ? '아래는 확인만 하세요.' : '고친 내용은 바로 저장돼요.'}
             </Text>
           </View>
+          {menu}
         </View>
 
         {askName ? (
           <NameNeeded>
-            <TagEditor tags={record.tags} onChange={(tags) => updateRecord(record.id, { tags })} />
+            <TagEditor tags={record.tags} onChange={(tags) => updateRecord(record.id, { tags })} autoFocus={nameFirst} />
             <AiStatusLine record={record} />
           </NameNeeded>
         ) : (
@@ -216,20 +236,13 @@ export default function Saved() {
               label={record.location ? '바꾸기' : '위치 고르기'}
               variant="soft"
               style={{ minHeight: hit.min }}
-              onPress={() => router.push({ pathname: '/places/pick', params: { recordId: record.id } })}
+              onPress={moveTo}
             />
           </View>
         </View>
 
-
         <AdSlot />
-
-        <Button
-          label="이 기록 삭제"
-          variant="danger"
-          onPress={askDelete}
-        />
-      </ScrollView>
+      </KeyboardScrollView>
       {justSaved ? (
         <ActionRow
           style={{ padding: 20 }}
@@ -238,7 +251,8 @@ export default function Saved() {
         />
       ) : (
         <View style={{ padding: 20 }}>
-          <Button label="수정 끝" variant="primary" onPress={() => setEditing(false)} />
+          {/* 이름을 적으러 바로 들어왔으면 적고 나서 원래 화면으로 돌아가요 */}
+          <Button label={nameFirst ? '완료' : '수정 끝'} variant="primary" onPress={nameFirst ? goBack : () => setEditing(false)} />
         </View>
       )}
     </SafeAreaView>
