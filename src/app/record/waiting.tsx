@@ -1,5 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { KeyboardScrollView } from '@/components/keyboard-scroll';
 
 import { Text } from '@/components/text';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -53,7 +54,7 @@ export default function Waiting() {
         <StepBar step={2} tone="paper" />
         <HelpButton topic="record" />
       </View>
-      <ScrollView contentContainerStyle={{ padding: 20, paddingTop: 8, gap: 18 }} keyboardShouldPersistTaps="handled">
+      <KeyboardScrollView contentContainerStyle={{ padding: 20, paddingTop: 8, gap: 18 }} keyboardShouldPersistTaps="handled">
         <View style={{ gap: 6 }}>
           <Text style={{ fontSize: 24, fontWeight: '700', color: C.text }}>이제 넣어 주세요</Text>
           <Text style={{ fontSize: 15, color: C.muted }}>
@@ -73,7 +74,7 @@ export default function Waiting() {
           ) : null}
         </View>
         <MemoBox record={record} />
-      </ScrollView>
+      </KeyboardScrollView>
       {placed ? (
         <View style={{ padding: 20, gap: 12 }}>
           <View style={[styles.card, { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12 }]}>

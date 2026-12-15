@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { BackHandler, ScrollView, View } from 'react-native';
+import { BackHandler, View } from 'react-native';
+import { KeyboardScrollView } from '@/components/keyboard-scroll';
 
 import { Text } from '@/components/text';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -105,7 +106,7 @@ export default function PickSpot() {
           <StepBar step={3} tone="paper" />
         </View>
       ) : null}
-      <ScrollView contentContainerStyle={{ padding: 20, paddingTop: 8, gap: 16 }} keyboardShouldPersistTaps="handled">
+      <KeyboardScrollView contentContainerStyle={{ padding: 20, paddingTop: 8, gap: 16 }} keyboardShouldPersistTaps="handled">
         {cellFor?.furniture ? (
           <>
             <View style={[styles.card, { alignItems: 'center', paddingVertical: 20 }]}>
@@ -253,7 +254,7 @@ export default function PickSpot() {
             />
           </>
         )}
-      </ScrollView>
+      </KeyboardScrollView>
     </SafeAreaView>
   );
 }
