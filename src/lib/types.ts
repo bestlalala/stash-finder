@@ -35,6 +35,11 @@ export type StashRecord = {
   createdAt: number;
   /** 검색 결과에서 "여기 있었어요"를 누른 마지막 시각 */
   confirmedAt: number | null;
+  /**
+   * 꺼내 쓰는 중이면 꺼낸 시각. 예전 기록엔 없고, 없으면 넣어 둔 상태예요.
+   * 위치(location·spotId·cellId)는 지우지 않고 '원래 자리'로 남겨 둬서 다시 넣을 때 바로 써요.
+   */
+  takenOutAt?: number | null;
 };
 
 /** 검색했지만 기록이 없어서 "찾으면 알려주세요"로 남긴 검색어 */
@@ -45,6 +50,11 @@ export type WantedItem = {
   snoozedUntil?: number;
   /** "이 물건이 맞나요?"에 아니라고 한 기록. 다시 묻지 않아요 */
   rejectedIds?: string[];
+  /**
+   * 검색에서 기록은 있었는데 그 자리에 없어서 남긴 거면 그 기록 id. 예전 데이터엔 없어요.
+   * 있으면 찾았을 때 새 기록을 만들지 않고 이 기록을 고쳐요.
+   */
+  recordId?: string;
 };
 
 /**

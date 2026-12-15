@@ -11,22 +11,22 @@ import { goBack } from '@/lib/nav';
 import { deletePhoto, persistPhoto } from '@/lib/photos';
 import { usePlaces } from '@/lib/places-context';
 import { newId, useRecords } from '@/lib/records-context';
-import { movePatch, placeOf, samePlace } from '@/lib/relocate';
 import { displayName } from '@/lib/search';
+import { placeOf, putBackPatch, samePlace, takenOutLabel } from '@/lib/take-out';
 import { camera } from '@/theme/tokens';
 import { makeStyles } from '@/theme/theme';
 
 /**
- * 검색에서 '다른 곳에서 찾았어요'를 눌렀을 때: 찾은 자리를 찍어 기존 기록의 위치를 고쳐요.
- * 새 기록을 만들지 않아서, 틀린 예전 위치가 다음 검색에 또 나오지 않아요.
+ * 꺼내 쓰던 물건 다시 넣기. 같은 기록을 고쳐요 (물건 사진·태그·메모는 그대로, 새 기록 안 만듦).
+ * 위치 카메라가 바로 열리고, 원래 자리가 미리 골라져 있어서 같은 곳이면 찍기만 하거나 '사진 없이 넣기' 한 번이면 끝나요.
  */
-export default function MoveRecord() {
+export default function PutBack() {
   const s = useS();
-  const { id, wanted } = useLocalSearchParams<{ id: string; wanted?: string }>();
-  const { records, recentPlaces, updateRecord, removeWanted } = useRecords();
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { records, recentPlaces, updateRecord } = useRecords();
   const { spotLabel } = usePlaces();
   const record = records.find((r) => r.id === id);
-  // 들어올 때의 (틀린) 위치. 핀 고르기 화면이 기록에 바로 적으니, 그냥 닫으면 이걸로 되돌려요
+  // 원래 자리. 핀 고르기 화면이 기록에 바로 적으니, 그냥 닫으면 이걸로 되돌려요
   const [original] = useState(() => (record ? placeOf(record) : null));
 
   if (!record || !original) {
@@ -39,20 +39,20 @@ export default function MoveRecord() {
   }
 
   const current = placeOf(record);
-  const moved = !samePlace(original, current);
+  const changed = !samePlace(original, current);
+  const name = displayName(record);
 
   function close() {
-    if (moved) updateRecord(record!.id, original!);
+    if (changed) updateRecord(record!.id, original!);
     goBack();
   }
 
   function finish(photoUri: string | null) {
     const old = record!.locationPhotoUri;
-    updateRecord(record!.id, movePatch(original!, placeOf(record!), photoUri, Date.now()));
-    if (old && old !== photoUri) deletePhoto(old);
-    // 검색에서 '찾으면 알려주세요'로 남겨 둔 것도 찾았으니 지워요
-    if (wanted) removeWanted(wanted);
-    router.replace({ pathname: '/record/saved', params: { id: record!.id } });
+    const patch = putBackPatch(original!, placeOf(record!), photoUri, old, Date.now());
+    updateRecord(record!.id, patch);
+    if (old && old !== patch.locationPhotoUri) deletePhoto(old);
+    goBack();
   }
 
   async function onCaptured(uri: string) {
@@ -60,40 +60,29 @@ export default function MoveRecord() {
   }
 
   const chips = recentPlaces
-    .filter(
-      (p) =>
-        !(p.spotId === original.spotId && p.cellId === original.cellId) &&
-        !(p.spotId === current.spotId && p.cellId === current.cellId) &&
-        spotLabel(p.spotId),
-    )
+    .filter((p) => !(p.spotId === current.spotId && p.cellId === current.cellId) && spotLabel(p.spotId))
     .slice(0, 3);
-  const name = displayName(record);
 
   return (
     <CameraScreen
-      title="찾은 자리 찍기"
-      hint="찾은 곳이 보이게 찍어 주세요"
+      title="다시 넣기"
+      hint="넣은 곳이 보이게 찍어 주세요"
       helpTopic="location"
       onClose={close}
       onCaptured={onCaptured}
-      right={moved ? { label: '사진 없이 저장', onPress: () => finish(null) } : undefined}
+      right={current.location ? { label: '사진 없이 넣기', onPress: () => finish(null) } : undefined}
       top={
         <View style={s.top}>
-          {original.location ? (
-            <Text style={s.oldLine} numberOfLines={2}>
-              예전 기록 · <Text style={s.oldPlace}>{original.location}</Text> (여기 없었어요)
-            </Text>
-          ) : null}
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="찾은 위치 고르기"
+            accessibilityLabel={`넣은 곳 ${current.location || '아직 안 골랐어요'}, 바꾸기`}
             onPress={() => router.push({ pathname: '/places/pick', params: { recordId: record.id } })}
             style={s.picker}>
-            <Text style={s.pickerLabel}>찾은 곳</Text>
-            <Text style={[s.pickerValue, !moved && s.pickerEmpty]} numberOfLines={1}>
-              {moved ? current.location || '위치 미정' : '아직 안 골랐어요'}
+            <Text style={s.pickerLabel}>{changed || !current.location ? '넣은 곳' : '원래 자리'}</Text>
+            <Text style={[s.pickerValue, !current.location && s.pickerEmpty]} numberOfLines={1}>
+              {current.location || '아직 안 골랐어요'}
             </Text>
-            <Text style={s.pickerAction}>{moved ? '바꾸기 ›' : '고르기 ›'}</Text>
+            <Text style={s.pickerAction}>{current.location ? '바꾸기 ›' : '고르기 ›'}</Text>
           </Pressable>
           {chips.length > 0 ? (
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
@@ -115,7 +104,7 @@ export default function MoveRecord() {
         <View style={s.itemRow}>
           {record.itemPhotoUri ? <Photo uri={record.itemPhotoUri} size={40} /> : null}
           <Text style={s.itemText} numberOfLines={2}>
-            새 기록을 만들지 않고 {name ? `‘${name}’` : '이'} 기록의 위치를 고쳐요
+            {name ?? '물건'} · {record.takenOutAt ? takenOutLabel(record.takenOutAt) : '꺼내 쓰는 중'}
           </Text>
         </View>
       }
@@ -126,8 +115,6 @@ export default function MoveRecord() {
 const useS = makeStyles((C) =>
   StyleSheet.create({
     top: { paddingHorizontal: 16, gap: 8 },
-    oldLine: { color: camera.textSub, fontSize: 15 },
-    oldPlace: { color: camera.text, textDecorationLine: 'line-through' },
     picker: {
       minHeight: 48,
       borderRadius: 12,

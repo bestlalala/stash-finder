@@ -17,7 +17,8 @@ export function photoOf(r: StashRecord): string | null {
 }
 
 export function spotContents(records: StashRecord[], spotId: string): SpotContents {
-  const mine = records.filter((r) => r.spotId === spotId).sort((a, b) => b.createdAt - a.createdAt);
+  // 꺼내 쓰는 중인 건 지금 거기 없으니 빼요
+  const mine = records.filter((r) => r.spotId === spotId && !r.takenOutAt).sort((a, b) => b.createdAt - a.createdAt);
   const byCell: Record<string, StashRecord[]> = {};
   const noCell: StashRecord[] = [];
   for (const r of mine) {

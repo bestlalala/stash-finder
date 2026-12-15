@@ -6,10 +6,12 @@ import { Text, TextInput } from '@/components/text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { FoundCard } from '@/components/found-card';
+import { FoundChoice, foundDoneText, type FoundOutcome } from '@/components/found-choice';
 import { ActionRow, Button, Chip, Photo, SectionTitle, useStyles } from '@/components/ui';
 import { goBack } from '@/lib/nav';
 import { useRecords } from '@/lib/records-context';
 import { isStale, lastSeen, needsName, relatedNames, searchRecords, timeAgo } from '@/lib/search';
+import { isTakenOut, takenOutLabel } from '@/lib/take-out';
 import { makeStyles, useColors } from '@/theme/theme';
 import { hit, type } from '@/theme/tokens';
 
@@ -20,10 +22,13 @@ export default function Search() {
   const params = useLocalSearchParams<{ q?: string }>();
   const [input, setInput] = useState(params.q ?? '');
   const [query, setQuery] = useState((params.q ?? '').trim());
-  const [confirmed, setConfirmed] = useState<string | null>(null);
-  // '없었어요'를 누른 기록. 찾았는지 아직인지 한 번 더 물어요
+  // '찾았어요'를 누른 기록 (꺼내 가요 / 그대로 둬요를 물어요)
+  const [found, setFound] = useState<string | null>(null);
+  // 찾은 뒤 고른 것. 아래에 한 줄로 알려줘요
+  const [outcome, setOutcome] = useState<{ id: string; o: FoundOutcome } | null>(null);
+  // '못 찾았어요'를 누른 기록
   const [missing, setMissing] = useState<string | null>(null);
-  const { records, confirmRecord, addWanted, wanted } = useRecords();
+  const { records, addWanted, removeWanted, wanted } = useRecords();
 
   const hits = useMemo(
     () => searchRecords(records.filter((r) => r.status === 'complete'), query),
@@ -43,18 +48,21 @@ export default function Search() {
     }
     setInput(q);
     setQuery(q.trim());
-    setConfirmed(null);
+    setFound(null);
+    setOutcome(null);
     setMissing(null);
   }
 
-  // 아직 못 찾았으면 카메라 대신 '찾으면 알려주세요'로 남겨요
-  function stillLooking() {
-    if (!alreadyWanted) addWanted(query);
+  // 못 찾았으면 카메라 대신 바로 '찾으면 알려주세요'로 남겨요. 찾으면 새 기록 대신 이 기록을 고쳐요
+  function notFound(id: string) {
+    addWanted(query, id);
+    setMissing(id);
   }
 
-  // 다른 곳에서 찾았으면 새 기록 대신 이 기록의 위치를 고쳐요
-  function moveTo(id: string) {
-    router.push({ pathname: '/record/move', params: { id, ...(alreadyWanted ? { wanted: query } : {}) } });
+  function onFound(id: string, o: FoundOutcome) {
+    if (alreadyWanted) removeWanted(query);
+    setFound(null);
+    setOutcome({ id, o });
   }
 
   // 검색어 없이 열렸을 때도 홈을 보여줘요
@@ -98,7 +106,9 @@ export default function Search() {
                         {h.matchedTags[0] ?? h.record.tags[0] ?? query}
                       </Text>
                       <Text style={s.rowSub} numberOfLines={2}>
-                        {h.record.location || '위치 미정'}
+                        {h.record.takenOutAt
+                          ? `꺼내 쓰는 중 · ${takenOutLabel(h.record.takenOutAt)}`
+                          : h.record.location || '위치 미정'}
                       </Text>
                       <AgeLine ts={lastSeen(h.record)} stale={isStale(h.record)} />
                     </View>
@@ -159,52 +169,23 @@ export default function Search() {
       {/* 찾았을 때 1차 행동은 엄지가 닿는 아래에 늘 보여요 */}
       {top ? (
         <View style={s.footer}>
-          {confirmed === top.record.id ? (
-            <Text style={s.done}>✓ 확인했어요. 기록 날짜를 오늘로 바꿨어요.</Text>
-          ) : missing === top.record.id ? (
-            alreadyWanted ? (
-              <View>
-                <Text style={s.done}>✓ 홈에 ‘{query} 찾으셨어요?’ 카드를 남겨뒀어요.</Text>
-                <Button label="찾았어요 · 찾은 자리 찍기" variant="neutral" onPress={() => moveTo(top.record.id)} />
-              </View>
-            ) : (
-              <View style={{ gap: 10 }}>
-                <Text style={s.ask}>그럼 어떻게 됐나요?</Text>
-                <ActionRow
-                  secondary={{ label: '아직 못 찾았어요', onPress: stillLooking }}
-                  primary={{ label: '다른 곳에서 찾았어요', onPress: () => moveTo(top.record.id) }}
-                />
-              </View>
-            )
-          ) : top.record.location ? (
-            <ActionRow
-              secondary={{ label: '없었어요', onPress: () => setMissing(top.record.id) }}
-              primary={{
-                label: '✓ 여기 있었어요',
-                onPress: () => {
-                  confirmRecord(top.record.id);
-                  setConfirmed(top.record.id);
-                },
-              }}
+          {outcome?.id === top.record.id ? (
+            <Text style={s.done}>{foundDoneText(outcome.o)}</Text>
+          ) : isTakenOut(top.record) ? (
+            // 꺼내 쓰는 중: 찾을 게 아니라 다시 넣을 차례예요
+            <Button
+              label="다시 넣기"
+              variant="primary"
+              onPress={() => router.push({ pathname: '/record/put-back', params: { id: top.record.id } })}
             />
+          ) : found === top.record.id ? (
+            <FoundChoice record={top.record} onDone={(o) => onFound(top.record.id, o)} />
+          ) : missing === top.record.id ? (
+            <Text style={s.done}>✓ 홈에 ‘{query} 찾으셨어요?’ 카드를 남겨뒀어요.</Text>
           ) : (
-            // 위치 미정 기록: 사진을 보고 찾았으면 그 자리를 바로 정해요
             <ActionRow
-              secondary={{
-                label: '못 찾았어요',
-                onPress: () => {
-                  stillLooking();
-                  setMissing(top.record.id);
-                },
-              }}
-              primary={{
-                label: '위치 정하기',
-                onPress: () => {
-                  confirmRecord(top.record.id);
-                  setConfirmed(top.record.id);
-                  router.push({ pathname: '/places/pick', params: { recordId: top.record.id } });
-                },
-              }}
+              secondary={{ label: '못 찾았어요', onPress: () => notFound(top.record.id) }}
+              primary={{ label: '✓ 찾았어요', onPress: () => setFound(top.record.id) }}
             />
           )}
         </View>
@@ -245,7 +226,6 @@ const useS = makeStyles((C) =>
     emptyTitle: { ...type.heading, color: C.text },
     sub: { ...type.caption, color: C.textSub },
     done: { ...type.caption, color: C.text, textAlign: 'center', paddingVertical: 14 },
-    ask: { ...type.label, color: C.text, textAlign: 'center' },
     footer: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 20, borderTopWidth: 1, borderTopColor: C.line, backgroundColor: C.bg },
   }),
 );
