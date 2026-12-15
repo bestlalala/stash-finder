@@ -14,6 +14,7 @@ import { ActionRow, Button, Chip, Photo, SectionTitle, TagEditor, useStyles } fr
 import { confirmDelete } from '@/lib/confirm';
 import { useRecords } from '@/lib/records-context';
 import { displayName, needsName, timeAgo } from '@/lib/search';
+import { takenOutLabel } from '@/lib/take-out';
 import { useColors } from '@/theme/theme';
 import { hit } from '@/theme/tokens';
 
@@ -109,10 +110,23 @@ export default function Saved() {
 
           <View style={{ gap: 10 }}>
             <SectionTitle>어디에 있나요?</SectionTitle>
-            <Text style={{ fontSize: 20, fontWeight: '700', color: record.location ? C.text : C.warnText }}>
-              {record.location || '위치 미정'}
-            </Text>
-            <PlaceView spotId={record.spotId} cellId={record.cellId} />
+            {record.takenOutAt ? (
+              <>
+                <Text style={{ fontSize: 20, fontWeight: '700', color: C.text }}>
+                  꺼내 쓰는 중이에요 ({takenOutLabel(record.takenOutAt)})
+                </Text>
+                {record.location ? (
+                  <Text style={{ fontSize: 14, color: C.muted }}>원래 자리 · {record.location}</Text>
+                ) : null}
+              </>
+            ) : (
+              <>
+                <Text style={{ fontSize: 20, fontWeight: '700', color: record.location ? C.text : C.warnText }}>
+                  {record.location || '위치 미정'}
+                </Text>
+                <PlaceView spotId={record.spotId} cellId={record.cellId} />
+              </>
+            )}
           </View>
 
           <View style={{ gap: 4 }}>
@@ -124,7 +138,13 @@ export default function Saved() {
             </Text>
           </View>
 
-          {confirmed ? (
+          {record.takenOutAt ? (
+            <Button
+              label="다시 넣기"
+              variant="primary"
+              onPress={() => router.push({ pathname: '/record/put-back', params: { id: record.id } })}
+            />
+          ) : confirmed ? (
             <Text style={{ fontSize: 14, color: C.text, textAlign: 'center', paddingVertical: 14 }}>
               ✓ 확인했어요. 기록 날짜를 오늘로 바꿨어요.
             </Text>

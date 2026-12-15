@@ -23,7 +23,8 @@ type RecordsApi = {
    * base가 null이면 핀이 지워진 거라 위치 이름만 남겨요.
    */
   relabelSpot: (spotId: string, base: string | null, furnitureId?: string | null) => void;
-  addWanted: (query: string) => void;
+  /** recordId: 검색에 나온 기록이 그 자리에 없었으면 그 기록. 찾았을 때 새 기록 대신 이걸 고쳐요 */
+  addWanted: (query: string, recordId?: string) => void;
   removeWanted: (query: string) => void;
   /** 찾는 중인 건 그대로 두고 홈 카드만 잠시 접어요 */
   snoozeWanted: (query: string, until: number) => void;
@@ -142,9 +143,10 @@ export function RecordsProvider({ children }: { children: React.ReactNode }) {
     [commit],
   );
 
-  const addWanted = useCallback((query: string) => {
+  const addWanted = useCallback((query: string, recordId?: string) => {
     setWanted((prev) => {
-      const next = [{ query, createdAt: Date.now() }, ...prev.filter((w) => w.query !== query)];
+      const item: WantedItem = { query, createdAt: Date.now(), ...(recordId ? { recordId } : {}) };
+      const next = [item, ...prev.filter((w) => w.query !== query)];
       saveWanted(next);
       return next;
     });

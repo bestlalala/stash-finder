@@ -14,6 +14,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AdSlot } from '@/components/ad-slot';
+import { FoundChoice } from '@/components/found-choice';
 import { Text, TextInput } from '@/components/text';
 import { Reflow, ReflowSignal } from '@/components/reflow';
 import { ArtStrip } from '@/components/step-art';
@@ -22,6 +23,7 @@ import { ActionRow, Button, Photo, PressScale, SectionTitle, useStyles } from '@
 import { usePlaces } from '@/lib/places-context';
 import { useRecords } from '@/lib/records-context';
 import { displayName, findWantedMatch, needsName, timeAgo } from '@/lib/search';
+import { takenOutLabel } from '@/lib/take-out';
 import type { StashRecord, WantedItem } from '@/lib/types';
 import { SNOOZE_MS, visibleWanted } from '@/lib/wanted';
 import { hit, shadow } from '@/theme/tokens';
@@ -58,8 +60,11 @@ export default function Home() {
   const [query, setQuery] = useState('');
   // 물건 사진만 찍고 위치 사진을 아직 안 찍은 기록
   const pending = records.filter((r) => r.status === 'pending_location' && r.itemPhotoUri);
-  const complete = records.filter((r) => r.status === 'complete');
-  const undecided = complete.filter((r) => !r.location.trim());
+  // 넣은 날 순서. 다시 넣은 기록은 넣은 날이 바뀌어서 앞으로 와요
+  const complete = records.filter((r) => r.status === 'complete').sort((a, b) => b.createdAt - a.createdAt);
+  const undecided = complete.filter((r) => !r.location.trim() && !r.takenOutAt);
+  // 꺼내 쓰는 중인 것. 다 쓰면 눌러서 바로 다시 넣어요
+  const takenOut = complete.filter((r) => r.takenOutAt);
   // 홈에 보이는 걸 정하는 값들. 하나라도 바뀌면 자리 이동 애니메이션이 다시 재요 (Reflow 참고)
   const reflowSignal = useMemo(() => [records, wanted, rooms], [records, wanted, rooms]);
 
@@ -102,6 +107,33 @@ export default function Home() {
             />
 
             <WantedSection />
+
+            {takenOut.length > 0 ? (
+              <Reflow entering={enter} exiting={exitFade} layout={reflow} style={{ gap: 8 }}>
+                <SectionTitle>꺼내 쓰는 중 {takenOut.length}개</SectionTitle>
+                {takenOut.map((r) => (
+                  <Reflow key={r.id} entering={enter} exiting={exitFade} layout={reflow}>
+                    <PressScale
+                      accessibilityRole="button"
+                      accessibilityLabel={`${displayName(r) ?? '물건'}, ${takenOutLabel(r.takenOutAt!)}, 다시 넣기`}
+                      onPress={() => router.push({ pathname: '/record/put-back', params: { id: r.id } })}
+                      style={[s.banner, { backgroundColor: C.surface, borderWidth: 1, borderColor: C.line }]}>
+                      <Photo uri={r.itemPhotoUri ?? r.locationPhotoUri} size={40} />
+                      <View style={{ flex: 1 }}>
+                        <Text style={{ fontSize: 15, fontWeight: '700', color: C.text }} numberOfLines={1}>
+                          {displayName(r) ?? '이름 없음'}
+                        </Text>
+                        <Text style={s.cardBody} numberOfLines={1}>
+                          {takenOutLabel(r.takenOutAt!)}
+                          {r.location ? ` · 원래 자리 ${r.location}` : ''}
+                        </Text>
+                      </View>
+                      <Text style={{ color: C.accentPressed, fontWeight: '700' }}>다시 넣기 ›</Text>
+                    </PressScale>
+                  </Reflow>
+                ))}
+              </Reflow>
+            ) : null}
 
             {pending.map((r) => (
               <Reflow key={r.id} entering={enter} exiting={exitFade} layout={reflow}>
@@ -169,7 +201,8 @@ export default function Home() {
                         {/* 위치는 이 앱의 핵심 정보라 두 줄까지 보여줘요 */}
                         <Text style={{ fontSize: 12, lineHeight: 17, color: C.muted }} numberOfLines={2}>
                           {/* "· 4개월 전"은 한 덩어리로 다음 줄에 넘겨요 ("4개월 / 전"처럼 갈라지지 않게) */}
-                          {r.location || '위치 미정'} {`·\u00A0${timeAgo(r.createdAt).replace(/ /g, '\u00A0')}`}
+                          {r.takenOutAt ? '꺼내 쓰는 중' : r.location || '위치 미정'}{' '}
+                          {`·\u00A0${timeAgo(r.createdAt).replace(/ /g, '\u00A0')}`}
                         </Text>
                       </PressScale>
                     </Reflow>
@@ -241,6 +274,16 @@ function WantedSection() {
 
   const [first, ...rest] = visible;
   if (!first) return null;
+  // 검색에 나왔지만 그 자리에 없던 기록이면, 찾았을 때 새로 찍지 않고 그 기록을 고쳐요
+  const linked = first.recordId ? records.find((r) => r.id === first.recordId && !r.takenOutAt) : undefined;
+  if (linked) {
+    return (
+      <Reflow entering={enter} exiting={exitFade} layout={reflow} style={{ gap: 10 }}>
+        <LinkedWantedCard key={`linked:${first.query}`} item={first} record={linked} />
+        <MoreWanted items={rest} />
+      </Reflow>
+    );
+  }
   return (
     <Reflow entering={enter} exiting={exitFade} layout={reflow} style={{ gap: 10 }}>
       <Reflow key={`wanted:${first.query}`} entering={enterFade} exiting={exitFade} layout={reflow} style={styles.card}>
@@ -264,6 +307,44 @@ function WantedSection() {
         </PressScale>
       </Reflow>
       <MoreWanted items={rest} />
+    </Reflow>
+  );
+}
+
+/** 기록은 있는데 그 자리에 없던 물건의 '찾으셨어요?' 카드. 찾았어요 → 꺼내 가요 / 그대로 둬요 */
+function LinkedWantedCard({ item, record }: { item: WantedItem; record: StashRecord }) {
+  const styles = useStyles();
+  const s = useS();
+  const { removeWanted, snoozeWanted } = useRecords();
+  const [asking, setAsking] = useState(false);
+  return (
+    <Reflow entering={enterFade} exiting={exitFade} layout={reflow} style={styles.card}>
+      <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
+        <Photo uri={record.itemPhotoUri ?? record.locationPhotoUri} size={64} />
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text style={s.cardTitle}>{item.query} 찾으셨어요?</Text>
+          <Text style={s.cardBody} numberOfLines={2}>
+            {record.location ? `${record.location}에 없었던 물건이에요.` : '어디 뒀는지 몰랐던 물건이에요.'}
+          </Text>
+        </View>
+      </View>
+      {asking ? (
+        <FoundChoice record={record} onDone={() => removeWanted(item.query)} />
+      ) : (
+        <ActionRow
+          secondary={{ label: '아직요', onPress: () => snoozeWanted(item.query, Date.now() + SNOOZE_MS) }}
+          primary={{ label: '찾았어요', onPress: () => setAsking(true) }}
+        />
+      )}
+      {asking ? null : (
+        <PressScale
+          accessibilityRole="button"
+          accessibilityLabel={`${item.query} 그만 찾기`}
+          onPress={() => removeWanted(item.query)}
+          style={s.quietBtn}>
+          <Text style={s.quietText}>그만 찾을래요</Text>
+        </PressScale>
+      )}
     </Reflow>
   );
 }
