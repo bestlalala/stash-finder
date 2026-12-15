@@ -1,5 +1,5 @@
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Text, TextInput } from '@/components/text';
@@ -8,6 +8,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { FoundCard } from '@/components/found-card';
 import { FoundChoice, foundDoneText, type FoundOutcome } from '@/components/found-choice';
 import { ActionRow, Button, Chip, Photo, SectionTitle, useStyles } from '@/components/ui';
+import { tapSuccess } from '@/lib/haptics';
 import { goBack } from '@/lib/nav';
 import { useRecords } from '@/lib/records-context';
 import { isStale, lastSeen, needsName, relatedNames, searchRecords, timeAgo } from '@/lib/search';
@@ -37,6 +38,17 @@ export default function Search() {
   const top = hits[0];
   const others = hits.slice(1);
   const alreadyWanted = wanted.some((w) => w.query === query);
+  // 꺼내 쓰던 걸 다시 넣고 돌아왔으면, 찾기 버튼 대신 다시 넣었다고 한 줄 보여줘요
+  const [back, setBack] = useState<string | null>(null);
+  const topOut = top ? isTakenOut(top.record) : false;
+  const seen = useRef<{ id: string; out: boolean } | null>(null);
+  useEffect(() => {
+    if (!top) return;
+    const prev = seen.current;
+    if (prev?.id === top.record.id && prev.out && !topOut) setBack(top.record.id);
+    seen.current = { id: top.record.id, out: topOut };
+  }, [top, topOut]);
+
   // 이름이 없어서 검색에 안 걸리는 기록. 못 찾았을 때 사진으로 훑어보게 해요
   const unnamed = records.filter((r) => r.status === 'complete' && r.aiStatus !== 'pending' && needsName(r));
 
@@ -51,6 +63,12 @@ export default function Search() {
     setFound(null);
     setOutcome(null);
     setMissing(null);
+    setBack(null);
+  }
+
+  function onPressFound(id: string) {
+    tapSuccess();
+    setFound(id);
   }
 
   // 못 찾았으면 카메라 대신 바로 '찾으면 알려주세요'로 남겨요. 찾으면 새 기록 대신 이 기록을 고쳐요
@@ -169,8 +187,14 @@ export default function Search() {
       {/* 찾았을 때 1차 행동은 엄지가 닿는 아래에 늘 보여요 */}
       {top ? (
         <View style={s.footer}>
-          {outcome?.id === top.record.id ? (
-            <Text style={s.done}>{foundDoneText(outcome.o)}</Text>
+          {back === top.record.id ? (
+            <Text style={s.done} accessibilityLiveRegion="polite">
+              ✓ 다시 넣었어요. 다음에도 여기서 찾으면 돼요.
+            </Text>
+          ) : outcome?.id === top.record.id ? (
+            <Text style={s.done} accessibilityLiveRegion="polite">
+              {foundDoneText(outcome.o)}
+            </Text>
           ) : isTakenOut(top.record) ? (
             // 꺼내 쓰는 중: 찾을 게 아니라 다시 넣을 차례예요
             <Button
@@ -185,7 +209,7 @@ export default function Search() {
           ) : (
             <ActionRow
               secondary={{ label: '못 찾았어요', onPress: () => notFound(top.record.id) }}
-              primary={{ label: '✓ 찾았어요', onPress: () => setFound(top.record.id) }}
+              primary={{ label: '✓ 찾았어요', onPress: () => onPressFound(top.record.id) }}
             />
           )}
         </View>

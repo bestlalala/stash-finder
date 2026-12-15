@@ -7,6 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { CameraScreen } from '@/components/camera-screen';
 import { Button, Chip, Photo } from '@/components/ui';
+import { tapSuccess } from '@/lib/haptics';
 import { goBack } from '@/lib/nav';
 import { deletePhoto, persistPhoto } from '@/lib/photos';
 import { usePlaces } from '@/lib/places-context';
@@ -52,6 +53,8 @@ export default function PutBack() {
     const patch = putBackPatch(original!, placeOf(record!), photoUri, old, Date.now());
     updateRecord(record!.id, patch);
     if (old && old !== patch.locationPhotoUri) deletePhoto(old);
+    // 한 바퀴 끝. 돌아간 결과 화면에서 핀이 제자리에 다시 꽂혀요
+    tapSuccess();
     goBack();
   }
 
