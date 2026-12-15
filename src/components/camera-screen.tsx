@@ -15,8 +15,8 @@ import { makeStyles } from '@/theme/theme';
 
 type Props = {
   title: string;
-  /** 기록 세 단계(물건 → 넣기 → 위치) 중 지금 단계 */
-  step: RecordStep;
+  /** 기록 세 단계(물건 → 넣기 → 위치) 중 지금 단계. 기록 흐름 밖(위치 옮기기)이면 없어요 */
+  step?: RecordStep;
   hint: string;
   onClose: () => void;
   onCaptured: (uri: string) => Promise<void> | void;
@@ -65,7 +65,7 @@ export function CameraScreen({ title, step, hint, onClose, onCaptured, top, bott
         </Pressable>
         <View style={{ alignItems: 'center', gap: 6 }}>
           <Text style={s.title}>{title}</Text>
-          <StepBar step={step} tone="camera" />
+          {step ? <StepBar step={step} tone="camera" /> : null}
         </View>
         {helpTopic ? (
           <Pressable

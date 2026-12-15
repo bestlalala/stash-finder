@@ -1,4 +1,7 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+
+// 장식용 작은 그림이라 안 글자는 글자 크기 설정을 따르지 않아요 (커지면 그림이 깨져요)
+import { FixedText as Text } from '@/components/text';
 
 import { makeStyles, useColors } from '@/theme/theme';
 
@@ -207,7 +210,7 @@ function Tags() {
   );
 }
 
-/** 홈의 "위치 사진 남음" 줄 */
+/** 홈의 "넣은 곳 사진을 아직 안 찍었어요" 줄 */
 function Banner() {
   const s = useS();
   return (

@@ -121,11 +121,11 @@ export function confirmDiscardRecord(onYes: () => void) {
 
 /**
  * 물건 사진만 있고 위치를 아직 안 찍었을 때 닫으면 물어요.
- * later: 홈에 '위치 사진 남음'으로 남겨요 · discard: 기록을 지워요 · stay: 계속 찍어요
+ * later: 홈에 '넣은 곳 사진을 아직 안 찍었어요'로 남겨요 · discard: 기록을 지워요 · stay: 계속 찍어요
  */
 export function askLeaveRecord(): Promise<'later' | 'discard' | 'stay'> {
   const title = '위치 사진을 나중에 찍을까요?';
-  const message = '나중에 찍으면 홈에 ‘위치 사진 남음’으로 남아요. 기록을 아예 취소할 수도 있어요.';
+  const message = '나중에 찍으면 홈에 남아서 이어서 찍을 수 있어요. 기록을 아예 취소할 수도 있어요.';
   if (Platform.OS === 'web') {
     return showDialog<'later' | 'discard' | 'stay'>(
       title,

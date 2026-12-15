@@ -43,7 +43,7 @@ const SECTIONS: Section[] = [
     id: 'later',
     art: 'banner',
     q: '중간에 그만두고 싶어요',
-    a: '물건만 찍고 ‘나중에’를 누르면 홈에 ‘위치 사진 남음’으로 남아서 언제든 이어서 찍을 수 있어요. 아예 그만두려면 ‘기록 취소’를 누르세요. 찍은 사진도 같이 지워져요.',
+    a: '물건만 찍고 ‘나중에’를 누르면 홈에 ‘넣은 곳 사진을 아직 안 찍었어요’로 남아서 언제든 이어서 찍을 수 있어요. 아예 그만두려면 ‘기록 취소’를 누르세요. 찍은 사진도 같이 지워져요.',
   },
   {
     id: 'search',
@@ -59,13 +59,13 @@ const SECTIONS: Section[] = [
     id: 'places',
     art: 'room-canvas',
     q: '방과 수납장은 뭐예요?',
-    a: '위치는 방 › 수납장 › 칸 순서로 적혀요. 방은 두 가지로 만들 수 있어요. 방 사진을 찍고 수납장 자리에 핀을 꽂거나, 사진 없이 수납장 그림만 골라도 돼요. 홈 위쪽 ‘방 · 핀 관리’에서 고칠 수 있어요.',
+    a: '위치는 방 › 수납장 › 칸 순서로 적혀요. 방은 두 가지로 만들 수 있어요. 방 사진을 찍고 수납장 자리에 핀을 꽂거나, 사진 없이 수납장 그림만 골라도 돼요. 홈 위쪽 ‘우리집 공간’에서 고칠 수 있어요.',
   },
   {
     id: 'ai',
     art: 'tags',
     q: '태그는 누가 달아요?',
-    a: 'AI가 사진에 보이는 것만 보고 태그를 달아 줘요. 틀린 태그는 눌러서 빼고, 아래 칸에 적어서 더할 수 있어요. ‘내 플랜’에서 AI 태그를 끌 수도 있어요.',
+    a: 'AI가 사진에 보이는 것만 보고 태그를 달아 줘요. 틀린 태그는 눌러서 빼고, 아래 칸에 적어서 더할 수 있어요. ‘설정’에서 AI 태그를 끌 수도 있어요.',
   },
   {
     id: 'data',
@@ -102,7 +102,7 @@ export default function Help() {
               <View key={sec.id} style={[s.item, expanded && s.itemOpen]}>
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityState={{ expanded }}
+                  aria-expanded={expanded}
                   onPress={() => setOpen(expanded ? null : sec.id)}
                   style={s.q}>
                   <Text style={s.qText}>{sec.q}</Text>

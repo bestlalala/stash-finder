@@ -1,6 +1,8 @@
 import { Image } from 'expo-image';
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+
+import { FixedText, Text } from '@/components/text';
 import Animated, {
   interpolate,
   useAnimatedStyle,
@@ -49,6 +51,12 @@ type Props = {
   openPhotos?: Record<string, string[]>;
   /** 이 칸 위로 핀이 떨어져 꽂혀요 (검색 결과) */
   pinCellId?: string | null;
+  /**
+   * 이 칸만 누를 수 있게 해요 (검색 결과에서 찾은 칸). 이 값을 넘기면(null 포함)
+   * 다른 칸은 누를 수 없고 읽기 도구에서도 숨겨요. 눌러도 아무 일 없는 칸이 버튼으로 읽히지 않게요.
+   * 넘기지 않으면 onPressCell이 있을 때 모든 칸을 누를 수 있어요 (칸 고르기 화면).
+   */
+  pressableCellId?: string | null;
 };
 
 /** 서랍을 열면 앞판이 칸 높이의 이만큼 내려가요 */
@@ -75,6 +83,7 @@ export function FurnitureView({
   openCellId,
   openPhotos,
   pinCellId,
+  pressableCellId,
 }: Props) {
   const s = useS();
   const preset = getFurniture(furnitureId);
@@ -96,6 +105,8 @@ export function FurnitureView({
               const selected = cell.id === selectedCellId;
               const showLabel = !compact && labels !== 'none' && (labels === 'all' || selected);
               const handleSide = row.cells.length === 2 ? (ci === 0 ? 'right' : 'left') : 'right';
+              const onlyOne = pressableCellId !== undefined;
+              const pressable = !!onPressCell && (!onlyOne || cell.id === pressableCellId);
               const common = {
                 cell,
                 selected,
@@ -103,7 +114,8 @@ export function FurnitureView({
                 handleSide,
                 photo: cellPhotos?.[cell.id],
                 count: cellCounts?.[cell.id] ?? 0,
-                onPress: onPressCell ? () => onPressCell(cell) : undefined,
+                onPress: pressable ? () => onPressCell(cell) : undefined,
+                hidden: onlyOne && cell.id !== pressableCellId,
               } as const;
               return openable ? (
                 <OpeningCell
@@ -132,18 +144,21 @@ type CellProps = {
   photo?: string;
   count: number;
   onPress?: () => void;
+  /** 읽기 도구에서 숨겨요 (pressableCellId 참고) */
+  hidden?: boolean;
 };
 
 /** 움직이지 않는 칸 (썸네일·고르기 화면) */
-function StillCell({ cell, selected, showLabel, handleSide, photo, count, onPress, compact }: CellProps & { compact: boolean }) {
+function StillCell({ cell, selected, showLabel, handleSide, photo, count, onPress, hidden, compact }: CellProps & { compact: boolean }) {
   const s = useS();
   return (
     <Pressable
+      aria-hidden={hidden || undefined}
       disabled={!onPress}
       onPress={onPress}
       accessibilityRole={onPress ? 'button' : undefined}
-      accessibilityLabel={onPress || !compact ? cell.label : undefined}
-      accessibilityState={onPress ? { selected } : undefined}
+      // 웹은 role=button의 선택 상태(aria-selected)를 안 읽어서 '선택됨'을 이름에 붙여요
+      accessibilityLabel={onPress ? `${cell.label}${selected ? ', 선택됨' : ''}` : !compact ? cell.label : undefined}
       style={[
         s.cell,
         { flex: cell.flex ?? 1, borderRadius: compact ? 2 : 5 },
@@ -162,7 +177,8 @@ function StillCell({ cell, selected, showLabel, handleSide, photo, count, onPres
             </Text>
           </View>
         ) : (
-          <Text style={[s.label, selected && s.labelSelected]} numberOfLines={1}>
+          // 글자를 크게 하면 좁은 칸에서 한 줄에 안 들어가요. 말줄임 대신 띄어쓰기에서 두 줄로 넘겨요
+          <Text style={[s.label, s.labelWrap, selected && s.labelSelected]} numberOfLines={2}>
             {cell.label}
           </Text>
         )
@@ -205,7 +221,7 @@ function CountMark({ count, photo, compact }: { count: number; photo: boolean; c
   if (count > 1) {
     return (
       <View style={[s.badge, compact && s.badgeSmall]} pointerEvents="none">
-        <Text style={[s.badgeText, compact && { fontSize: 9, lineHeight: 11 }]}>{count}</Text>
+        <FixedText style={[s.badgeText, compact && { fontSize: 9, lineHeight: 11 }]}>{count}</FixedText>
       </View>
     );
   }
@@ -218,7 +234,7 @@ function CountMark({ count, photo, compact }: { count: number; photo: boolean; c
  * - 문: 경첩(문고리 반대편)을 축으로 돌아 열려요.
  * - 선반: 앞판이 없어서 겉색이 걷히고 안쪽에 사진이 놓여요.
  */
-function OpeningCell({ cell, selected, showLabel, handleSide, photo, count, onPress, open, photos, pin }: CellProps & { open: boolean; photos: string[]; pin: boolean }) {
+function OpeningCell({ cell, selected, showLabel, handleSide, photo, count, onPress, hidden, open, photos, pin }: CellProps & { open: boolean; photos: string[]; pin: boolean }) {
   const C = useColors();
   const s = useS();
   const reduced = useReducedMotion();
@@ -248,12 +264,15 @@ function OpeningCell({ cell, selected, showLabel, handleSide, photo, count, onPr
 
   return (
     <Pressable
+      aria-hidden={hidden || undefined}
       disabled={!onPress}
       onPress={onPress}
       onLayout={(e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
       accessibilityRole={onPress ? 'button' : undefined}
       accessibilityLabel={label}
-      accessibilityState={onPress ? { selected, expanded: open } : undefined}
+      accessibilityHint={onPress ? (open ? '누르면 닫혀요' : '누르면 열어서 안을 보여줘요') : undefined}
+      // accessibilityState는 웹에 안 붙어요. aria-expanded는 웹·앱 모두에서 '펼침/접힘'으로 읽혀요
+      aria-expanded={onPress ? open : undefined}
       style={[
         s.cell,
         s.openableCell,
@@ -363,7 +382,7 @@ export function FurniturePicker({
       contentContainerStyle={{ gap: 8, paddingVertical: 2 }}>
       {allowNone ? (
         <PickerTile label="그림 없이" selected={value === null} onPress={() => onChange(null)}>
-          <Text style={{ fontSize: 22, color: C.muted }}>–</Text>
+          <FixedText style={{ fontSize: 22, color: C.muted }}>–</FixedText>
         </PickerTile>
       ) : null}
       {FURNITURE.filter((f) => !f.legacy || f.id === value).map((f) => (
@@ -403,8 +422,7 @@ function PickerTile({
     <Pressable
       onLayout={(e) => onLayoutX?.(e.nativeEvent.layout.x)}
       accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ selected }}
+      accessibilityLabel={`${label}${selected ? ', 선택됨' : ''}`}
       onPress={onPress}
       style={[s.tile, selected && s.tileSelected]}>
       <View style={s.tileArt}>{children}</View>
@@ -443,6 +461,7 @@ const useS = makeStyles((C) =>
   dot: { position: 'absolute', top: 3, right: 3, width: 8, height: 8, borderRadius: 4, backgroundColor: C.accent },
   badgeText: { color: C.onAccent, fontSize: 11, lineHeight: 14, fontWeight: '800' },
   label: { fontSize: 13, fontWeight: '600', color: C.text, paddingHorizontal: 2 },
+  labelWrap: { lineHeight: 16, textAlign: 'center' },
   labelSelected: { color: C.accentPressed, fontWeight: '800' },
   tile: {
     width: 84,

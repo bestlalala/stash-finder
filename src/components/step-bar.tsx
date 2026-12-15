@@ -1,9 +1,14 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+
+import { Text } from '@/components/text';
 
 import { makeStyles, useColors } from '@/theme/theme';
 import { camera, type } from '@/theme/tokens';
 
-/** 기록은 세 단계예요: 물건 찍기 → 넣기 → 위치 찍기 */
+/**
+ * 기록은 세 단계예요: 물건 찍기 → 넣기 → 위치 찍기.
+ * 위치 고르기(places/pick)는 위치 찍기 안에서 여는 화면이라 같은 3단계로 보여요. 저장 화면은 끝난 뒤라 단계가 없어요.
+ */
 export const RECORD_STEPS = ['물건', '넣기', '위치'] as const;
 export type RecordStep = 1 | 2 | 3;
 

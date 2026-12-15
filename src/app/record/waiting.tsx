@@ -1,5 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { KeyboardScrollView } from '@/components/keyboard-scroll';
 
 import { Text } from '@/components/text';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -53,7 +54,7 @@ export default function Waiting() {
         <StepBar step={2} tone="paper" />
         <HelpButton topic="record" />
       </View>
-      <ScrollView contentContainerStyle={{ padding: 20, paddingTop: 8, gap: 18 }} keyboardShouldPersistTaps="handled">
+      <KeyboardScrollView contentContainerStyle={{ padding: 20, paddingTop: 8, gap: 18 }} keyboardShouldPersistTaps="handled">
         <View style={{ gap: 6 }}>
           <Text style={{ fontSize: 24, fontWeight: '700', color: C.text }}>이제 넣어 주세요</Text>
           <Text style={{ fontSize: 15, color: C.muted }}>
@@ -73,7 +74,7 @@ export default function Waiting() {
           ) : null}
         </View>
         <MemoBox record={record} />
-      </ScrollView>
+      </KeyboardScrollView>
       {placed ? (
         <View style={{ padding: 20, gap: 12 }}>
           <View style={[styles.card, { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12 }]}>
@@ -105,7 +106,7 @@ export default function Waiting() {
       ) : (
         <View style={{ padding: 20, gap: 8 }}>
           <Text style={{ fontSize: 14, color: C.muted, textAlign: 'center' }}>
-            ‘나중에’를 누르면 홈에 ‘위치 사진 남음’으로 남아요.
+            ‘나중에’를 누르면 홈에 남아서 넣은 곳 사진을 이어서 찍을 수 있어요.
           </Text>
           <ActionRow
             secondary={{ label: '나중에', onPress: () => router.dismissTo('/') }}

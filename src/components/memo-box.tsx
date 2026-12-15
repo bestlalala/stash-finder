@@ -4,15 +4,19 @@ import { Text, TextInput } from '@/components/text';
 
 import { useRecords } from '@/lib/records-context';
 import { FREE_LIMITS } from '@/lib/plan';
+import { useAutoTag } from '@/lib/use-auto-tag';
 import type { StashRecord } from '@/lib/types';
 
-import { Chip, SectionTitle, useStyles } from './ui';
+import { Button, Chip, SectionTitle, useStyles } from './ui';
 import { UpsellNotice } from './upsell';
 import { useColors } from '@/theme/theme';
 
 /** AI가 지금 뭘 하고 있는지 한 줄로 */
 export function AiStatusLine({ record }: { record: StashRecord }) {
   const C = useColors();
+  const autoTag = useAutoTag();
+  // 물건 사진이 없으면 위치 사진에서 뽑았던 거라 그걸로 다시 해요
+  const photo = record.itemPhotoUri ?? record.locationPhotoUri;
   if (record.aiStatus === 'pending') {
     return (
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -22,7 +26,12 @@ export function AiStatusLine({ record }: { record: StashRecord }) {
     );
   }
   if (record.aiStatus === 'failed') {
-    return <Text style={{ fontSize: 13, color: C.warnText }}>AI 메모를 만들지 못했어요. 태그를 직접 적어 주세요.</Text>;
+    return (
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <Text style={{ flex: 1, fontSize: 13, color: C.warnText }}>AI 메모를 만들지 못했어요. 다시 해 보거나 태그를 직접 적어 주세요.</Text>
+        {photo ? <Button label="다시 시도" variant="soft" style={{ minHeight: 48 }} onPress={() => autoTag(record.id, photo)} /> : null}
+      </View>
+    );
   }
   if (record.aiStatus === 'skipped') {
     return (

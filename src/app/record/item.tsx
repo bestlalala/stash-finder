@@ -58,7 +58,8 @@ export default function ItemCapture() {
           </View>
         ) : (
           <View style={s.banner}>
-            <Text style={s.bannerText}>열린 선반이라 다 보이면 ‘건너뛰기’로 위치만 찍어요</Text>
+            {/* 처음 보는 사람도 알게: 언제(넣은 곳 사진에 물건이 보일 때) → 무엇을(건너뛰기) 순서로 적어요 */}
+            <Text style={s.bannerText}>넣은 곳만 찍어도 물건이 다 보이면{'\n'}‘건너뛰기’를 누르세요</Text>
           </View>
         )
       }

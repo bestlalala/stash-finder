@@ -74,7 +74,7 @@ export function Button({ label, onPress, variant = 'dark', disabled, style }: Bu
   return (
     <PressScale
       accessibilityRole="button"
-      accessibilityState={{ disabled }}
+      aria-disabled={disabled}
       onPress={onPress}
       disabled={disabled}
       style={(pressed) => [
@@ -156,8 +156,8 @@ export function Chip({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={onRemove ? `${label} 빼기` : label}
-      accessibilityState={selected === undefined ? undefined : { selected }}
+      // 고르는 칩은 버튼이라 웹에서 aria-selected를 안 읽어요. '선택됨'을 이름에 붙여요
+      accessibilityLabel={onRemove ? `${label} 빼기` : `${label}${selected ? ', 선택됨' : ''}`}
       onPress={onRemove ?? onPress}
       style={[
         styles.chip,
@@ -180,10 +180,13 @@ export function TagEditor({
   tags,
   onChange,
   placeholder = '물건 이름 적기 (예: 선풍기)',
+  autoFocus,
 }: {
   tags: string[];
   onChange: (tags: string[]) => void;
   placeholder?: string;
+  /** 열자마자 입력칸에 커서를 둬요 (이름을 적으러 들어왔을 때) */
+  autoFocus?: boolean;
 }) {
   const C = useColors();
   const styles = useStyles();
@@ -226,6 +229,7 @@ export function TagEditor({
           }}
           placeholder={placeholder}
           placeholderTextColor={C.muted}
+          autoFocus={autoFocus}
           accessibilityLabel="태그 더하기"
           style={[styles.input, { flex: 1 }]}
           returnKeyType="done"

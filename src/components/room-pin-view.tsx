@@ -1,6 +1,8 @@
 import { Image } from 'expo-image';
 import { useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+
+import { FixedText, Text } from '@/components/text';
 import Animated from 'react-native-reanimated';
 
 import type { Room, Spot } from '@/lib/types';
@@ -75,25 +77,32 @@ export function RoomPinView({ room, spots, highlightId, onPressSpot, onPressPhot
         ? spots.map((spot, i) => {
             if (spot.x === null || spot.y === null) return null;
             const active = spot.id === highlightId;
+            // 누를 수 없는 보기용(검색 결과·기록 보기)에서는 핀이 버튼으로 읽히지 않게 해요.
+            // 표시한 핀만 그림으로 읽어 주고, 나머지 핀은 숨겨요
+            const pressable = !!onPressSpot;
+            const hidden = !pressable && !active;
             return (
               <View
                 key={spot.id}
                 pointerEvents="box-none"
+                aria-hidden={hidden || undefined}
                 style={[s.pinWrap, { left: spot.x * size.w - hit.min / 2, top: spot.y * size.h - TIP - hit.min / 2 }]}>
                 <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={`${spot.name} 핀`}
+                  accessible={!hidden}
+                  accessibilityRole={pressable ? 'button' : 'image'}
+                  accessibilityLabel={pressable ? `${spot.name} 핀` : hidden ? undefined : `${spot.name} 핀, 여기 있어요`}
                   onPress={() => onPressSpot?.(spot)}
-                  disabled={!onPressSpot}
+                  disabled={!pressable}
                   style={s.hit}>
                   <DroppingPin active={active}>
                     <View style={[s.pin, active && s.pinActive]}>
-                      <Text style={s.pinText}>{i + 1}</Text>
+                      <FixedText style={s.pinText}>{i + 1}</FixedText>
                     </View>
                   </DroppingPin>
                 </Pressable>
                 {showLabels || active ? (
-                  <View pointerEvents="none" style={[s.label, active && { backgroundColor: C.accent }]}>
+                  // 이름은 핀이 이미 읽어 줘서 두 번 읽지 않게 숨겨요
+                  <View pointerEvents="none" aria-hidden style={[s.label, active && { backgroundColor: C.accent }]}>
                     <Text style={[s.labelText, active && { color: C.onAccent }]} numberOfLines={1}>
                       {spot.name}
                     </Text>
@@ -114,7 +123,7 @@ export function RoomPinView({ room, spots, highlightId, onPressSpot, onPressPhot
         <View
           pointerEvents="none"
           style={[s.pin, s.pinDraft, { position: 'absolute', left: draft.x * size.w - PIN / 2, top: draft.y * size.h - TIP - PIN / 2 }]}>
-          <Text style={s.pinText}>+</Text>
+          <FixedText style={s.pinText}>+</FixedText>
         </View>
       ) : null}
     </View>

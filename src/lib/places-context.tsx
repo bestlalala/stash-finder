@@ -49,10 +49,12 @@ export function PlacesProvider({ children }: { children: React.ReactNode }) {
     savePlaces(next);
   }, []);
 
-  const getRoom = useCallback((id: string) => dataRef.current.rooms.find((r) => r.id === id), []);
+  // 상태(data)에서 찾고 data에 의존해요. ref만 읽는 고정 콜백이면 React Compiler가 `getSpot(id)` 결과를
+  // 콜백·인자 기준으로 메모해서, 불러오기 전의 undefined가 그대로 남아요 (새로고침 시 '찾을 수 없어요', #38).
+  const getRoom = useCallback((id: string) => data.rooms.find((r) => r.id === id), [data.rooms]);
   const getSpot = useCallback(
-    (id: string | null | undefined) => (id ? dataRef.current.spots.find((s) => s.id === id) : undefined),
-    [],
+    (id: string | null | undefined) => (id ? data.spots.find((s) => s.id === id) : undefined),
+    [data.spots],
   );
   const spotsIn = useCallback((roomId: string) => data.spots.filter((s) => s.roomId === roomId), [data.spots]);
 

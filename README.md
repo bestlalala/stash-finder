@@ -7,7 +7,7 @@
 물건 찍기 → 넣기 → 위치 찍기 → 저장 확인
 
 - 물건 사진은 건너뛸 수 있어요 (열린 선반처럼 위치 사진에 다 보일 때).
-- 위치 사진을 나중에 찍으면 홈에 "위치 사진 남음"으로 남아요.
+- 위치 사진을 나중에 찍으면 홈에 "넣은 곳 사진을 아직 안 찍었어요"로 남아요.
 - 검색해서 못 찾은 물건은 "찾으면 알려주세요"로 남기고, 찾은 뒤 바로 기록해요.
 
 ## 실행
@@ -23,7 +23,7 @@ npm run web        # 브라우저 (카메라 없이 화면만 확인할 때)
 
 | 경로 | 내용 |
 |---|---|
-| `src/app/index.tsx` | 홈 (검색, 찾으셨어요? 카드, 위치 사진 남음, 최근 기록) |
+| `src/app/index.tsx` | 홈 (검색, 찾으셨어요? 카드, 넣은 곳 사진 안 찍은 기록, 최근 기록) |
 | `src/app/record/item.tsx` | 기록 1/2: 물건 찍기 |
 | `src/app/record/waiting.tsx` | 넣는 중: AI 메모 확인 |
 | `src/app/record/location.tsx` | 기록 2/2: 위치 찍기 |
@@ -44,7 +44,7 @@ npm run web        # 브라우저 (카메라 없이 화면만 확인할 때)
 | `src/lib/billing.ts` | 스토어 결제. **지금은 모의 구현** (개발 빌드에서만 결제 성공) |
 | `src/lib/entitlements-context.tsx` | 플러스·광고 제거 여부, 이번 달 AI 사용량 |
 | `src/components/ad-slot.tsx` | 광고 자리. **지금은 자체 광고** |
-| `src/app/plus.tsx`, `src/app/settings.tsx` | 페이월, 내 플랜 |
+| `src/app/plus.tsx`, `src/app/settings.tsx` | 페이월, 설정 |
 
 ## 다음 단계
 
