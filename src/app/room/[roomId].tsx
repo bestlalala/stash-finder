@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -87,6 +87,8 @@ export default function RoomCanvas() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }}>
+      {/* 수정 중엔 왼쪽 끝에서 끌어도 뒤로 가지 않게 해요 (수납장·핀을 끌다가 화면이 닫히지 않게) */}
+      <Stack.Screen options={{ gestureEnabled: !editing }} />
       <View style={s.header}>
         <Pressable accessibilityRole="button" accessibilityLabel="닫기" onPress={goBack} style={s.iconBtn}>
           <Text style={{ fontSize: 22, color: C.text }}>✕</Text>
@@ -218,6 +220,8 @@ function PhotoRoom({ room, contents }: { room: Room; contents: Record<string, Sp
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }}>
+      {/* 수정 중엔 왼쪽 끝에서 끌어도 뒤로 가지 않게 해요 (수납장·핀을 끌다가 화면이 닫히지 않게) */}
+      <Stack.Screen options={{ gestureEnabled: !editing }} />
       <View style={s.header}>
         <Pressable accessibilityRole="button" accessibilityLabel="닫기" onPress={goBack} style={s.iconBtn}>
           <Text style={{ fontSize: 22, color: C.text }}>✕</Text>

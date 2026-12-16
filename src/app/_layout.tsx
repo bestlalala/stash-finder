@@ -77,7 +77,8 @@ export default function RootLayout() {
           <Stack.Screen name="places/[roomId]" />
           <Stack.Screen name="places/pick" />
           <Stack.Screen name="spot/[spotId]" />
-          <Stack.Screen name="room/[roomId]" options={{ presentation: 'fullScreenModal' }} />
+          {/* 모달로 열면 그 위로 여는 수납장·기록·위치 고르기도 모달이 돼서(경고가 떠요) 보통 화면으로 열고 아래에서 올라오게만 해요 */}
+          <Stack.Screen name="room/[roomId]" options={{ animation: 'slide_from_bottom' }} />
           <Stack.Screen name="plus" options={{ animation: 'slide_from_bottom' }} />
           <Stack.Screen name="settings" />
           <Stack.Screen name="help" />
