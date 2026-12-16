@@ -5,10 +5,12 @@ import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'rea
 import { FixedText, Text } from '@/components/text';
 import Animated from 'react-native-reanimated';
 
-import type { Room, Spot } from '@/lib/types';
+import type { SpotContents } from '@/lib/stash-map';
+import type { Room, Spot, StashRecord } from '@/lib/types';
 
 import { hit, pinHalo, shadow } from '@/theme/tokens';
 
+import { PinCard } from './pin-card';
 import { useDrop } from './pin-drop';
 import { makeStyles, useColors } from '@/theme/theme';
 
@@ -31,6 +33,12 @@ type Props = {
   /** 핀 옆에 이름표를 보여줄지 */
   showLabels?: boolean;
   style?: StyleProp<ViewStyle>;
+  /** 수납장에 넣어 둔 것들. onPressRecord와 같이 주면 핀을 눌렀을 때 그 자리 물건 카드가 떠요 (그림 방과 같은 동작) */
+  contentsOf?: (spotId: string) => SpotContents | undefined;
+  /** 물건 카드에서 물건을 골랐을 때. 카드 맨 아래 '열기'는 onPressSpot으로 가요 */
+  onPressRecord?: (record: StashRecord) => void;
+  /** 카드의 '옮기기'. 주면 줄마다 옮기기 버튼이 생겨요 */
+  onMoveRecord?: (record: StashRecord) => void;
 };
 
 const PIN = 30;
@@ -38,11 +46,29 @@ const PIN = 30;
 const TIP = Math.round(PIN * Math.SQRT1_2);
 
 // 사진은 항상 4:3, cover로 보여줘요. 그래야 어느 화면에서든 핀 좌표가 같은 자리를 가리켜요.
-export function RoomPinView({ room, spots, highlightId, onPressSpot, onPressPhoto, photoActionLabel, corner, draft, showLabels = true, style }: Props) {
+export function RoomPinView({
+  room,
+  spots,
+  highlightId,
+  onPressSpot,
+  onPressPhoto,
+  photoActionLabel,
+  corner,
+  draft,
+  showLabels = true,
+  style,
+  contentsOf,
+  onPressRecord,
+  onMoveRecord,
+}: Props) {
   const C = useColors();
   const s = useS();
   const [size, setSize] = useState({ w: 0, h: 0 });
   const frameRef = useRef<React.ComponentRef<typeof View>>(null);
+  // 물건 카드가 열린 핀 (수납장 id)
+  const [openId, setOpenId] = useState<string | null>(null);
+  const cardsOn = !!contentsOf && !!onPressRecord;
+  const opened = cardsOn && size.w > 0 ? spots.find((sp) => sp.id === openId && sp.x !== null && sp.y !== null) : undefined;
 
   return (
     <View
@@ -73,13 +99,20 @@ export function RoomPinView({ room, spots, highlightId, onPressSpot, onPressPhot
         )}
       </Pressable>
 
+      {opened ? (
+        // 카드가 열려 있으면 사진 어디를 눌러도 먼저 카드만 닫혀요. 핀은 이 위에 있어서 다른 핀으로 바로 넘어가요
+        <Pressable accessibilityLabel="물건 카드 닫기" onPress={() => setOpenId(null)} style={StyleSheet.absoluteFill} />
+      ) : null}
+
       {size.w > 0
         ? spots.map((spot, i) => {
             if (spot.x === null || spot.y === null) return null;
             const active = spot.id === highlightId;
             // 누를 수 없는 보기용(검색 결과·기록 보기)에서는 핀이 버튼으로 읽히지 않게 해요.
             // 표시한 핀만 그림으로 읽어 주고, 나머지 핀은 숨겨요
-            const pressable = !!onPressSpot;
+            const pressable = !!onPressSpot || cardsOn;
+            const isOpen = opened?.id === spot.id;
+            const count = cardsOn ? (contentsOf!(spot.id)?.total ?? 0) : 0;
             const hidden = !pressable && !active;
             return (
               <View
@@ -90,12 +123,20 @@ export function RoomPinView({ room, spots, highlightId, onPressSpot, onPressPhot
                 <Pressable
                   accessible={!hidden}
                   accessibilityRole={pressable ? 'button' : 'image'}
-                  accessibilityLabel={pressable ? `${spot.name} 핀` : hidden ? undefined : `${spot.name} 핀, 여기 있어요`}
-                  onPress={() => onPressSpot?.(spot)}
+                  accessibilityLabel={
+                    cardsOn
+                      ? `${spot.name}, ${count > 0 ? `물건 ${count}개` : '빈 자리'} 보기`
+                      : pressable
+                        ? `${spot.name} 핀`
+                        : hidden
+                          ? undefined
+                          : `${spot.name} 핀, 여기 있어요`
+                  }
+                  onPress={() => (cardsOn ? setOpenId(isOpen ? null : spot.id) : onPressSpot?.(spot))}
                   disabled={!pressable}
                   style={s.hit}>
                   <DroppingPin active={active}>
-                    <View style={[s.pin, active && s.pinActive]}>
+                    <View style={[s.pin, (active || isOpen) && s.pinActive]}>
                       <FixedText style={s.pinText}>{i + 1}</FixedText>
                     </View>
                   </DroppingPin>
@@ -112,6 +153,35 @@ export function RoomPinView({ room, spots, highlightId, onPressSpot, onPressPhot
             );
           })
         : null}
+
+      {opened ? (
+        <PinCard
+          spot={opened}
+          records={contentsOf!(opened.id)?.all ?? []}
+          x={opened.x! * size.w}
+          y={opened.y! * size.h - TIP}
+          gap={TIP + 6}
+          canvasW={size.w}
+          canvasH={size.h}
+          alwaysShowOpen
+          onPressRecord={(r) => {
+            setOpenId(null);
+            onPressRecord!(r);
+          }}
+          onMoveRecord={
+            onMoveRecord
+              ? (r) => {
+                  setOpenId(null);
+                  onMoveRecord(r);
+                }
+              : undefined
+          }
+          onPressSpot={() => {
+            setOpenId(null);
+            onPressSpot?.(opened);
+          }}
+        />
+      ) : null}
 
       {corner ? (
         <View pointerEvents="none" style={s.corner}>

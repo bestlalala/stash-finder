@@ -3,7 +3,7 @@ import { PanResponder, Pressable, StyleSheet, View } from 'react-native';
 
 import { FixedText, Text } from '@/components/text';
 
-import { findCell, getFurniture } from '@/lib/furniture';
+import { getFurniture } from '@/lib/furniture';
 import {
   CANVAS_H,
   CANVAS_W,
@@ -21,13 +21,13 @@ import {
 } from '@/lib/room-layout';
 import { roomMode, usePlaces } from '@/lib/places-context';
 import { displayName } from '@/lib/search';
-import { cellSummary, itemPins, photoOf, type ItemPin, type SpotContents } from '@/lib/stash-map';
+import { cellSummary, itemPins, type SpotContents } from '@/lib/stash-map';
 import type { Spot, StashRecord } from '@/lib/types';
 import { makeStyles, useColors } from '@/theme/theme';
 import { hit, shadow } from '@/theme/tokens';
 
 import { FurnitureView } from './furniture-view';
-import { Photo } from './ui';
+import { PinCard } from './pin-card';
 
 /** 그림 방 배치 캔버스의 모든 수납장 상자. 홈·위치 고르기·수정 화면이 같은 배치를 보도록 여기서만 계산해요 */
 export function layoutBoxes(spots: Spot[]): Record<string, Box> {
@@ -99,12 +99,6 @@ function frameOf(w: number, h: number) {
 
 const PIN = 22;
 const PIN_HIT = 40;
-const CARD_MAX_W = 300;
-const CARD_ROWS = 3;
-/** 카드 한 줄·'외 N개' 줄·카드 안쪽 여백 높이. 아래 스타일과 맞춰요 */
-const ROW_H = hit.min + 4;
-const MORE_H = hit.min;
-const CARD_PAD = 10;
 
 /** 가이드 선이 붙는 거리 (화면 픽셀) */
 const SNAP_PX = 6;
@@ -258,9 +252,10 @@ export function RoomLayoutView({
       {opened ? (
         <PinCard
           spot={opened.spot}
-          pin={opened.pin}
+          records={opened.pin.records}
           x={opened.x}
           y={opened.y}
+          gap={PIN / 2 + 6}
           canvasW={width}
           canvasH={canvasH}
           onPressRecord={(r) => {
@@ -459,93 +454,6 @@ function Piece({
   );
 }
 
-/** 물건 핀을 누르면 핀 옆에 뜨는 작은 카드. 칸에 여러 개면 최근 것부터 몇 개만 보여주고 나머지는 수납장에서 봐요 */
-function PinCard({
-  spot,
-  pin,
-  x,
-  y,
-  canvasW,
-  canvasH,
-  onPressRecord,
-  onMoveRecord,
-  onPressSpot,
-}: {
-  spot: Spot;
-  pin: ItemPin;
-  x: number;
-  y: number;
-  canvasW: number;
-  canvasH: number;
-  onPressRecord: (r: StashRecord) => void;
-  onMoveRecord?: (r: StashRecord) => void;
-  onPressSpot: () => void;
-}) {
-  const C = useColors();
-  const s = useS();
-  const cardW = Math.min(CARD_MAX_W, canvasW - 16);
-  const left = Math.min(Math.max(8, x - cardW / 2), canvasW - cardW - 8);
-  // 핀 위·아래 중 자리가 더 넓은 쪽으로 펼치고, 들어가는 만큼만 줄을 보여줘요 (홈의 작은 캔버스에서도 안 잘리게)
-  const gap = PIN / 2 + 6;
-  const roomBelow = canvasH - y - gap - 6;
-  const roomAbove = y - gap - 6;
-  const below = roomBelow >= roomAbove;
-  const space = Math.max(roomBelow, roomAbove) - CARD_PAD;
-  const n = pin.records.length;
-  let rows = Math.min(n, CARD_ROWS, Math.floor(space / ROW_H));
-  if (rows < n) rows = Math.min(rows, Math.floor((space - MORE_H) / ROW_H));
-  rows = Math.max(1, rows);
-  const cell = pin.cellId ? findCell(spot.furniture, pin.cellId) : null;
-  const where = cell ? `${spot.name} › ${cell.label}` : spot.name;
-  const shown = pin.records.slice(0, rows);
-  const more = pin.records.length - shown.length;
-  return (
-    <View
-      style={[
-        s.card,
-        { left, width: cardW },
-        below ? { top: y + gap } : { bottom: canvasH - y + gap },
-      ]}>
-      {shown.map((r) => (
-        <View key={r.id} style={s.cardRowWrap}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`${displayName(r) ?? '이름 없는 물건'}, ${where}, 기록 보기`}
-            onPress={() => onPressRecord(r)}
-            style={({ pressed }) => [s.cardRow, pressed && { backgroundColor: C.sunk }]}>
-            <Photo uri={photoOf(r)} size={44} />
-            <View style={{ flex: 1, gap: 1 }}>
-              <Text style={[s.cardName, !displayName(r) && { color: C.warnText }]} numberOfLines={1}>
-                {displayName(r) ?? '이름 없는 물건'}
-              </Text>
-              <Text style={s.cardSub} numberOfLines={1}>
-                {where}
-              </Text>
-            </View>
-            {onMoveRecord ? null : <Text style={s.cardChevron}>›</Text>}
-          </Pressable>
-          {onMoveRecord ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`${displayName(r) ?? '이 물건'} 다른 곳으로 옮기기`}
-              onPress={() => onMoveRecord(r)}
-              style={({ pressed }) => [s.moveBtn, pressed && { backgroundColor: C.accentSoft }]}>
-              <Text style={s.moveText}>옮기기</Text>
-            </Pressable>
-          ) : null}
-        </View>
-      ))}
-      {more > 0 ? (
-        <Pressable accessibilityRole="button" onPress={onPressSpot} style={({ pressed }) => [s.cardMore, pressed && { backgroundColor: C.sunk }]}>
-          <Text style={s.cardMoreText}>
-            외 {more}개 · {spot.name} 열기 ›
-          </Text>
-        </Pressable>
-      ) : null}
-    </View>
-  );
-}
-
 const useS = makeStyles((C) =>
   StyleSheet.create({
     canvas: {
@@ -576,25 +484,6 @@ const useS = makeStyles((C) =>
     },
     pinOpen: { transform: [{ scale: 1.15 }], backgroundColor: C.accentPressed },
     pinText: { color: C.onAccent, fontSize: 13, lineHeight: 15, fontWeight: '800' },
-    card: {
-      position: 'absolute',
-      zIndex: 50,
-      borderRadius: 14,
-      padding: 4,
-      backgroundColor: C.surface,
-      borderWidth: 1,
-      borderColor: C.line,
-      boxShadow: shadow.float,
-    },
-    cardRowWrap: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-    cardRow: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: ROW_H, paddingHorizontal: 4, borderRadius: 10 },
-    moveBtn: { minHeight: hit.min, paddingHorizontal: 10, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: C.sunk },
-    moveText: { fontSize: 13, fontWeight: '700', color: C.text },
-    cardName: { fontSize: 15, fontWeight: '700', color: C.text },
-    cardSub: { fontSize: 12, color: C.muted },
-    cardChevron: { fontSize: 20, color: C.muted, paddingHorizontal: 4 },
-    cardMore: { minHeight: MORE_H, justifyContent: 'center', alignItems: 'center', borderRadius: 10 },
-    cardMoreText: { fontSize: 13, fontWeight: '700', color: C.textSub },
     piece: { position: 'absolute' },
     pieceSelected: { zIndex: 5 },
     pieceDragging: { zIndex: 10, boxShadow: shadow.float },

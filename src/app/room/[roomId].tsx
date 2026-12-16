@@ -3,7 +3,9 @@ import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { PhotoViewer } from '@/components/photo-viewer';
 import { RoomLayoutView, useFixAutoLayout } from '@/components/room-layout-view';
+import { RoomPinView } from '@/components/room-pin-view';
 import { Text } from '@/components/text';
 import { Button } from '@/components/ui';
 import { goBack } from '@/lib/nav';
@@ -11,12 +13,16 @@ import { roomMode, usePlaces } from '@/lib/places-context';
 import { useRecords } from '@/lib/records-context';
 import { CANVAS_H, CANVAS_W } from '@/lib/room-layout';
 import { spotContents, type SpotContents } from '@/lib/stash-map';
-import type { Spot } from '@/lib/types';
+import type { Room, Spot, StashRecord } from '@/lib/types';
 import { makeStyles, useColors } from '@/theme/theme';
 import { hit } from '@/theme/tokens';
 
+const openSpot = (spot: Spot) => router.push({ pathname: '/spot/[spotId]', params: { spotId: spot.id } });
+const openRecord = (r: StashRecord) => router.push({ pathname: '/record/saved', params: { id: r.id } });
+const moveRecord = (r: StashRecord) => router.push({ pathname: '/places/pick', params: { recordId: r.id } });
+
 /**
- * 그림 방 크게 보기 (홈 "우리집 한눈에"에서 캔버스를 눌렀을 때).
+ * 방 크게 보기 (홈 "우리집 한눈에"에서 캔버스·사진 빈 곳을 눌렀을 때). 사진 방은 PhotoRoom에서 보여줘요.
  * - 보기: 처음엔 방 전체가 한 화면에 들어와요. '크게 보기'로 키워서 옆으로 밀어 볼 수도 있어요
  * - 수정: 그 자리에서 끌어서 옮기고 모서리 ⤡로 크기를 바꿔요. 이름·모양은 방 화면에서 고쳐요
  */
@@ -47,7 +53,9 @@ export default function RoomCanvas() {
 
   if (!ready) return <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} />;
 
-  if (!room || roomMode(room) !== 'drawing') {
+  if (room && roomMode(room) === 'photo') return <PhotoRoom room={room} contents={contents} />;
+
+  if (!room) {
     return (
       <SafeAreaView style={{ flex: 1, padding: 20, gap: 16, backgroundColor: C.bg }}>
         <Text style={{ color: C.text }}>방을 찾을 수 없어요.</Text>
@@ -67,7 +75,7 @@ export default function RoomCanvas() {
 
   function onPressSpot(spot: Spot) {
     if (editing) setSelectedId(spot.id);
-    else router.push({ pathname: '/spot/[spotId]', params: { spotId: spot.id } });
+    else openSpot(spot);
   }
 
   return (
@@ -81,7 +89,7 @@ export default function RoomCanvas() {
             {room.name}
           </Text>
           <Text style={s.subtitle} numberOfLines={2}>
-            {editing ? '끌어서 옮기고, 모서리 ⤡ 를 끌면 크기가 바뀌어요' : '핀을 누르면 물건을, 수납장을 누르면 안을 봐요'}
+            {editing ? '끌어서 옮기고, 모서리 ⤡ 를 끌면 크기가 바뀌어요' : VIEW_HINT}
           </Text>
         </View>
         <Pressable
@@ -112,8 +120,8 @@ export default function RoomCanvas() {
                 onResize={(id, r) => updateSpot(id, { layoutX: r.x, layoutY: r.y, layoutW: r.w, layoutH: r.h })}
                 onDragChange={(dragging) => setScrollOn(!dragging)}
                 contentsOf={editing ? undefined : (id) => contents[id]}
-                onPressRecord={(r) => router.push({ pathname: '/record/saved', params: { id: r.id } })}
-            onMoveRecord={(r) => router.push({ pathname: '/places/pick', params: { recordId: r.id } })}
+                onPressRecord={openRecord}
+                onMoveRecord={moveRecord}
               />
             </View>
           </ScrollView>
@@ -141,6 +149,75 @@ export default function RoomCanvas() {
           <Button label={big ? '한 화면에 다 보기' : '크게 보기'} variant="soft" onPress={() => setBig(!big)} />
         ) : null}
       </View>
+    </SafeAreaView>
+  );
+}
+
+/** 보기 화면 안내. 그림 방·사진 방이 같아요 */
+const VIEW_HINT = '핀을 누르면 그 자리 물건을 봐요';
+
+/**
+ * 사진 방 크게 보기. 방 사진을 화면에 맞춰 크게 보여주고, 그림 방처럼 핀을 누르면 그 자리 물건 카드가 떠요.
+ * 핀 자리·수납장은 방 화면에서 고쳐요. 사진만 더 키워 보고 싶으면 '사진만 크게 보기'로 봐요.
+ */
+function PhotoRoom({ room, contents }: { room: Room; contents: Record<string, SpotContents> }) {
+  const C = useColors();
+  const s = useS();
+  const { spotsIn } = usePlaces();
+  const [area, setArea] = useState({ w: 0, h: 0 });
+  const [viewing, setViewing] = useState(false);
+  const spots = useMemo(() => spotsIn(room.id).filter((sp) => sp.x !== null && sp.y !== null), [room.id, spotsIn]);
+  const edit = () => router.push({ pathname: '/places/[roomId]', params: { roomId: room.id } });
+  // 사진은 늘 4:3이라 화면 안에 다 들어오는 가장 큰 크기로 보여줘요
+  const photoW = Math.min(area.w, (area.h * 4) / 3);
+
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }}>
+      <View style={s.header}>
+        <Pressable accessibilityRole="button" accessibilityLabel="닫기" onPress={goBack} style={s.iconBtn}>
+          <Text style={{ fontSize: 22, color: C.text }}>✕</Text>
+        </Pressable>
+        <View style={{ flex: 1 }}>
+          <Text style={s.title} numberOfLines={1}>
+            {room.name}
+          </Text>
+          <Text style={s.subtitle} numberOfLines={2}>
+            {room.photoUri && spots.length > 0 ? VIEW_HINT : '방 화면에서 사진 위에 수납장 핀을 꽂아요'}
+          </Text>
+        </View>
+        <Pressable accessibilityRole="button" accessibilityLabel={`${room.name} 고치기`} onPress={edit} style={s.modeBtn}>
+          <Text style={s.modeText}>✎ 수정</Text>
+        </Pressable>
+      </View>
+
+      <View
+        style={{ flex: 1, paddingHorizontal: 12, paddingVertical: 4, alignItems: 'center', justifyContent: 'center' }}
+        onLayout={(e) => setArea({ w: e.nativeEvent.layout.width - 24, h: e.nativeEvent.layout.height - 8 })}>
+        {room.photoUri && photoW > 0 ? (
+          <View style={{ width: photoW }}>
+            <RoomPinView
+              room={room}
+              spots={spots}
+              onPressSpot={openSpot}
+              contentsOf={(id) => contents[id]}
+              onPressRecord={openRecord}
+              onMoveRecord={moveRecord}
+            />
+          </View>
+        ) : null}
+      </View>
+
+      <View style={s.footer}>
+        {!room.photoUri ? (
+          <Button label="방 사진 찍으러 가기" variant="soft" onPress={edit} />
+        ) : spots.length === 0 ? (
+          <Button label="수납장 핀 꽂으러 가기" variant="soft" onPress={edit} />
+        ) : (
+          <Button label="사진만 크게 보기" variant="soft" onPress={() => setViewing(true)} />
+        )}
+      </View>
+
+      <PhotoViewer uri={viewing ? room.photoUri : null} title={room.name} onClose={() => setViewing(false)} />
     </SafeAreaView>
   );
 }
