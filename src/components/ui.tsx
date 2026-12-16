@@ -143,6 +143,11 @@ const buttonText = (C: Colors): Record<NonNullable<ButtonProps['variant']>, stri
 /** 칩의 보이는 높이 */
 const CHIP_H = 40;
 const CHIP_SLOP = { top: (hit.min - CHIP_H) / 2, bottom: (hit.min - CHIP_H) / 2 };
+/**
+ * 칩을 가로 스크롤에 늘어놓을 때 contentContainerStyle에 넣어요.
+ * 스크롤 영역이 칩 높이(40px)에 딱 맞으면 위아래로 넓힌 누르는 자리가 잘려서, 그만큼 여백을 둬 48px을 지켜요
+ */
+export const chipRowInset = { paddingVertical: (hit.min - CHIP_H) / 2 };
 
 export function Chip({
   label,
