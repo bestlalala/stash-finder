@@ -109,7 +109,7 @@ export function RoomPinView({
 
       {opened ? (
         // 카드가 열려 있으면 사진 어디를 눌러도 먼저 카드만 닫혀요. 핀은 이 위에 있어서 다른 핀으로 바로 넘어가요
-        <Pressable accessibilityLabel="물건 카드 닫기" onPress={() => setOpenId(null)} style={StyleSheet.absoluteFill} />
+        <Pressable accessibilityRole="button" accessibilityLabel="물건 카드 닫기" onPress={() => setOpenId(null)} style={StyleSheet.absoluteFill} />
       ) : null}
 
       {size.w > 0
@@ -132,9 +132,8 @@ export function RoomPinView({
                   onDrop={(x, y) => {
                     setDrag(null);
                     if (x !== null && y !== null) {
+                      // 옮긴 핀을 고를지는 부르는 쪽이 정해요 (누르기는 고르기·풀기를 오가서 여기서 부르면 풀려 버려요)
                       onMovePin(spot.id, x, y);
-                      // 옮긴 핀을 바로 골라서 이어서 이름을 고치거나 한 번 더 옮길 수 있게 해요
-                      onPressSpot?.(spot);
                     }
                   }}
                 />
