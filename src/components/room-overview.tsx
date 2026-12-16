@@ -7,11 +7,10 @@ import { Text } from '@/components/text';
 import { roomMode, usePlaces } from '@/lib/places-context';
 import { useRecords } from '@/lib/records-context';
 import { spotContents, type SpotContents } from '@/lib/stash-map';
-import type { Spot } from '@/lib/types';
+import type { Spot, StashRecord } from '@/lib/types';
 import { useColors } from '@/theme/theme';
 import { hit } from '@/theme/tokens';
 
-import { PhotoViewer } from './photo-viewer';
 import { RoomLayoutView } from './room-layout-view';
 import { RoomPinView } from './room-pin-view';
 import { Button, Chip, SectionTitle, useStyles } from './ui';
@@ -23,8 +22,6 @@ export function RoomOverview() {
   const { rooms, spots } = usePlaces();
   const { records } = useRecords();
   const [roomId, setRoomId] = useState<string | null>(null);
-  // 방 사진 크게 보기
-  const [viewing, setViewing] = useState(false);
   const room = rooms.find((r) => r.id === roomId) ?? rooms[0];
 
   const roomSpots = useMemo(() => (room ? spots.filter((sp) => sp.roomId === room.id) : []), [spots, room]);
@@ -50,6 +47,11 @@ export function RoomOverview() {
   const open = (spot: Spot) => router.push({ pathname: '/spot/[spotId]', params: { spotId: spot.id } });
   const placedSpots = drawing ? roomSpots : roomSpots.filter((sp) => sp.x !== null && sp.y !== null);
   const edit = () => router.push({ pathname: '/places/[roomId]', params: { roomId: room.id } });
+  // 그림 방·사진 방 모두 빈 곳을 누르면 방 크게 보기, 핀을 누르면 그 자리 물건 카드예요
+  const openRoom = () => router.push({ pathname: '/room/[roomId]', params: { roomId: room.id } });
+  const openRecord = (r: StashRecord) => router.push({ pathname: '/record/saved', params: { id: r.id } });
+  const moveRecord = (r: StashRecord) => router.push({ pathname: '/places/pick', params: { recordId: r.id } });
+  const bigLabel = `${room.name} 크게 보기`;
 
   return (
     <View style={{ gap: 10 }}>
@@ -74,11 +76,11 @@ export function RoomOverview() {
             spots={roomSpots}
             onPressSpot={open}
             contentsOf={(id) => contents[id]}
-            onPressCanvas={() => router.push({ pathname: '/room/[roomId]', params: { roomId: room.id } })}
-            canvasActionLabel={`${room.name} 크게 보기`}
+            onPressCanvas={openRoom}
+            canvasActionLabel={bigLabel}
             corner={<BigBadge />}
-            onPressRecord={(r) => router.push({ pathname: '/record/saved', params: { id: r.id } })}
-            onMoveRecord={(r) => router.push({ pathname: '/places/pick', params: { recordId: r.id } })}
+            onPressRecord={openRecord}
+            onMoveRecord={moveRecord}
           />
         ) : (
           <EmptyRoom text="수납장 그림을 골라 방을 꾸며 보세요." action="수납장 놓으러 가기" onPress={edit} />
@@ -88,9 +90,12 @@ export function RoomOverview() {
           room={room}
           spots={placedSpots}
           onPressSpot={open}
-          onPressPhoto={() => setViewing(true)}
-          photoActionLabel={`${room.name} 사진 크게 보기`}
+          onPressPhoto={openRoom}
+          photoActionLabel={bigLabel}
           corner={<BigBadge />}
+          contentsOf={(id) => contents[id]}
+          onPressRecord={openRecord}
+          onMoveRecord={moveRecord}
         />
       ) : (
         <EmptyRoom text="방 사진을 찍으면 그 위에 수납장 핀을 꽂을 수 있어요." action="방 사진 찍으러 가기" onPress={edit} />
@@ -98,16 +103,15 @@ export function RoomOverview() {
 
       {roomSpots.length > 0 ? (
         <Text style={{ fontSize: 13, color: C.muted, textAlign: 'center', lineHeight: 19 }}>
-          {drawing
-            ? '핀을 누르면 물건을, 수납장을 누르면 안을 봐요. 빈 곳을 누르면 크게 봐요.'
-            : '수납장을 누르면 칸마다 뭐가 있는지 보고, 바로 넣을 수 있어요.'}
+          {ROOM_HINT}
         </Text>
       ) : null}
-
-      <PhotoViewer uri={viewing && !drawing ? room.photoUri : null} title={room.name} onClose={() => setViewing(false)} />
     </View>
   );
 }
+
+/** 그림 방·사진 방이 같은 안내 문구를 써요 */
+const ROOM_HINT = '핀을 누르면 그 자리 물건을 봐요. 빈 곳을 누르면 방을 크게 봐요.';
 
 /** 캔버스·사진 위 '크게 보기' 표시. 눌리는 건 그 아래 캔버스예요 */
 function BigBadge() {
