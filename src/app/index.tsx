@@ -97,16 +97,29 @@ export default function Home() {
               </View>
             </View>
 
-            <TextInput
-              value={query}
-              onChangeText={setQuery}
-              onSubmitEditing={() => search(query)}
-              returnKeyType="search"
-              placeholder="뭘 찾으세요?"
-              placeholderTextColor={C.muted}
-              accessibilityLabel="물건 검색"
-              style={s.search}
-            />
+            <View>
+              <TextInput
+                value={query}
+                onChangeText={setQuery}
+                onSubmitEditing={() => search(query)}
+                returnKeyType="search"
+                placeholder="뭘 찾으세요?"
+                placeholderTextColor={C.muted}
+                accessibilityLabel="물건 검색"
+                style={[s.search, query.trim() ? { paddingRight: 92 } : null]}
+              />
+              {/* 키보드의 검색 키를 못 찾는 사람도 바로 누르게, 적기 시작하면 '찾기'가 보여요 */}
+              {query.trim() ? (
+                <PressScale
+                  accessibilityRole="button"
+                  accessibilityLabel={`${query.trim()} 찾기`}
+                  onPress={() => search(query)}
+                  scaleTo={0.95}
+                  style={s.searchGo}>
+                  <Text style={{ fontSize: 17, fontWeight: '700', color: C.onAccent }}>찾기</Text>
+                </PressScale>
+              ) : null}
+            </View>
 
             <WantedSection />
 
@@ -416,6 +429,18 @@ const useS = makeStyles((C) =>
     fontSize: 19,
     fontWeight: '500',
     color: C.text,
+  },
+  searchGo: {
+    position: 'absolute',
+    right: 8,
+    top: 8,
+    height: hit.min,
+    minWidth: 72,
+    paddingHorizontal: 16,
+    borderRadius: 16,
+    backgroundColor: C.accent,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   cardTitle: { fontSize: 16, fontWeight: '700', color: C.text },
   cardBody: { fontSize: 13, color: C.muted, lineHeight: 19 },
