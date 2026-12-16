@@ -116,3 +116,22 @@ export const motion = {
   /** 칸 안 사진이 하나씩 올라오는 간격 */
   stagger: 60,
 } as const;
+
+/**
+ * 마스코트 뭉치(먼지뭉치) 그림 색. 그림이라 라이트·다크 모두 같은 색이에요 (어두운 바탕에서도 밝은 털이 잘 보여요).
+ * 핀만 브랜드 토마토 핀 색을 따라요.
+ */
+export const mung = {
+  fur: '#DCD0BF',
+  furShade: '#BFAF9B',
+  furLight: '#EAE1D4',
+  ink: '#3A2E26',
+  eye: '#2A211B',
+  mouth: '#7A1F0E',
+  cheek: '#F2A493',
+  pin: '#E2502A',
+  pinDot: '#FFFBF5',
+  dust: '#A8977F',
+  ray: '#F2C66B',
+  shadow: 'rgba(60,36,18,0.16)',
+} as const;
