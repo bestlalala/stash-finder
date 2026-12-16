@@ -140,6 +140,10 @@ const buttonText = (C: Colors): Record<NonNullable<ButtonProps['variant']>, stri
   danger: C.danger,
 });
 
+/** 칩의 보이는 높이 */
+const CHIP_H = 40;
+const CHIP_SLOP = { top: (hit.min - CHIP_H) / 2, bottom: (hit.min - CHIP_H) / 2 };
+
 export function Chip({
   label,
   onPress,
@@ -159,6 +163,8 @@ export function Chip({
       // 고르는 칩은 버튼이라 웹에서 aria-selected를 안 읽어요. '선택됨'을 이름에 붙여요
       accessibilityLabel={onRemove ? `${label} 빼기` : `${label}${selected ? ', 선택됨' : ''}`}
       onPress={onRemove ?? onPress}
+      // 보이는 칩은 40px로 날씬하게, 누르는 자리는 위아래로 넓혀 48px을 지켜요
+      hitSlop={CHIP_SLOP}
       style={[
         styles.chip,
         selected && { backgroundColor: C.accentSoft, borderColor: C.accent },
@@ -272,15 +278,15 @@ export const useStyles = makeStyles((C) =>
   button: { minHeight: 56, borderRadius: radius.control, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 },
   buttonText: { ...type.label },
   chip: {
-    minHeight: hit.min,
-    paddingHorizontal: 16,
-    borderRadius: 14,
+    minHeight: CHIP_H,
+    paddingHorizontal: 12,
+    borderRadius: 12,
     borderWidth: 1.5,
     borderColor: C.line,
     backgroundColor: C.surface,
     justifyContent: 'center',
   },
-  chipText: { fontSize: 17, lineHeight: 24, fontWeight: '500', color: C.text },
+  chipText: { fontSize: 15, lineHeight: 20, fontWeight: '500', color: C.text },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   input: {
     minHeight: 56,
