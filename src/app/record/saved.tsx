@@ -178,8 +178,8 @@ export default function Saved() {
               }}
             />
           )}
-          <AdSlot />
         </ScrollView>
+        <AdSlot />
         <PhotoViewer uri={viewing?.uri ?? null} title={viewing?.title} onClose={() => setViewing(null)} />
       </SafeAreaView>
     );
@@ -241,7 +241,6 @@ export default function Saved() {
           </View>
         </View>
 
-        <AdSlot />
       </KeyboardScrollView>
       {justSaved ? (
         <ActionRow
