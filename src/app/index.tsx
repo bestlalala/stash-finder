@@ -179,7 +179,7 @@ export default function Home() {
                   onPress={() => router.push({ pathname: '/places/pick', params: { recordId: undecided[0].id } })}
                   style={[s.banner, { backgroundColor: C.warnSoft }]}>
                   <Photo uri={undecided[0].itemPhotoUri ?? undecided[0].locationPhotoUri} size={40} />
-                  <Text style={{ flex: 1, fontSize: 15, color: C.text }} numberOfLines={1}>
+                  <Text style={{ flex: 1, fontSize: 15, color: C.text }} numberOfLines={2}>
                     <Text style={{ fontWeight: '700' }}>위치 미정 {undecided.length}건</Text> · 핀으로 정해 주세요
                   </Text>
                   <Text style={{ color: C.warnText, fontWeight: '700' }}>정하기 ›</Text>
