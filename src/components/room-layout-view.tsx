@@ -1,3 +1,4 @@
+import { useIsFocused } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { PanResponder, Pressable, StyleSheet, View } from 'react-native';
 
@@ -19,6 +20,7 @@ import {
   type Box,
   type Guide,
 } from '@/lib/room-layout';
+import { useJustMoved } from '@/lib/moved';
 import { roomMode, usePlaces } from '@/lib/places-context';
 import { displayName } from '@/lib/search';
 import { cellSummary, itemPins, type SpotContents } from '@/lib/stash-map';
@@ -28,6 +30,7 @@ import { hit, shadow } from '@/theme/tokens';
 
 import { FurnitureView } from './furniture-view';
 import { PinCard } from './pin-card';
+import { Dropping, MOVED_DELAY } from './pin-drop';
 
 /** 그림 방 배치 캔버스의 모든 수납장 상자. 홈·위치 고르기·수정 화면이 같은 배치를 보도록 여기서만 계산해요 */
 export function layoutBoxes(spots: Spot[]): Record<string, Box> {
@@ -150,6 +153,24 @@ export function RoomLayoutView({
     });
   }, [pinsOn, spots, boxes, scale, contentsOf]);
   const opened = openPin ? pins.find((p) => p.spot.id === openPin.spotId && p.pin.key === openPin.key) : undefined;
+
+  // 물건을 옮기고 돌아오면 새 칸의 물건 핀이 다시 꽂히고 카드가 열려요 (사진 방과 같아요). 화면이 보일 때만 해요
+  const moved = useJustMoved();
+  const focused = useIsFocused();
+  const [flash, setFlash] = useState<{ pin: string; recordId: string; at: number } | null>(null);
+  const pinId = (spotId: string, key: string) => `${spotId}:${key}`;
+  if (pinsOn && focused && moved && moved.at !== flash?.at) {
+    const to = pins.find((p) => p.pin.records.some((r) => r.id === moved.recordId));
+    if (to) {
+      setFlash({ pin: pinId(to.spot.id, to.pin.key), recordId: moved.recordId, at: moved.at });
+      setOpenPin({ spotId: to.spot.id, key: to.pin.key });
+    }
+  }
+  // 카드를 닫거나 다른 핀을 열면 '방금 옮겼어요' 표시는 끝나요 (at은 남겨서 같은 옮기기를 다시 보여주지 않아요)
+  const showCard = (next: { spotId: string; key: string } | null) => {
+    setOpenPin(next);
+    setFlash((f) => (f && (!next || f.pin !== pinId(next.spotId, next.key)) ? { ...f, pin: '' } : f));
+  };
   const canvasH = width * (CANVAS_H / CANVAS_W);
 
   return (
@@ -229,22 +250,26 @@ export function RoomLayoutView({
 
       {opened ? (
         // 카드가 열려 있으면 바깥 어디를 눌러도 먼저 카드만 닫혀요
-        <Pressable accessibilityLabel="물건 카드 닫기" onPress={() => setOpenPin(null)} style={[StyleSheet.absoluteFill, { zIndex: 40 }]} />
+        <Pressable accessibilityLabel="물건 카드 닫기" onPress={() => showCard(null)} style={[StyleSheet.absoluteFill, { zIndex: 40 }]} />
       ) : null}
 
       {pins.map(({ spot, pin, x, y }) => {
         const isOpen = opened?.spot.id === spot.id && opened.pin.key === pin.key;
         const first = displayName(pin.records[0]) ?? '이름 없는 물건';
+        const flashed = flash?.pin === pinId(spot.id, pin.key);
         return (
           <Pressable
             key={`${spot.id}:${pin.key}`}
             accessibilityRole="button"
             accessibilityLabel={`${spot.name}${pin.records.length > 1 ? `, ${first} 외 ${pin.records.length - 1}개` : `, ${first}`} 보기`}
-            onPress={() => setOpenPin(isOpen ? null : { spotId: spot.id, key: pin.key })}
+            onPress={() => showCard(isOpen ? null : { spotId: spot.id, key: pin.key })}
             style={[s.pinHit, { left: x - PIN_HIT / 2, top: y - PIN_HIT / 2 }]}>
-            <View style={[s.pin, isOpen && s.pinOpen]}>
-              <FixedText style={s.pinText}>{pin.records.length > 1 ? String(pin.records.length) : '+'}</FixedText>
-            </View>
+            {/* 옮긴 자리 핀은 옮길 때마다 새로 그려서 다시 떨어져요 */}
+            <Dropping key={flashed ? flash!.at : 'pin'} active={flashed} delay={MOVED_DELAY}>
+              <View style={[s.pin, isOpen && s.pinOpen]}>
+                <FixedText style={s.pinText}>{pin.records.length > 1 ? String(pin.records.length) : '+'}</FixedText>
+              </View>
+            </Dropping>
           </Pressable>
         );
       })}
@@ -258,20 +283,21 @@ export function RoomLayoutView({
           gap={PIN / 2 + 6}
           canvasW={width}
           canvasH={canvasH}
+          movedId={flash && flash.pin === pinId(opened.spot.id, opened.pin.key) ? flash.recordId : null}
           onPressRecord={(r) => {
-            setOpenPin(null);
+            showCard(null);
             onPressRecord?.(r);
           }}
           onMoveRecord={
             onMoveRecord
               ? (r) => {
-                  setOpenPin(null);
+                  showCard(null);
                   onMoveRecord(r);
                 }
               : undefined
           }
           onPressSpot={() => {
-            setOpenPin(null);
+            showCard(null);
             onPressSpot?.(opened.spot);
           }}
         />
