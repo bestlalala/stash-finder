@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
-import { useRef, useState } from 'react';
-import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { PanResponder, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { FixedText, Text } from '@/components/text';
 import Animated from 'react-native-reanimated';
@@ -39,6 +39,10 @@ type Props = {
   onPressRecord?: (record: StashRecord) => void;
   /** 카드의 '옮기기'. 주면 줄마다 옮기기 버튼이 생겨요 */
   onMoveRecord?: (record: StashRecord) => void;
+  /** 핀을 끌어서 옮길 수 있게 해요 (그 자리 수정). 끝까지 끌면 x, y(0~1 비율)로 알려줘요. 그냥 누르면 onPressSpot */
+  onMovePin?: (spotId: string, x: number, y: number) => void;
+  /** 고른 핀 (수정 중). highlightId와 달리 떨어지는 움직임 없이 크게만 보여요 */
+  selectedId?: string | null;
 };
 
 const PIN = 30;
@@ -60,6 +64,8 @@ export function RoomPinView({
   contentsOf,
   onPressRecord,
   onMoveRecord,
+  onMovePin,
+  selectedId,
 }: Props) {
   const C = useColors();
   const s = useS();
@@ -67,7 +73,9 @@ export function RoomPinView({
   const frameRef = useRef<React.ComponentRef<typeof View>>(null);
   // 물건 카드가 열린 핀 (수납장 id)
   const [openId, setOpenId] = useState<string | null>(null);
-  const cardsOn = !!contentsOf && !!onPressRecord;
+  const cardsOn = !!contentsOf && !!onPressRecord && !onMovePin;
+  // 끄는 중인 핀의 자리 (0~1 비율)
+  const [drag, setDrag] = useState<{ id: string; x: number; y: number } | null>(null);
   const opened = cardsOn && size.w > 0 ? spots.find((sp) => sp.id === openId && sp.x !== null && sp.y !== null) : undefined;
 
   return (
@@ -107,6 +115,31 @@ export function RoomPinView({
       {size.w > 0
         ? spots.map((spot, i) => {
             if (spot.x === null || spot.y === null) return null;
+            if (onMovePin) {
+              const at = drag?.id === spot.id ? drag : { x: spot.x, y: spot.y };
+              return (
+                <DragPin
+                  key={spot.id}
+                  spot={spot}
+                  index={i}
+                  x={at.x}
+                  y={at.y}
+                  size={size}
+                  selected={spot.id === selectedId}
+                  dragging={drag?.id === spot.id}
+                  onTap={() => onPressSpot?.(spot)}
+                  onDrag={(x, y) => setDrag({ id: spot.id, x, y })}
+                  onDrop={(x, y) => {
+                    setDrag(null);
+                    if (x !== null && y !== null) {
+                      onMovePin(spot.id, x, y);
+                      // 옮긴 핀을 바로 골라서 이어서 이름을 고치거나 한 번 더 옮길 수 있게 해요
+                      onPressSpot?.(spot);
+                    }
+                  }}
+                />
+              );
+            }
             const active = spot.id === highlightId;
             // 누를 수 없는 보기용(검색 결과·기록 보기)에서는 핀이 버튼으로 읽히지 않게 해요.
             // 표시한 핀만 그림으로 읽어 주고, 나머지 핀은 숨겨요
@@ -196,6 +229,100 @@ export function RoomPinView({
           <FixedText style={s.pinText}>+</FixedText>
         </View>
       ) : null}
+    </View>
+  );
+}
+
+/** 이만큼 움직여야 "끌기"로 봐요. 그 안이면 누르기 */
+const TAP_SLOP = 5;
+
+/** 끌어서 옮기는 핀 (사진 방 그 자리 수정). 그림 방 수납장 끌기와 같은 방식이에요 */
+function DragPin({
+  spot,
+  index,
+  x,
+  y,
+  size,
+  selected,
+  dragging,
+  onTap,
+  onDrag,
+  onDrop,
+}: {
+  spot: Spot;
+  index: number;
+  x: number;
+  y: number;
+  size: { w: number; h: number };
+  selected: boolean;
+  dragging: boolean;
+  onTap: () => void;
+  onDrag: (x: number, y: number) => void;
+  onDrop: (x: number | null, y: number | null) => void;
+}) {
+  const C = useColors();
+  const s = useS();
+  // PanResponder는 한 번만 만들어서, 최신 값은 ref로 읽어요
+  const latest = useRef({ x, y, size, onTap, onDrag, onDrop });
+  useEffect(() => {
+    latest.current = { x, y, size, onTap, onDrag, onDrop };
+  });
+  const start = useRef({ x, y });
+  const moved = useRef(false);
+  const clamp = (v: number) => Math.min(1, Math.max(0, v));
+  const posOf = (dx: number, dy: number) => {
+    const { size: sz } = latest.current;
+    return { x: clamp(start.current.x + dx / sz.w), y: clamp(start.current.y + dy / sz.h) };
+  };
+
+  // 핸들러는 터치 이벤트가 올 때만 ref를 읽어요 (렌더 중엔 안 읽어요)
+  // eslint-disable-next-line react-hooks/refs
+  const [pan] = useState(() =>
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onMoveShouldSetPanResponder: () => true,
+      onPanResponderTerminationRequest: () => false,
+      onPanResponderGrant: () => {
+        start.current = { x: latest.current.x, y: latest.current.y };
+        moved.current = false;
+      },
+      onPanResponderMove: (_e, g) => {
+        if (!moved.current && Math.hypot(g.dx, g.dy) < TAP_SLOP) return;
+        moved.current = true;
+        const p = posOf(g.dx, g.dy);
+        latest.current.onDrag(p.x, p.y);
+      },
+      onPanResponderRelease: (_e, g) => {
+        if (moved.current) {
+          const p = posOf(g.dx, g.dy);
+          latest.current.onDrop(p.x, p.y);
+        } else latest.current.onTap();
+      },
+      onPanResponderTerminate: () => {
+        if (moved.current) latest.current.onDrop(null, null);
+      },
+    }),
+  );
+
+  return (
+    <View
+      pointerEvents="box-none"
+      style={[s.pinWrap, { left: x * size.w - hit.min / 2, top: y * size.h - TIP - hit.min / 2 }, (selected || dragging) && { zIndex: 5 }]}>
+      <View
+        {...pan.panHandlers}
+        accessibilityRole="button"
+        // 웹은 role=button의 선택 상태를 안 읽어서 '선택됨'을 이름에 붙여요
+        accessibilityLabel={`${spot.name} 핀${selected ? ', 선택됨' : ''}`}
+        style={s.hit}>
+        <View pointerEvents="none" style={[s.pin, (selected || dragging) && s.pinActive]}>
+          <FixedText style={s.pinText}>{index + 1}</FixedText>
+        </View>
+      </View>
+      <View pointerEvents="none" aria-hidden style={[s.label, selected && { backgroundColor: C.accent }]}>
+        <Text style={[s.labelText, selected && { color: C.onAccent }]} numberOfLines={1}>
+          {spot.name}
+        </Text>
+      </View>
     </View>
   );
 }

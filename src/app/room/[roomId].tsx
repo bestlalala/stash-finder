@@ -7,7 +7,7 @@ import { PhotoViewer } from '@/components/photo-viewer';
 import { RoomLayoutView, useFixAutoLayout } from '@/components/room-layout-view';
 import { RoomPinView } from '@/components/room-pin-view';
 import { Text } from '@/components/text';
-import { Button } from '@/components/ui';
+import { Button, Chip } from '@/components/ui';
 import { goBack } from '@/lib/nav';
 import { roomMode, usePlaces } from '@/lib/places-context';
 import { useRecords } from '@/lib/records-context';
@@ -158,18 +158,37 @@ const VIEW_HINT = '핀을 누르면 그 자리 물건을 봐요';
 
 /**
  * 사진 방 크게 보기. 방 사진을 화면에 맞춰 크게 보여주고, 그림 방처럼 핀을 누르면 그 자리 물건 카드가 떠요.
- * 핀 자리·수납장은 방 화면에서 고쳐요. 사진만 더 키워 보고 싶으면 '사진만 크게 보기'로 봐요.
+ * - 수정: 그 자리에서 핀을 끌어서 옮겨요. 핀을 고른 뒤 사진을 눌러도 그 자리로 옮겨져요.
+ *   사진에 자리가 없는 수납장은 아래에서 골라 사진을 누르면 핀이 꽂혀요. 이름·모양은 방 화면에서 고쳐요
+ * - 사진만 더 키워 보고 싶으면 '사진만 크게 보기'로 봐요
  */
 function PhotoRoom({ room, contents }: { room: Room; contents: Record<string, SpotContents> }) {
   const C = useColors();
   const s = useS();
-  const { spotsIn } = usePlaces();
+  const { spotsIn, updateSpot } = usePlaces();
   const [area, setArea] = useState({ w: 0, h: 0 });
   const [viewing, setViewing] = useState(false);
-  const spots = useMemo(() => spotsIn(room.id).filter((sp) => sp.x !== null && sp.y !== null), [room.id, spotsIn]);
-  const edit = () => router.push({ pathname: '/places/[roomId]', params: { roomId: room.id } });
+  const [editing, setEditing] = useState(false);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const allSpots = useMemo(() => spotsIn(room.id), [room.id, spotsIn]);
+  const placed = allSpots.filter((sp) => sp.x !== null && sp.y !== null);
+  const unplaced = allSpots.filter((sp) => sp.x === null || sp.y === null);
+  const selected = allSpots.find((sp) => sp.id === selectedId);
+  const editRoom = (spotId?: string) =>
+    router.push({ pathname: '/places/[roomId]', params: spotId ? { roomId: room.id, spotId } : { roomId: room.id } });
   // 사진은 늘 4:3이라 화면 안에 다 들어오는 가장 큰 크기로 보여줘요
   const photoW = Math.min(area.w, (area.h * 4) / 3);
+  const canEdit = !!room.photoUri;
+
+  const subtitle = editing
+    ? selected
+      ? selected.x === null
+        ? '사진에서 이 수납장 자리를 눌러요'
+        : '끌거나 사진을 눌러서 옮겨요'
+      : '핀을 끌어서 옮기거나, 눌러서 골라요'
+    : room.photoUri && placed.length > 0
+      ? VIEW_HINT
+      : '수정을 누르고 사진 위에 수납장 핀을 꽂아요';
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }}>
@@ -182,11 +201,18 @@ function PhotoRoom({ room, contents }: { room: Room; contents: Record<string, Sp
             {room.name}
           </Text>
           <Text style={s.subtitle} numberOfLines={2}>
-            {room.photoUri && spots.length > 0 ? VIEW_HINT : '방 화면에서 사진 위에 수납장 핀을 꽂아요'}
+            {subtitle}
           </Text>
         </View>
-        <Pressable accessibilityRole="button" accessibilityLabel={`${room.name} 고치기`} onPress={edit} style={s.modeBtn}>
-          <Text style={s.modeText}>✎ 수정</Text>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => {
+            if (!canEdit) return editRoom();
+            setEditing(!editing);
+            setSelectedId(null);
+          }}
+          style={[s.modeBtn, editing && { backgroundColor: C.accent }]}>
+          <Text style={[s.modeText, editing && { color: C.onAccent }]}>{editing ? '완료' : '✎ 수정'}</Text>
         </Pressable>
       </View>
 
@@ -195,23 +221,63 @@ function PhotoRoom({ room, contents }: { room: Room; contents: Record<string, Sp
         onLayout={(e) => setArea({ w: e.nativeEvent.layout.width - 24, h: e.nativeEvent.layout.height - 8 })}>
         {room.photoUri && photoW > 0 ? (
           <View style={{ width: photoW }}>
-            <RoomPinView
-              room={room}
-              spots={spots}
-              onPressSpot={openSpot}
-              contentsOf={(id) => contents[id]}
-              onPressRecord={openRecord}
-              onMoveRecord={moveRecord}
-            />
+            {editing ? (
+              <RoomPinView
+                room={room}
+                spots={allSpots}
+                selectedId={selectedId}
+                onPressSpot={(sp) => setSelectedId(sp.id)}
+                onMovePin={(id, x, y) => updateSpot(id, { x, y })}
+                onPressPhoto={(x, y) => {
+                  if (selected) updateSpot(selected.id, { x, y });
+                }}
+                photoActionLabel={selected ? `${selected.name} 핀을 이 자리로 옮기기` : '핀을 먼저 골라 주세요'}
+              />
+            ) : (
+              <RoomPinView
+                room={room}
+                spots={placed}
+                onPressSpot={openSpot}
+                contentsOf={(id) => contents[id]}
+                onPressRecord={openRecord}
+                onMoveRecord={moveRecord}
+              />
+            )}
           </View>
         ) : null}
       </View>
 
       <View style={s.footer}>
         {!room.photoUri ? (
-          <Button label="방 사진 찍으러 가기" variant="soft" onPress={edit} />
-        ) : spots.length === 0 ? (
-          <Button label="수납장 핀 꽂으러 가기" variant="soft" onPress={edit} />
+          <Button label="방 사진 찍으러 가기" variant="soft" onPress={() => editRoom()} />
+        ) : editing ? (
+          <View style={{ gap: 8 }}>
+            {unplaced.length > 0 ? (
+              <View style={{ gap: 6 }}>
+                <Text style={[s.footerText, { color: C.warnText }]}>사진에 자리 없는 수납장 · 골라서 사진을 눌러요</Text>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+                  {unplaced.map((sp) => (
+                    <Chip key={sp.id} label={sp.name} selected={sp.id === selectedId} onPress={() => setSelectedId(sp.id)} />
+                  ))}
+                </ScrollView>
+              </View>
+            ) : null}
+            {selected ? (
+              <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+                <Text style={[s.footerText, { flex: 1 }]} numberOfLines={1}>
+                  {selected.name}
+                </Text>
+                <Button label="이름·모양 고치기" variant="soft" onPress={() => editRoom(selected.id)} />
+              </View>
+            ) : (
+              <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+                <Text style={[s.footerText, { flex: 1 }]}>옮길 핀을 누르거나 끌어 보세요</Text>
+                <Button label="+ 수납장 추가" variant="soft" onPress={() => editRoom()} />
+              </View>
+            )}
+          </View>
+        ) : placed.length === 0 ? (
+          <Button label="수납장 핀 꽂기" variant="soft" onPress={() => setEditing(true)} />
         ) : (
           <Button label="사진만 크게 보기" variant="soft" onPress={() => setViewing(true)} />
         )}
