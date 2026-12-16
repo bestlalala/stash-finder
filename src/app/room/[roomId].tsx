@@ -210,7 +210,7 @@ function PhotoRoom({ room, contents }: { room: Room; contents: Record<string, Sp
     ? selected
       ? selected.x === null
         ? '사진에서 이 수납장 자리를 눌러요'
-        : '끌거나 사진을 눌러서 옮겨요'
+        : '끌거나 사진을 눌러서 옮겨요. 핀을 다시 누르면 풀려요'
       : '핀을 끌어 옮기고, 빈 곳을 눌러 추가해요'
     : room.photoUri && placed.length > 0
       ? VIEW_HINT
@@ -255,10 +255,16 @@ function PhotoRoom({ room, contents }: { room: Room; contents: Record<string, Sp
                 selectedId={selectedId}
                 draft={draft}
                 onPressSpot={(sp) => {
+                  // 고른 핀을 다시 누르면 풀려요. 풀어야 빈 곳을 눌러 새 수납장을 또 추가할 수 있어요
                   setDraft(null);
-                  setSelectedId(sp.id);
+                  setSelectedId((cur) => (cur === sp.id ? null : sp.id));
                 }}
-                onMovePin={(id, x, y) => updateSpot(id, { x, y })}
+                onMovePin={(id, x, y) => {
+                  // 옮긴 핀은 골라 둬서 이어서 이름을 고치거나 한 번 더 옮길 수 있게 해요
+                  updateSpot(id, { x, y });
+                  setDraft(null);
+                  setSelectedId(id);
+                }}
                 onPressPhoto={(x, y) => {
                   // 고른 핀이 있으면 옮기고, 없으면 그 자리에 새 수납장
                   if (selected) updateSpot(selected.id, { x, y });
@@ -302,7 +308,7 @@ function PhotoRoom({ room, contents }: { room: Room; contents: Record<string, Sp
                 <Text style={[s.footerText, { color: C.warnText }]}>사진에 자리 없는 수납장 · 골라서 사진을 눌러요</Text>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
                   {unplaced.map((sp) => (
-                    <Chip key={sp.id} label={sp.name} selected={sp.id === selectedId} onPress={() => setSelectedId(sp.id)} />
+                    <Chip key={sp.id} label={sp.name} selected={sp.id === selectedId} onPress={() => setSelectedId((cur) => (cur === sp.id ? null : sp.id))} />
                   ))}
                 </ScrollView>
               </View>
@@ -313,6 +319,14 @@ function PhotoRoom({ room, contents }: { room: Room; contents: Record<string, Sp
                   {selected.name}
                 </Text>
                 <Button label="이름·모양 고치기" variant="soft" onPress={() => editRoom(selected.id)} />
+                {/* 고른 채로 두면 빈 곳을 눌러도 새 수납장 대신 이 핀이 옮겨져요. 바로 풀 수 있게 해요 */}
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`${selected.name} 고르기 취소`}
+                  onPress={() => setSelectedId(null)}
+                  style={[s.iconBtn, { backgroundColor: C.sunk }]}>
+                  <Text style={{ fontSize: 18, color: C.text }}>✕</Text>
+                </Pressable>
               </View>
             ) : (
               <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
