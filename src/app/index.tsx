@@ -24,6 +24,7 @@ import { ActionRow, Button, Photo, PressScale, SectionTitle, useStyles } from '@
 import { usePlaces } from '@/lib/places-context';
 import { useRecords } from '@/lib/records-context';
 import { MUNG_HIDE_MS, pickMungLine } from '@/lib/mung-say';
+import { moodForLine } from '@/lib/mung-mood';
 import { displayName, findWantedMatch, lastSeen, needsName, timeAgo } from '@/lib/search';
 import { loadMungHidden, saveMungHidden } from '@/lib/storage';
 import { takenOutLabel } from '@/lib/take-out';
@@ -88,8 +89,8 @@ export default function Home() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }}>
-      {/* 저장된 기록을 다 불러온 뒤 한 번 다시 그려요. 처음 보이는 것들은 나타나는 연출 없이 그냥 있어요 */}
-      <LayoutAnimationConfig skipEntering key={ready ? 'ready' : 'loading'}>
+      {/* 저장된 기록과 뭉치 상태를 다 불러온 뒤 한 번 다시 그려요. 처음 보이는 것들은 나타나는 연출 없이 그냥 있어요 */}
+      <LayoutAnimationConfig skipEntering key={ready && mungHidden ? 'ready' : 'loading'}>
         <ReflowSignal.Provider value={reflowSignal}>
           <ScrollView contentContainerStyle={{ padding: 20, gap: 20, paddingBottom: 120 }} keyboardShouldPersistTaps="handled">
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -274,6 +275,7 @@ const MUNG_DEPS = { name: displayName, ago: (ts: number, now: number) => timeAgo
  * 뭉치는 카드가 있는 동안 그대로라서, 말이 바뀌어도 다시 굴러오지 않아요.
  */
 function MungSection({ hidden, onHide }: { hidden: Record<string, number>; onHide: (next: Record<string, number>) => void }) {
+  const C = useColors();
   const styles = useStyles();
   const s = useS();
   const { records } = useRecords();
@@ -281,6 +283,14 @@ function MungSection({ hidden, onHide }: { hidden: Record<string, number>; onHid
   const [openedAt] = useState(() => Date.now());
   const line = pickMungLine(records, MUNG_DEPS, openedAt, hidden);
   if (!line) return null;
+
+  const { mood, badge } = moodForLine(line.id);
+  const badgeStyle =
+    mood === 'season'
+      ? { bg: C.accentSoft, fg: C.accentPressed, dot: C.accent }
+      : mood === 'curious'
+        ? { bg: C.pendingBg, fg: C.pendingFg, dot: C.pendingFg }
+        : { bg: C.sunk, fg: C.textSub, dot: C.pin };
 
   function later(id: string) {
     const now = Date.now();
@@ -292,13 +302,20 @@ function MungSection({ hidden, onHide }: { hidden: Record<string, number>; onHid
   }
 
   return (
-    // 뭉치가 굴러 들어오니 카드는 흐려졌다 나타나기만 해요.
+    // 뭉치가 통통 뛰어 들어오니 카드는 흐려졌다 나타나기만 해요.
     // (웹 Reanimated는 직접 만든 등장 애니메이션이 끝나면 카드를 그 자리에 고정해서 밑 카드와 겹쳐요)
     <Reflow key="mung" entering={enterFade} exiting={exitFade} layout={reflow} style={[styles.card, s.mungCard]}>
       <View style={s.mungRow}>
-        <Mung width={112} height={128} />
-        <View style={s.bubble}>
-          <Text style={s.bubbleText}>{line.text}</Text>
+        <Mung size={98} mood={mood} />
+        <View style={s.bubbleWrap}>
+          <View style={s.bubbleTail} />
+          <View style={s.bubble}>
+            <View style={[s.mungBadge, { backgroundColor: badgeStyle.bg }]}>
+              <View style={[s.mungBadgeDot, { backgroundColor: badgeStyle.dot }]} />
+              <Text style={[s.mungBadgeText, { color: badgeStyle.fg }]}>{badge}</Text>
+            </View>
+            <Text style={s.bubbleText}>{line.text}</Text>
+          </View>
         </View>
       </View>
       {line.recordId ? (
@@ -519,19 +536,44 @@ const useS = makeStyles((C) =>
   wantedChipText: { fontSize: 15, fontWeight: '600', color: C.text },
   quietBtn: { alignSelf: 'center', minHeight: 48, paddingHorizontal: 16, justifyContent: 'center' },
   quietText: { fontSize: 14, fontWeight: '600', color: C.muted, textDecorationLine: 'underline' },
-  mungCard: { paddingTop: 12, paddingLeft: 8 },
-  mungRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  mungCard: { paddingTop: 14, paddingLeft: 12, paddingRight: 16, overflow: 'visible' },
+  mungRow: { flexDirection: 'row', alignItems: 'center', gap: 10, overflow: 'visible' },
+  bubbleWrap: { flex: 1, position: 'relative', justifyContent: 'center' },
+  bubbleTail: {
+    position: 'absolute',
+    left: -5,
+    top: '50%',
+    marginTop: -6,
+    width: 12,
+    height: 12,
+    backgroundColor: C.bg,
+    borderLeftWidth: 1,
+    borderBottomWidth: 1,
+    borderColor: C.line,
+    transform: [{ rotate: '45deg' }],
+    zIndex: 1,
+  },
   bubble: {
-    flex: 1,
     backgroundColor: C.bg,
     borderWidth: 1,
     borderColor: C.line,
-    borderRadius: 18,
-    borderBottomLeftRadius: 6,
+    borderRadius: 20,
     paddingHorizontal: 14,
     paddingVertical: 12,
+    gap: 6,
   },
-  bubbleText: { fontSize: 16, lineHeight: 23, fontWeight: '600', color: C.text },
+  mungBadge: {
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 999,
+  },
+  mungBadgeDot: { width: 6, height: 6, borderRadius: 3 },
+  mungBadgeText: { fontSize: 12, lineHeight: 16, fontWeight: '700' },
+  bubbleText: { fontSize: 15, lineHeight: 22, fontWeight: '600', color: C.text },
   nameTag: { alignSelf: 'flex-start', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 8, backgroundColor: C.warnSoft },
   fab: {
     position: 'absolute',
