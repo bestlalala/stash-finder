@@ -1,0 +1,24 @@
+# 시뮬레이터/에뮬레이터 E2E (Maestro). EAS 빌드를 쓰므로 비용이 들어서 main으로 가는 릴리스 PR에서만 돌려요.
+# 직접 돌리기: npx eas-cli@latest workflow:run .eas/workflows/e2e-ios.yml
+# GitHub 저장소가 Expo 프로젝트에 연결돼 있어야 PR에서 돌아요 (expo.dev > 프로젝트 > GitHub).
+name: e2e-ios
+
+on:
+  pull_request:
+    branches: ['main']
+
+jobs:
+  build_ios_for_e2e:
+    type: build
+    params:
+      platform: ios
+      profile: e2e-test
+
+  maestro_test:
+    needs: [build_ios_for_e2e]
+    type: maestro
+    params:
+      build_id: ${{ needs.build_ios_for_e2e.outputs.build_id }}
+      flow_path: ['.maestro/onboarding-search.yml', '.maestro/places.yml']
+      retries: 1
+      record_screen: true
