@@ -43,3 +43,14 @@ export function loadPlaces() {
 export function savePlaces(data: PlacesData) {
   return AsyncStorage.setItem(PLACES_KEY, JSON.stringify(data));
 }
+
+const MUNG_KEY = 'stash/mung/v1';
+
+/** 뭉치가 한 말 중 "나중에"로 숨긴 것 (말 id → 이 시각까지 숨김) */
+export function loadMungHidden() {
+  return readJson<Record<string, number>>(MUNG_KEY, {});
+}
+
+export function saveMungHidden(hidden: Record<string, number>) {
+  return AsyncStorage.setItem(MUNG_KEY, JSON.stringify(hidden));
+}
