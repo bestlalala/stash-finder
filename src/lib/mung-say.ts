@@ -43,8 +43,9 @@ export const MUNG_HIDE_MS = 3 * 86_400_000;
 
 const norm = (s: string) => s.normalize('NFKC').replace(/\s+/g, '').toLowerCase();
 
+// 물건 이름(태그·별칭·라벨)만 봐요. 메모엔 "트리 옆"처럼 넣은 자리 설명이 들어가서, 보면 엉뚱한 물건을 권해요
 function mentions(r: StashRecord, words: string[]) {
-  const hay = norm([...r.tags, ...(r.aliases ?? []), r.labelText ?? '', r.memo].join(' '));
+  const hay = norm([...r.tags, ...(r.aliases ?? []), r.labelText ?? ''].join(' '));
   return words.some((w) => hay.includes(norm(w)));
 }
 

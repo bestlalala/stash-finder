@@ -28,6 +28,11 @@ test('12월엔 크리스마스 장식을 먼저 꺼내 보자고 해요', () => 
   assert.match(line!.text, /크리스마스 장식, 꺼낼 때 됐죠\?/);
 });
 
+test('메모에만 철 물건 말이 있으면 권하지 않아요', () => {
+  const line = pickMungLine([rec('a', ['선풍기'], { memo: '크리스마스 트리 옆' })], deps, DEC);
+  assert.equal(line?.id, 'count');
+});
+
 test('꺼내 쓰는 중인 물건은 권하지 않아요', () => {
   const line = pickMungLine([rec('b', ['트리'], { takenOutAt: DEC - DAY })], deps, DEC);
   assert.equal(line?.recordId, undefined);
