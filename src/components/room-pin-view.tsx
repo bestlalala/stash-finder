@@ -2,16 +2,18 @@ import { Image } from 'expo-image';
 import { useEffect, useRef, useState } from 'react';
 import { PanResponder, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { FixedText, Text } from '@/components/text';
-import Animated from 'react-native-reanimated';
+import { useIsFocused } from 'expo-router';
 
+import { FixedText, Text } from '@/components/text';
+
+import { useJustMoved } from '@/lib/moved';
 import type { SpotContents } from '@/lib/stash-map';
 import type { Room, Spot, StashRecord } from '@/lib/types';
 
 import { hit, pinHalo, shadow } from '@/theme/tokens';
 
 import { PinCard } from './pin-card';
-import { useDrop } from './pin-drop';
+import { Dropping, MOVED_DELAY } from './pin-drop';
 import { makeStyles, useColors } from '@/theme/theme';
 
 
@@ -78,6 +80,24 @@ export function RoomPinView({
   const [drag, setDrag] = useState<{ id: string; x: number; y: number } | null>(null);
   const opened = cardsOn && size.w > 0 ? spots.find((sp) => sp.id === openId && sp.x !== null && sp.y !== null) : undefined;
 
+  // 카드를 닫거나 다른 핀을 열면 '방금 옮겼어요' 표시는 끝나요 (at은 남겨서 같은 옮기기를 다시 보여주지 않아요)
+  const showCard = (id: string | null) => {
+    setOpenId(id);
+    setFlash((f) => (f && f.spotId !== id ? { ...f, spotId: '' } : f));
+  };
+
+  // 물건을 옮기고 돌아오면 새 자리 핀이 다시 꽂히고 그 자리 카드가 열려요. 화면이 보일 때만 (뒤에 깔려 있을 때 끝나 버리지 않게)
+  const moved = useJustMoved();
+  const focused = useIsFocused();
+  const [flash, setFlash] = useState<{ spotId: string; recordId: string; at: number } | null>(null);
+  if (cardsOn && focused && moved && moved.at !== flash?.at) {
+    const to = spots.find((sp) => sp.x !== null && sp.y !== null && contentsOf!(sp.id)?.all.some((r) => r.id === moved.recordId));
+    if (to) {
+      setFlash({ spotId: to.id, recordId: moved.recordId, at: moved.at });
+      setOpenId(to.id);
+    }
+  }
+
   return (
     <View
       ref={frameRef}
@@ -109,7 +129,7 @@ export function RoomPinView({
 
       {opened ? (
         // 카드가 열려 있으면 사진 어디를 눌러도 먼저 카드만 닫혀요. 핀은 이 위에 있어서 다른 핀으로 바로 넘어가요
-        <Pressable accessibilityRole="button" accessibilityLabel="물건 카드 닫기" onPress={() => setOpenId(null)} style={StyleSheet.absoluteFill} />
+        <Pressable accessibilityRole="button" accessibilityLabel="물건 카드 닫기" onPress={() => showCard(null)} style={StyleSheet.absoluteFill} />
       ) : null}
 
       {size.w > 0
@@ -164,14 +184,18 @@ export function RoomPinView({
                           ? undefined
                           : `${spot.name} 핀, 여기 있어요`
                   }
-                  onPress={() => (cardsOn ? setOpenId(isOpen ? null : spot.id) : onPressSpot?.(spot))}
+                  onPress={() => (cardsOn ? showCard(isOpen ? null : spot.id) : onPressSpot?.(spot))}
                   disabled={!pressable}
                   style={s.hit}>
-                  <DroppingPin active={active}>
+                  {/* 옮긴 자리 핀은 옮길 때마다 새로 그려서 다시 떨어져요. 돌아오는 전환이 끝날 즈음 꽂혀요 */}
+                  <Dropping
+                    key={flash?.spotId === spot.id ? flash.at : 'pin'}
+                    active={active || flash?.spotId === spot.id}
+                    delay={flash?.spotId === spot.id ? MOVED_DELAY : 0}>
                     <View style={[s.pin, (active || isOpen) && s.pinActive]}>
                       <FixedText style={s.pinText}>{i + 1}</FixedText>
                     </View>
-                  </DroppingPin>
+                  </Dropping>
                 </Pressable>
                 {showLabels || active ? (
                   // 이름은 핀이 이미 읽어 줘서 두 번 읽지 않게 숨겨요
@@ -196,20 +220,21 @@ export function RoomPinView({
           canvasW={size.w}
           canvasH={size.h}
           alwaysShowOpen
+          movedId={flash?.spotId === opened.id ? flash.recordId : null}
           onPressRecord={(r) => {
-            setOpenId(null);
+            showCard(null);
             onPressRecord!(r);
           }}
           onMoveRecord={
             onMoveRecord
               ? (r) => {
-                  setOpenId(null);
+                  showCard(null);
                   onMoveRecord(r);
                 }
               : undefined
           }
           onPressSpot={() => {
-            setOpenId(null);
+            showCard(null);
             onPressSpot?.(opened);
           }}
         />
@@ -324,12 +349,6 @@ function DragPin({
       </View>
     </View>
   );
-}
-
-/** 강조한 핀은 처음 보일 때 위에서 떨어져 꽂혀요. 나머지 핀은 그대로 있어요 */
-function DroppingPin({ active, children }: { active: boolean; children: React.ReactNode }) {
-  const { pinStyle } = useDrop(active);
-  return <Animated.View style={pinStyle}>{children}</Animated.View>;
 }
 
 const useS = makeStyles((C) =>

@@ -1,9 +1,10 @@
-import { router } from 'expo-router';
+import { router, useIsFocused } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 
 import { Text } from '@/components/text';
 
+import { useJustMoved } from '@/lib/moved';
 import { roomMode, usePlaces } from '@/lib/places-context';
 import { useRecords } from '@/lib/records-context';
 import { spotContents, type SpotContents } from '@/lib/stash-map';
@@ -23,6 +24,19 @@ export function RoomOverview() {
   const { records } = useRecords();
   const [roomId, setRoomId] = useState<string | null>(null);
   const room = rooms.find((r) => r.id === roomId) ?? rooms[0];
+
+  // 다른 방으로 옮기고 돌아오면 그 방을 펼쳐요. 새 핀을 꽂고 카드를 여는 건 방 그림이 해요
+  const moved = useJustMoved();
+  const focused = useIsFocused();
+  const [seenMove, setSeenMove] = useState(0);
+  if (focused && moved && moved.at !== seenMove) {
+    const spotId = records.find((r) => r.id === moved.recordId)?.spotId;
+    const to = spots.find((sp) => sp.id === spotId);
+    if (to) {
+      setSeenMove(moved.at);
+      if (to.roomId !== room?.id) setRoomId(to.roomId);
+    }
+  }
 
   const roomSpots = useMemo(() => (room ? spots.filter((sp) => sp.roomId === room.id) : []), [spots, room]);
   const contents = useMemo(() => {

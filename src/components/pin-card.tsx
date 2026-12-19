@@ -34,6 +34,8 @@ type Props = {
   onPressSpot: () => void;
   /** 다 보여도 맨 아래에 '수납장 열기' 줄을 둘지 (사진 방은 핀이 곧 수납장이라 늘 둬요) */
   alwaysShowOpen?: boolean;
+  /** 방금 이 자리로 옮긴 물건. 맨 위에 두고 '방금 옮겼어요'를 붙여요 */
+  movedId?: string | null;
 };
 
 /**
@@ -41,9 +43,12 @@ type Props = {
  * 오늘의집 사진 태그처럼, 핀 → 옆에 작은 카드 → 줄을 누르면 그 물건 기록으로 가요.
  * 여러 개면 최근 것부터 들어가는 만큼만 보여주고 나머지는 수납장에서 봐요.
  */
-export function PinCard({ spot, records, x, y, gap, canvasW, canvasH, onPressRecord, onMoveRecord, onPressSpot, alwaysShowOpen }: Props) {
+export function PinCard({ spot, records: all, x, y, gap, canvasW, canvasH, onPressRecord, onMoveRecord, onPressSpot, alwaysShowOpen, movedId }: Props) {
   const C = useColors();
   const s = useS();
+  // 옮긴 물건이 '외 N개'에 묻히지 않게 맨 위로 올려요
+  const moved = movedId ? all.find((r) => r.id === movedId) : undefined;
+  const records = moved ? [moved, ...all.filter((r) => r !== moved)] : all;
   const cardW = Math.min(CARD_MAX_W, canvasW - 16);
   const left = Math.min(Math.max(8, x - cardW / 2), canvasW - cardW - 8);
   // 핀 위·아래 중 자리가 더 넓은 쪽으로 펼치고, 들어가는 만큼만 줄을 보여줘요 (홈의 작은 캔버스에서도 안 잘리게)
@@ -70,10 +75,10 @@ export function PinCard({ spot, records, x, y, gap, canvasW, canvasH, onPressRec
         </View>
       ) : null}
       {shown.map((r) => (
-        <View key={r.id} style={s.cardRowWrap}>
+        <View key={r.id} style={[s.cardRowWrap, r === moved && s.movedRow]}>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={`${displayName(r) ?? '이름 없는 물건'}, ${whereOf(r)}, 기록 보기`}
+            accessibilityLabel={`${displayName(r) ?? '이름 없는 물건'}, ${r === moved ? '방금 옮겼어요, ' : ''}${whereOf(r)}, 기록 보기`}
             onPress={() => onPressRecord(r)}
             style={({ pressed }) => [s.cardRow, pressed && { backgroundColor: C.sunk }]}>
             <Photo uri={photoOf(r)} size={44} />
@@ -82,6 +87,8 @@ export function PinCard({ spot, records, x, y, gap, canvasW, canvasH, onPressRec
                 {displayName(r) ?? '이름 없는 물건'}
               </Text>
               <Text style={s.cardSub} numberOfLines={1}>
+                {/* 색만으로 구분하지 않게 글자로도 적어요 */}
+                {r === moved ? <Text style={s.movedText}>✓ 방금 옮겼어요 · </Text> : null}
                 {whereOf(r)}
               </Text>
             </View>
@@ -124,7 +131,9 @@ const useS = makeStyles((C) =>
     },
     cardEmpty: { minHeight: ROW_H, justifyContent: 'center', paddingHorizontal: 8 },
     cardEmptyText: { fontSize: 14, color: C.textSub },
-    cardRowWrap: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+    cardRowWrap: { flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 10 },
+    movedRow: { backgroundColor: C.accentSoft },
+    movedText: { fontWeight: '800', color: C.accentPressed },
     cardRow: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: ROW_H, paddingHorizontal: 4, borderRadius: 10 },
     moveBtn: { minHeight: hit.min, paddingHorizontal: 10, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: C.sunk },
     moveText: { fontSize: 13, fontWeight: '700', color: C.text },

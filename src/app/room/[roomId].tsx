@@ -1,5 +1,5 @@
-import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { router, Stack, useIsFocused, useLocalSearchParams } from 'expo-router';
+import { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -10,6 +10,7 @@ import { RoomPinView } from '@/components/room-pin-view';
 import { SpotNamer } from '@/components/spot-namer';
 import { Text } from '@/components/text';
 import { Button, Chip, chipRowInset } from '@/components/ui';
+import { useJustMoved } from '@/lib/moved';
 import { goBack } from '@/lib/nav';
 import { roomMode, usePlaces } from '@/lib/places-context';
 import { useRecords } from '@/lib/records-context';
@@ -47,6 +48,17 @@ export default function RoomCanvas() {
 
   // 수정하다가 옮긴 수납장 때문에 다른 수납장의 자동 자리가 움직이지 않게요
   useFixAutoLayout(editing ? room?.id : undefined);
+
+  // 여기서 다른 방으로 옮기고 돌아오면 그 방으로 넘어가요. 새 핀을 꽂고 카드를 여는 건 방 그림이 해요
+  // (옮기기는 보기 중 카드에서만 시작해서 수정 상태는 따로 풀 게 없어요)
+  const moved = useJustMoved();
+  const focused = useIsFocused();
+  const { getSpot } = usePlaces();
+  const movedRoomId = focused && moved ? getSpot(records.find((r) => r.id === moved.recordId)?.spotId)?.roomId : undefined;
+  useEffect(() => {
+    if (!movedRoomId || movedRoomId === roomId) return;
+    router.setParams({ roomId: movedRoomId });
+  }, [movedRoomId, roomId]);
 
   const spots = useMemo(() => (room ? spotsIn(room.id) : []), [room, spotsIn]);
   const contents = useMemo(() => {
