@@ -9,7 +9,7 @@ import { RoomLayoutView, useFixAutoLayout } from '@/components/room-layout-view'
 import { RoomPinView } from '@/components/room-pin-view';
 import { SpotNamer } from '@/components/spot-namer';
 import { Text } from '@/components/text';
-import { Button, Chip } from '@/components/ui';
+import { Button, Chip, chipRowInset } from '@/components/ui';
 import { goBack } from '@/lib/nav';
 import { roomMode, usePlaces } from '@/lib/places-context';
 import { useRecords } from '@/lib/records-context';
@@ -310,7 +310,7 @@ function PhotoRoom({ room, contents }: { room: Room; contents: Record<string, Sp
             {unplaced.length > 0 ? (
               <View style={{ gap: 6 }}>
                 <Text style={[s.footerText, { color: C.warnText }]}>사진에 자리 없는 수납장 · 골라서 사진을 눌러요</Text>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, ...chipRowInset }}>
                   {unplaced.map((sp) => (
                     <Chip key={sp.id} label={sp.name} selected={sp.id === selectedId} onPress={() => setSelectedId((cur) => (cur === sp.id ? null : sp.id))} />
                   ))}
