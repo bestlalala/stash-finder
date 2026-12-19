@@ -58,7 +58,21 @@
           "photosPermission": "사진첩에서 수납 사진을 가져오려면 사진 접근 권한이 필요해요."
         }
       ],
-      "expo-localization"
+      "expo-localization",
+      [
+        "expo-tracking-transparency",
+        {
+          "userTrackingPermission": "맞춤 광고를 보여 드리는 데만 써요. 허용하지 않아도 앱은 똑같이 쓸 수 있어요."
+        }
+      ],
+      [
+        "react-native-google-mobile-ads",
+        {
+          "iosAppId": "ca-app-pub-3940256099942544~1458002511",
+          "androidAppId": "ca-app-pub-3940256099942544~3347511713",
+          "delayAppMeasurementInit": true
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,
