@@ -4,6 +4,7 @@
 
 import type { Language } from '@/i18n/languages';
 import { messagesFor } from '@/i18n/messages';
+import { legalUrl } from '@/lib/legal';
 
 export const FREE_LIMITS = {
   /** 무료 AI 자동 태그 (한 달) */
@@ -116,12 +117,12 @@ export function getPlusBenefits(language: Language) {
 export const PLUS_BENEFITS = getPlusBenefits('ko');
 
 /**
- * 앱스토어 심사에 필요한 약관 링크. 출시 전에 꼭 채워요 (Notion 공개 페이지도 괜찮아요).
+ * 앱스토어 심사에 필요한 약관 링크. 웹 배포 주소의 /terms, /privacy 화면이에요 (src/lib/legal.ts).
  * 비어 있으면 화면에서 버튼을 숨겨요.
  */
 export const LEGAL_URLS = {
-  terms: '',
-  privacy: '',
+  terms: legalUrl('terms'),
+  privacy: legalUrl('privacy'),
 };
 
 /** "2026-12" 같은 이번 달 키 */

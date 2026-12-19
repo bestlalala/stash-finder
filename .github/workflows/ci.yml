@@ -26,3 +26,27 @@ jobs:
       - run: npx expo lint
       # test 스크립트가 없는 브랜치에서도 실패하지 않게 해요
       - run: npm test --if-present
+
+  # 웹 E2E: 웹으로 내보낸 앱을 휴대폰 크기 크롬으로 눌러 봐요 (온보딩, 기록 → 검색, 못 찾음, 약관 페이지)
+  e2e-web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx expo export --platform web
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test
+      # 실패하면 스크린샷·영상·trace를 Actions 실행 화면의 Artifacts에서 받아 볼 수 있어요
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() && failure() }}
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7

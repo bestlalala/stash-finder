@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 
+import { isLegalPath } from '@/lib/legal';
 import { hasSeenOnboarding, markOnboardingSeen } from '@/lib/onboarding';
 import { EntitlementsProvider } from '@/lib/entitlements-context';
 import { PlacesProvider, usePlaces } from '@/lib/places-context';
@@ -32,8 +33,9 @@ function HideSplashWhenReady() {
     if (!seen) {
       // 이미 기록이 있는 사람(앱 업데이트)에게는 안 보여줘요
       if (records.length > 0) markOnboardingSeen();
-      // 주소로 온보딩을 바로 연 경우엔 이미 떠 있으니 한 번 더 쌓지 않아요
-      else if (pathname !== '/onboarding') router.push('/onboarding');
+      // 주소로 온보딩을 바로 연 경우엔 이미 떠 있으니 한 번 더 쌓지 않아요.
+      // 약관 링크로 온 사람에게도 띄우지 않아요 (다음에 앱을 열 때 보여요)
+      else if (pathname !== '/onboarding' && !isLegalPath(pathname)) router.push('/onboarding');
     }
     SplashScreen.hideAsync();
   }, [ready, places.ready, seen, records.length, pathname]);
@@ -82,6 +84,8 @@ export default function RootLayout() {
           <Stack.Screen name="plus" options={{ animation: 'slide_from_bottom' }} />
           <Stack.Screen name="settings" />
           <Stack.Screen name="help" />
+          <Stack.Screen name="terms" />
+          <Stack.Screen name="privacy" />
           <Stack.Screen name="onboarding" options={{ presentation: 'fullScreenModal', animation: 'fade', gestureEnabled: false }} />
         </Stack>
         <DialogHost />
