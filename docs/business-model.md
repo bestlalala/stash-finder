@@ -78,15 +78,16 @@
 | 단계 | 내용 | 상태 |
 |---|---|---|
 | MVP (이번 작업) | 요금제·한도·페이월·내 플랜 화면, 광고 자리, 권한 저장. 결제·광고는 **모의(mock) 구현** | ✅ |
-| 출시 전 필수 | ① 실제 결제 연결 ② 실제 광고 연결 ③ AI 태깅 서버 배포·서버 쪽 월 한도 (태깅 자체는 구현됨) ④ 개인정보처리방침·이용약관 URL ⑤ 앱 추적 투명성(ATT) 문구 | 남음 |
+| 출시 전 필수 | ① 실제 결제 연결 (코드 ✅, 대시보드 남음) ② 실제 광고 연결 (코드 ✅, 대시보드 남음) ③ AI 태깅 서버 배포·서버 쪽 월 한도 (태깅 자체는 구현됨) ④ 개인정보처리방침·이용약관 URL ⑤ 앱 추적 투명성(ATT) 문구 | 남음 |
 | 출시 후 1~2달 | 전환율 보고 한도·가격 조정, 연간 무료 체험 A/B | – |
 | 플러스 강화 | 클라우드 백업(Supabase) 먼저, 그다음 가족 공유 → 출시 후 새 가입자 가격 인상 | – |
 
 ### 출시 전 필수 작업 상세
 
-1. **결제**: RevenueCat(`react-native-purchases`) 추천. 영수증 검증·구독 상태·복원·가족 공유를 서버 없이 처리해요. `src/lib/billing.ts`의 `purchase`/`restore`만 바꾸면 돼요. 상품 ID는 `src/lib/plan.ts`의 `PRODUCTS`.
-2. **광고**: AdMob(`react-native-google-mobile-ads`). `src/components/ad-slot.tsx` 안만 바꿔요. iOS는 ATT 동의 문구, 한국은 맞춤형 광고 동의 처리 필요.
-3. 둘 다 네이티브 모듈이라 **Expo Go에선 안 돌아요** → `eas build --profile development`로 개발 빌드가 필요해요.
+1. **결제**: RevenueCat(`react-native-purchases`)으로 연결했어요 (`src/lib/billing.ts`). 영수증 검증·구독 상태·복원을 서버 없이 처리해요. 상품 ID는 `src/lib/plan.ts`의 `PRODUCTS`, 키·엔타이틀먼트 이름은 `STORE_CONFIG`.
+2. **광고**: AdMob(`react-native-google-mobile-ads`) 적응형 배너로 연결했어요 (`src/components/ad-slot.tsx`, `src/lib/ads.ts`). UMP 동의 → iOS ATT → SDK 시작 순서.
+3. 둘 다 네이티브 모듈이라 **Expo Go에선 모의 결제·자체 광고**로 돌아요. 실제 확인은 `eas build --profile development` 개발 빌드에서.
+   대시보드·스토어에서 사람이 할 일은 **[store-setup.md](store-setup.md)** 체크리스트.
 4. **AI 태깅 서버**: 서버 함수가 비전 LLM을 호출하고, **무료 한도는 서버에서도 검사**해요 (앱 안 카운터는 조작 가능해서 UX용이에요).
 5. 앱스토어 심사: 구독 화면에 가격·기간·자동 갱신 안내·복원 버튼·약관 링크가 있어야 해요 (페이월에 반영됨, 약관 URL만 채우면 돼요).
 
