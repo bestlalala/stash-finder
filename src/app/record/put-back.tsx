@@ -6,7 +6,7 @@ import { Text } from '@/components/text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { CameraScreen } from '@/components/camera-screen';
-import { Button, Chip, Photo } from '@/components/ui';
+import { Button, Chip, Photo, chipRowInset } from '@/components/ui';
 import { tapSuccess } from '@/lib/haptics';
 import { goBack } from '@/lib/nav';
 import { deletePhoto, persistPhoto } from '@/lib/photos';
@@ -88,7 +88,7 @@ export default function PutBack() {
             <Text style={s.pickerAction}>{current.location ? '바꾸기 ›' : '고르기 ›'}</Text>
           </Pressable>
           {chips.length > 0 ? (
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, ...chipRowInset }}>
               {chips.map((p) => {
                 const label = spotLabel(p.spotId, p.cellId)!;
                 return (

@@ -89,6 +89,8 @@ export default function Home() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }}>
+      {/* 광고는 아래에 고정이라, 넣기 버튼은 광고 위 영역 안에서 떠 있어요 */}
+      <View style={{ flex: 1 }}>
       {/* 저장된 기록과 뭉치 상태를 다 불러온 뒤 한 번 다시 그려요. 처음 보이는 것들은 나타나는 연출 없이 그냥 있어요 */}
       <LayoutAnimationConfig skipEntering key={ready && mungHidden ? 'ready' : 'loading'}>
         <ReflowSignal.Provider value={reflowSignal}>
@@ -245,10 +247,6 @@ export default function Home() {
                 </View>
               </Reflow>
             ) : null}
-
-            <Reflow layout={reflow}>
-              <AdSlot />
-            </Reflow>
           </ScrollView>
         </ReflowSignal.Provider>
       </LayoutAnimationConfig>
@@ -263,6 +261,8 @@ export default function Home() {
         <Text style={{ color: C.onAccent, fontSize: 26, lineHeight: 30, fontWeight: '600' }}>+</Text>
         <Text style={{ color: C.onAccent, fontSize: 18, fontWeight: '700' }}>넣기</Text>
       </PressScale>
+      </View>
+      <AdSlot />
     </SafeAreaView>
   );
 }
