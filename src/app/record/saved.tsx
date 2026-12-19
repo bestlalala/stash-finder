@@ -12,7 +12,7 @@ import { AiStatusLine, MemoBox, NameNeeded } from '@/components/memo-box';
 import { MoreMenu } from '@/components/more-menu';
 import { PhotoViewer } from '@/components/photo-viewer';
 import { ScreenHeader } from '@/components/screen-header';
-import { ActionRow, Button, Chip, Photo, SectionTitle, TagEditor, useStyles } from '@/components/ui';
+import { ActionRow, Button, Photo, SectionTitle, TagEditor, useStyles } from '@/components/ui';
 import { confirmDelete } from '@/lib/confirm';
 import { goBack } from '@/lib/nav';
 import { useRecords } from '@/lib/records-context';
@@ -91,6 +91,21 @@ export default function Saved() {
           }
         />
         <ScrollView contentContainerStyle={{ padding: 20, paddingTop: 8, gap: 20 }}>
+          {/* 태그·메모는 누르는 게 아니라 읽는 거라서, 제목 바로 아래에 글자로 보여줘요 */}
+          {record.tags.length > 0 || record.memo.trim() ? (
+            <View style={{ gap: 6 }}>
+              {record.tags.length > 0 ? (
+                <Text style={{ fontSize: 15, lineHeight: 22, fontWeight: '600', color: C.textSub }}>
+                  {/* 태그 하나가 두 줄로 갈라지지 않게 태그 안 띄어쓰기는 붙여요 */}
+                  {record.tags.map((t) => `#${t.replace(/ /g, '\u00A0')}`).join('  ')}
+                </Text>
+              ) : null}
+              {record.memo.trim() ? (
+                <Text style={{ fontSize: 16, lineHeight: 24, color: C.text }}>{record.memo.trim()}</Text>
+              ) : null}
+            </View>
+          ) : null}
+
           <View style={{ flexDirection: 'row', gap: 10 }}>
             {record.itemPhotoUri ? (
               <Pressable
@@ -111,21 +126,6 @@ export default function Saved() {
               </Pressable>
             ) : null}
           </View>
-
-          {record.tags.length > 0 ? (
-            <View style={styles.wrap}>
-              {record.tags.map((t) => (
-                <Chip key={t} label={t} />
-              ))}
-            </View>
-          ) : null}
-
-          {record.memo.trim() ? (
-            <View style={styles.card}>
-              <Text style={{ fontSize: 13, color: C.muted }}>메모</Text>
-              <Text style={{ fontSize: 16, color: C.text, lineHeight: 24 }}>{record.memo.trim()}</Text>
-            </View>
-          ) : null}
 
           <View style={{ gap: 10 }}>
             <SectionTitle>어디에 있나요?</SectionTitle>
@@ -178,8 +178,8 @@ export default function Saved() {
               }}
             />
           )}
-          <AdSlot />
         </ScrollView>
+        <AdSlot />
         <PhotoViewer uri={viewing?.uri ?? null} title={viewing?.title} onClose={() => setViewing(null)} />
       </SafeAreaView>
     );
@@ -241,7 +241,6 @@ export default function Saved() {
           </View>
         </View>
 
-        <AdSlot />
       </KeyboardScrollView>
       {justSaved ? (
         <ActionRow

@@ -5,7 +5,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/text';
 
 import { CameraScreen } from '@/components/camera-screen';
-import { Chip, Photo } from '@/components/ui';
+import { Chip, Photo, chipRowInset } from '@/components/ui';
 import { askLeaveRecord } from '@/lib/confirm';
 import { goBack } from '@/lib/nav';
 import { persistPhoto } from '@/lib/photos';
@@ -135,7 +135,7 @@ export default function LocationCapture() {
             </Pressable>
           ) : null}
           {chips.length > 0 && record ? (
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, ...chipRowInset }}>
               {chips.map((p) => {
                 const label = spotLabel(p.spotId, p.cellId)!;
                 return (
@@ -154,8 +154,11 @@ export default function LocationCapture() {
         record?.itemPhotoUri ? (
           <View style={s.itemRow}>
             <Photo uri={record.itemPhotoUri} size={40} />
-            <Text style={s.itemText} numberOfLines={1}>
-              방금 찍은 물건 · {record.tags.slice(0, 2).join(', ') || 'AI가 보는 중'}
+            <Text style={s.itemText} numberOfLines={2}>
+              {/* AI를 껐거나 아직 안 불렀으면 'AI가 보는 중'이라고 하지 않아요. 이름은 저장 화면에서 적어요.
+                  위치 사진을 찍으면 위치 고르기가 먼저 나오니 '다음 화면'이라고 하지 않아요 */}
+              방금 찍은 물건 ·{' '}
+              {record.tags.slice(0, 2).join(', ') || (record.aiStatus === 'pending' ? 'AI가 보는 중' : '이름은 저장할 때 적어요')}
             </Text>
           </View>
         ) : null

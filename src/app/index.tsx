@@ -1,5 +1,5 @@
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import {
   Easing,
@@ -15,6 +15,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AdSlot } from '@/components/ad-slot';
 import { FoundChoice } from '@/components/found-choice';
+import { Mung } from '@/components/mung';
 import { Text, TextInput } from '@/components/text';
 import { Reflow, ReflowSignal } from '@/components/reflow';
 import { ArtStrip } from '@/components/step-art';
@@ -22,7 +23,10 @@ import { RoomOverview } from '@/components/room-overview';
 import { ActionRow, Button, Photo, PressScale, SectionTitle, useStyles } from '@/components/ui';
 import { usePlaces } from '@/lib/places-context';
 import { useRecords } from '@/lib/records-context';
-import { displayName, findWantedMatch, needsName, timeAgo } from '@/lib/search';
+import { MUNG_HIDE_MS, pickMungLine } from '@/lib/mung-say';
+import { moodForLine } from '@/lib/mung-mood';
+import { displayName, findWantedMatch, lastSeen, needsName, timeAgo } from '@/lib/search';
+import { loadMungHidden, saveMungHidden } from '@/lib/storage';
 import { takenOutLabel } from '@/lib/take-out';
 import type { StashRecord, WantedItem } from '@/lib/types';
 import { SNOOZE_MS, visibleWanted } from '@/lib/wanted';
@@ -67,8 +71,15 @@ export default function Home() {
   const undecided = complete.filter((r) => !r.location.trim() && !r.takenOutAt);
   // 꺼내 쓰는 중인 것. 다 쓰면 눌러서 바로 다시 넣어요
   const takenOut = complete.filter((r) => r.takenOutAt);
+  // 뭉치가 "나중에"로 숨긴 말. 불러오기 전엔 뭉치 카드를 안 그려요
+  const [mungHidden, setMungHidden] = useState<Record<string, number> | null>(null);
+  useEffect(() => {
+    loadMungHidden()
+      .then(setMungHidden)
+      .catch(() => setMungHidden({}));
+  }, []);
   // 홈에 보이는 걸 정하는 값들. 하나라도 바뀌면 자리 이동 애니메이션이 다시 재요 (Reflow 참고)
-  const reflowSignal = useMemo(() => [records, wanted, rooms], [records, wanted, rooms]);
+  const reflowSignal = useMemo(() => [records, wanted, rooms, mungHidden], [records, wanted, rooms, mungHidden]);
 
   function search(q: string) {
     const v = q.trim();
@@ -78,8 +89,10 @@ export default function Home() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }}>
-      {/* 저장된 기록을 다 불러온 뒤 한 번 다시 그려요. 처음 보이는 것들은 나타나는 연출 없이 그냥 있어요 */}
-      <LayoutAnimationConfig skipEntering key={ready ? 'ready' : 'loading'}>
+      {/* 광고는 아래에 고정이라, 넣기 버튼은 광고 위 영역 안에서 떠 있어요 */}
+      <View style={{ flex: 1 }}>
+      {/* 저장된 기록과 뭉치 상태를 다 불러온 뒤 한 번 다시 그려요. 처음 보이는 것들은 나타나는 연출 없이 그냥 있어요 */}
+      <LayoutAnimationConfig skipEntering key={ready && mungHidden ? 'ready' : 'loading'}>
         <ReflowSignal.Provider value={reflowSignal}>
           <ScrollView contentContainerStyle={{ padding: 20, gap: 20, paddingBottom: 120 }} keyboardShouldPersistTaps="handled">
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -97,16 +110,31 @@ export default function Home() {
               </View>
             </View>
 
-            <TextInput
-              value={query}
-              onChangeText={setQuery}
-              onSubmitEditing={() => search(query)}
-              returnKeyType="search"
-              placeholder="뭘 찾으세요?"
-              placeholderTextColor={C.muted}
-              accessibilityLabel="물건 검색"
-              style={s.search}
-            />
+            <View>
+              <TextInput
+                value={query}
+                onChangeText={setQuery}
+                onSubmitEditing={() => search(query)}
+                returnKeyType="search"
+                placeholder="뭘 찾으세요?"
+                placeholderTextColor={C.muted}
+                accessibilityLabel="물건 검색"
+                style={[s.search, query.trim() ? { paddingRight: 92 } : null]}
+              />
+              {/* 키보드의 검색 키를 못 찾는 사람도 바로 누르게, 적기 시작하면 '찾기'가 보여요 */}
+              {query.trim() ? (
+                <PressScale
+                  accessibilityRole="button"
+                  accessibilityLabel={`${query.trim()} 찾기`}
+                  onPress={() => search(query)}
+                  scaleTo={0.95}
+                  style={s.searchGo}>
+                  <Text style={{ fontSize: 17, fontWeight: '700', color: C.onAccent }}>찾기</Text>
+                </PressScale>
+              ) : null}
+            </View>
+
+            {ready && mungHidden ? <MungSection hidden={mungHidden} onHide={setMungHidden} /> : null}
 
             <WantedSection />
 
@@ -166,7 +194,7 @@ export default function Home() {
                   onPress={() => router.push({ pathname: '/places/pick', params: { recordId: undecided[0].id } })}
                   style={[s.banner, { backgroundColor: C.warnSoft }]}>
                   <Photo uri={undecided[0].itemPhotoUri ?? undecided[0].locationPhotoUri} size={40} />
-                  <Text style={{ flex: 1, fontSize: 15, color: C.text }} numberOfLines={1}>
+                  <Text style={{ flex: 1, fontSize: 15, color: C.text }} numberOfLines={2}>
                     <Text style={{ fontWeight: '700' }}>위치 미정 {undecided.length}건</Text> · 핀으로 정해 주세요
                   </Text>
                   <Text style={{ color: C.warnText, fontWeight: '700' }}>정하기 ›</Text>
@@ -219,10 +247,6 @@ export default function Home() {
                 </View>
               </Reflow>
             ) : null}
-
-            <Reflow layout={reflow}>
-              <AdSlot />
-            </Reflow>
           </ScrollView>
         </ReflowSignal.Provider>
       </LayoutAnimationConfig>
@@ -237,7 +261,77 @@ export default function Home() {
         <Text style={{ color: C.onAccent, fontSize: 26, lineHeight: 30, fontWeight: '600' }}>+</Text>
         <Text style={{ color: C.onAccent, fontSize: 18, fontWeight: '700' }}>넣기</Text>
       </PressScale>
+      </View>
+      <AdSlot />
     </SafeAreaView>
+  );
+}
+
+const MUNG_DEPS = { name: displayName, ago: (ts: number, now: number) => timeAgo(ts, now), seen: lastSeen };
+
+/**
+ * 뭉치가 먼저 건네는 한마디 (lib/mung-say.ts). 앱을 열면 데굴데굴 굴러와서 말을 걸어요.
+ * "나중에"를 누르면 그 말은 며칠 숨기고 다음 말을 해요. 할 말이 없으면 카드가 빠져요.
+ * 뭉치는 카드가 있는 동안 그대로라서, 말이 바뀌어도 다시 굴러오지 않아요.
+ */
+function MungSection({ hidden, onHide }: { hidden: Record<string, number>; onHide: (next: Record<string, number>) => void }) {
+  const C = useColors();
+  const styles = useStyles();
+  const s = useS();
+  const { records } = useRecords();
+  // 홈을 연 시각 기준으로 골라요. 다시 그릴 때마다 말이 바뀌지 않게요
+  const [openedAt] = useState(() => Date.now());
+  const line = pickMungLine(records, MUNG_DEPS, openedAt, hidden);
+  if (!line) return null;
+
+  const { mood, badge } = moodForLine(line.id);
+  const badgeStyle =
+    mood === 'season'
+      ? { bg: C.accentSoft, fg: C.accentPressed, dot: C.accent }
+      : mood === 'curious'
+        ? { bg: C.pendingBg, fg: C.pendingFg, dot: C.pendingFg }
+        : { bg: C.sunk, fg: C.textSub, dot: C.pin };
+
+  function later(id: string) {
+    const now = Date.now();
+    // 지난 숨김은 지우고 새로 숨겨요
+    const next = Object.fromEntries(Object.entries(hidden).filter(([, until]) => until > now));
+    next[id] = now + MUNG_HIDE_MS;
+    onHide(next);
+    saveMungHidden(next).catch(() => {});
+  }
+
+  return (
+    // 뭉치가 통통 뛰어 들어오니 카드는 흐려졌다 나타나기만 해요.
+    // (웹 Reanimated는 직접 만든 등장 애니메이션이 끝나면 카드를 그 자리에 고정해서 밑 카드와 겹쳐요)
+    <Reflow key="mung" entering={enterFade} exiting={exitFade} layout={reflow} style={[styles.card, s.mungCard]}>
+      <View style={s.mungRow}>
+        <Mung size={98} mood={mood} />
+        <View style={s.bubbleWrap}>
+          <View style={s.bubbleTail} />
+          <View style={s.bubble}>
+            <View style={[s.mungBadge, { backgroundColor: badgeStyle.bg }]}>
+              <View style={[s.mungBadgeDot, { backgroundColor: badgeStyle.dot }]} />
+              <Text style={[s.mungBadgeText, { color: badgeStyle.fg }]}>{badge}</Text>
+            </View>
+            <Text style={s.bubbleText}>{line.text}</Text>
+          </View>
+        </View>
+      </View>
+      {line.recordId ? (
+        <ActionRow
+          secondary={{ label: '나중에', onPress: () => later(line.id) }}
+          primary={{
+            label: line.actionLabel ?? '보기',
+            onPress: () => router.push({ pathname: '/record/saved', params: { id: line.recordId! } }),
+          }}
+        />
+      ) : (
+        <PressScale accessibilityRole="button" accessibilityLabel="뭉치 말 닫기" onPress={() => later(line.id)} style={s.quietBtn}>
+          <Text style={s.quietText}>알겠어요</Text>
+        </PressScale>
+      )}
+    </Reflow>
   );
 }
 
@@ -417,6 +511,18 @@ const useS = makeStyles((C) =>
     fontWeight: '500',
     color: C.text,
   },
+  searchGo: {
+    position: 'absolute',
+    right: 8,
+    top: 8,
+    height: hit.min,
+    minWidth: 72,
+    paddingHorizontal: 16,
+    borderRadius: 16,
+    backgroundColor: C.accent,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   cardTitle: { fontSize: 16, fontWeight: '700', color: C.text },
   cardBody: { fontSize: 13, color: C.muted, lineHeight: 19 },
   banner: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 8 },
@@ -430,6 +536,44 @@ const useS = makeStyles((C) =>
   wantedChipText: { fontSize: 15, fontWeight: '600', color: C.text },
   quietBtn: { alignSelf: 'center', minHeight: 48, paddingHorizontal: 16, justifyContent: 'center' },
   quietText: { fontSize: 14, fontWeight: '600', color: C.muted, textDecorationLine: 'underline' },
+  mungCard: { paddingTop: 14, paddingLeft: 12, paddingRight: 16, overflow: 'visible' },
+  mungRow: { flexDirection: 'row', alignItems: 'center', gap: 10, overflow: 'visible' },
+  bubbleWrap: { flex: 1, position: 'relative', justifyContent: 'center' },
+  bubbleTail: {
+    position: 'absolute',
+    left: -5,
+    top: '50%',
+    marginTop: -6,
+    width: 12,
+    height: 12,
+    backgroundColor: C.bg,
+    borderLeftWidth: 1,
+    borderBottomWidth: 1,
+    borderColor: C.line,
+    transform: [{ rotate: '45deg' }],
+    zIndex: 1,
+  },
+  bubble: {
+    backgroundColor: C.bg,
+    borderWidth: 1,
+    borderColor: C.line,
+    borderRadius: 20,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    gap: 6,
+  },
+  mungBadge: {
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 999,
+  },
+  mungBadgeDot: { width: 6, height: 6, borderRadius: 3 },
+  mungBadgeText: { fontSize: 12, lineHeight: 16, fontWeight: '700' },
+  bubbleText: { fontSize: 15, lineHeight: 22, fontWeight: '600', color: C.text },
   nameTag: { alignSelf: 'flex-start', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 8, backgroundColor: C.warnSoft },
   fab: {
     position: 'absolute',

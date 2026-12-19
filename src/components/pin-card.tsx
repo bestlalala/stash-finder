@@ -1,0 +1,146 @@
+import { Pressable, StyleSheet, View } from 'react-native';
+
+import { Text } from '@/components/text';
+
+import { findCell } from '@/lib/furniture';
+import { displayName } from '@/lib/search';
+import { photoOf } from '@/lib/stash-map';
+import type { Spot, StashRecord } from '@/lib/types';
+import { makeStyles, useColors } from '@/theme/theme';
+import { hit, shadow } from '@/theme/tokens';
+
+import { Photo } from './ui';
+
+const CARD_MAX_W = 300;
+const CARD_ROWS = 3;
+/** 카드 한 줄·'외 N개' 줄·카드 안쪽 여백 높이. 아래 스타일과 맞춰요 */
+const ROW_H = hit.min + 4;
+const MORE_H = hit.min;
+const CARD_PAD = 10;
+
+type Props = {
+  spot: Spot;
+  /** 보여줄 물건 (최근에 넣은 것이 앞) */
+  records: StashRecord[];
+  /** 핀 가운데 (캔버스·사진 왼쪽 위 기준 픽셀) */
+  x: number;
+  y: number;
+  /** 핀 가운데에서 카드까지 띄울 거리 */
+  gap: number;
+  canvasW: number;
+  canvasH: number;
+  onPressRecord: (r: StashRecord) => void;
+  onMoveRecord?: (r: StashRecord) => void;
+  onPressSpot: () => void;
+  /** 다 보여도 맨 아래에 '수납장 열기' 줄을 둘지 (사진 방은 핀이 곧 수납장이라 늘 둬요) */
+  alwaysShowOpen?: boolean;
+  /** 방금 이 자리로 옮긴 물건. 맨 위에 두고 '방금 옮겼어요'를 붙여요 */
+  movedId?: string | null;
+};
+
+/**
+ * 핀을 누르면 핀 옆에 뜨는 작은 물건 카드. 그림 방(칸마다 물건 핀)과 사진 방(수납장 핀)이 같이 써요.
+ * 오늘의집 사진 태그처럼, 핀 → 옆에 작은 카드 → 줄을 누르면 그 물건 기록으로 가요.
+ * 여러 개면 최근 것부터 들어가는 만큼만 보여주고 나머지는 수납장에서 봐요.
+ */
+export function PinCard({ spot, records: all, x, y, gap, canvasW, canvasH, onPressRecord, onMoveRecord, onPressSpot, alwaysShowOpen, movedId }: Props) {
+  const C = useColors();
+  const s = useS();
+  // 옮긴 물건이 '외 N개'에 묻히지 않게 맨 위로 올려요
+  const moved = movedId ? all.find((r) => r.id === movedId) : undefined;
+  const records = moved ? [moved, ...all.filter((r) => r !== moved)] : all;
+  const cardW = Math.min(CARD_MAX_W, canvasW - 16);
+  const left = Math.min(Math.max(8, x - cardW / 2), canvasW - cardW - 8);
+  // 핀 위·아래 중 자리가 더 넓은 쪽으로 펼치고, 들어가는 만큼만 줄을 보여줘요 (홈의 작은 캔버스에서도 안 잘리게)
+  const roomBelow = canvasH - y - gap - 6;
+  const roomAbove = y - gap - 6;
+  const below = roomBelow >= roomAbove;
+  const space = Math.max(roomBelow, roomAbove) - CARD_PAD;
+  const n = records.length;
+  const openRow = alwaysShowOpen ? MORE_H : 0;
+  let rows = Math.min(n, CARD_ROWS, Math.floor((space - openRow) / ROW_H));
+  if (rows < n) rows = Math.min(rows, Math.floor((space - MORE_H) / ROW_H));
+  rows = Math.max(n > 0 ? 1 : 0, rows);
+  const shown = records.slice(0, rows);
+  const more = n - shown.length;
+  const whereOf = (r: StashRecord) => {
+    const cell = r.cellId ? findCell(spot.furniture, r.cellId) : null;
+    return cell ? `${spot.name} › ${cell.label}` : spot.name;
+  };
+  return (
+    <View style={[s.card, { left, width: cardW }, below ? { top: y + gap } : { bottom: canvasH - y + gap }]}>
+      {n === 0 ? (
+        <View style={s.cardEmpty}>
+          <Text style={s.cardEmptyText}>{spot.name}에 넣은 물건이 아직 없어요</Text>
+        </View>
+      ) : null}
+      {shown.map((r) => (
+        <View key={r.id} style={[s.cardRowWrap, r === moved && s.movedRow]}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`${displayName(r) ?? '이름 없는 물건'}, ${r === moved ? '방금 옮겼어요, ' : ''}${whereOf(r)}, 기록 보기`}
+            onPress={() => onPressRecord(r)}
+            style={({ pressed }) => [s.cardRow, pressed && { backgroundColor: C.sunk }]}>
+            <Photo uri={photoOf(r)} size={44} />
+            <View style={{ flex: 1, gap: 1 }}>
+              <Text style={[s.cardName, !displayName(r) && { color: C.warnText }]} numberOfLines={1}>
+                {displayName(r) ?? '이름 없는 물건'}
+              </Text>
+              <Text style={s.cardSub} numberOfLines={1}>
+                {/* 색만으로 구분하지 않게 글자로도 적어요 */}
+                {r === moved ? <Text style={s.movedText}>✓ 방금 옮겼어요 · </Text> : null}
+                {whereOf(r)}
+              </Text>
+            </View>
+            {onMoveRecord ? null : <Text style={s.cardChevron}>›</Text>}
+          </Pressable>
+          {onMoveRecord ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`${displayName(r) ?? '이 물건'} 다른 곳으로 옮기기`}
+              onPress={() => onMoveRecord(r)}
+              style={({ pressed }) => [s.moveBtn, pressed && { backgroundColor: C.accentSoft }]}>
+              <Text style={s.moveText}>옮기기</Text>
+            </Pressable>
+          ) : null}
+        </View>
+      ))}
+      {more > 0 || alwaysShowOpen ? (
+        <Pressable accessibilityRole="button" onPress={onPressSpot} style={({ pressed }) => [s.cardMore, pressed && { backgroundColor: C.sunk }]}>
+          <Text style={s.cardMoreText}>
+            {more > 0 ? `외 ${more}개 · ` : ''}
+            {spot.name} 열기 ›
+          </Text>
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
+const useS = makeStyles((C) =>
+  StyleSheet.create({
+    card: {
+      position: 'absolute',
+      zIndex: 50,
+      borderRadius: 14,
+      padding: 4,
+      backgroundColor: C.surface,
+      borderWidth: 1,
+      borderColor: C.line,
+      boxShadow: shadow.float,
+    },
+    cardEmpty: { minHeight: ROW_H, justifyContent: 'center', paddingHorizontal: 8 },
+    cardEmptyText: { fontSize: 14, color: C.textSub },
+    cardRowWrap: { flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 10 },
+    movedRow: { backgroundColor: C.accentSoft },
+    movedText: { fontWeight: '800', color: C.accentPressed },
+    cardRow: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: ROW_H, paddingHorizontal: 4, borderRadius: 10 },
+    moveBtn: { minHeight: hit.min, paddingHorizontal: 10, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: C.sunk },
+    moveText: { fontSize: 13, fontWeight: '700', color: C.text },
+    cardName: { fontSize: 15, fontWeight: '700', color: C.text },
+    cardSub: { fontSize: 12, color: C.muted },
+    cardChevron: { fontSize: 20, color: C.muted, paddingHorizontal: 4 },
+    cardMore: { minHeight: MORE_H, justifyContent: 'center', alignItems: 'center', borderRadius: 10 },
+    cardMoreText: { fontSize: 13, fontWeight: '700', color: C.textSub },
+  }),
+);

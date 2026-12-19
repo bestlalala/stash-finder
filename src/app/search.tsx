@@ -188,13 +188,20 @@ export default function Search() {
       {top ? (
         <View style={s.footer}>
           {back === top.record.id ? (
-            <Text style={s.done} accessibilityLiveRegion="polite">
-              ✓ 다시 넣었어요. 다음에도 여기서 찾으면 돼요.
-            </Text>
+            <View>
+              <Text style={s.done} accessibilityLiveRegion="polite">
+                ✓ 다시 넣었어요. 다음에도 여기서 찾으면 돼요.
+              </Text>
+              <Button label="홈으로" variant="primary" onPress={goBack} />
+            </View>
           ) : outcome?.id === top.record.id ? (
-            <Text style={s.done} accessibilityLiveRegion="polite">
-              {foundDoneText(outcome.o)}
-            </Text>
+            // 할 일은 끝났어요. 뒤로 가기를 찾지 않게 엄지 자리에 바로 돌아가는 버튼을 둬요
+            <View>
+              <Text style={s.done} accessibilityLiveRegion="polite">
+                {foundDoneText(outcome.o)}
+              </Text>
+              <Button label="홈으로" variant="primary" onPress={goBack} />
+            </View>
           ) : isTakenOut(top.record) ? (
             // 꺼내 쓰는 중: 찾을 게 아니라 다시 넣을 차례예요
             <Button
@@ -205,7 +212,10 @@ export default function Search() {
           ) : found === top.record.id ? (
             <FoundChoice record={top.record} onDone={(o) => onFound(top.record.id, o)} />
           ) : missing === top.record.id ? (
-            <Text style={s.done}>✓ 홈에 ‘{query} 찾으셨어요?’ 카드를 남겨뒀어요.</Text>
+            <View>
+              <Text style={s.done}>✓ 홈에 ‘{query} 찾으셨어요?’ 카드를 남겨뒀어요.</Text>
+              <Button label="홈으로" variant="primary" onPress={goBack} />
+            </View>
           ) : (
             <ActionRow
               secondary={{ label: '못 찾았어요', onPress: () => notFound(top.record.id) }}

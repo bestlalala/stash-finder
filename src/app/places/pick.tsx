@@ -16,6 +16,8 @@ import { Button, Chip, useStyles } from '@/components/ui';
 import { UpsellNotice } from '@/components/upsell';
 import { findCell, placeLabel } from '@/lib/furniture';
 import { useEntitlements } from '@/lib/entitlements-context';
+import { tapSuccess } from '@/lib/haptics';
+import { markMoved } from '@/lib/moved';
 import { goBack } from '@/lib/nav';
 import { FREE_LIMITS } from '@/lib/plan';
 import { roomMode, usePlaces } from '@/lib/places-context';
@@ -66,11 +68,17 @@ export default function PickSpot() {
 
   function choose(spot: Spot, cellId: string | null) {
     const cell = findCell(spot.furniture, cellId);
+    const nextCellId = cell ? cell.id : null;
     updateRecord(record!.id, {
       spotId: spot.id,
-      cellId: cell ? cell.id : null,
+      cellId: nextCellId,
       location: placeLabel(room?.name, spot.name, cell?.label),
     });
+    // 저장된 기록을 다른 자리로 옮겼으면, 돌아간 화면이 새 핀을 꽂고 카드를 열어 옮겨진 걸 보여줘요
+    if (record!.status === 'complete' && (record!.spotId !== spot.id || record!.cellId !== nextCellId)) {
+      markMoved(record!.id);
+      tapSuccess();
+    }
     goBack();
   }
 

@@ -1,15 +1,19 @@
 import { Image } from 'expo-image';
-import { useRef, useState } from 'react';
-import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { PanResponder, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+
+import { useIsFocused } from 'expo-router';
 
 import { FixedText, Text } from '@/components/text';
-import Animated from 'react-native-reanimated';
 
-import type { Room, Spot } from '@/lib/types';
+import { useJustMoved } from '@/lib/moved';
+import type { SpotContents } from '@/lib/stash-map';
+import type { Room, Spot, StashRecord } from '@/lib/types';
 
 import { hit, pinHalo, shadow } from '@/theme/tokens';
 
-import { useDrop } from './pin-drop';
+import { PinCard } from './pin-card';
+import { Dropping, MOVED_DELAY } from './pin-drop';
 import { makeStyles, useColors } from '@/theme/theme';
 
 
@@ -31,6 +35,16 @@ type Props = {
   /** 핀 옆에 이름표를 보여줄지 */
   showLabels?: boolean;
   style?: StyleProp<ViewStyle>;
+  /** 수납장에 넣어 둔 것들. onPressRecord와 같이 주면 핀을 눌렀을 때 그 자리 물건 카드가 떠요 (그림 방과 같은 동작) */
+  contentsOf?: (spotId: string) => SpotContents | undefined;
+  /** 물건 카드에서 물건을 골랐을 때. 카드 맨 아래 '열기'는 onPressSpot으로 가요 */
+  onPressRecord?: (record: StashRecord) => void;
+  /** 카드의 '옮기기'. 주면 줄마다 옮기기 버튼이 생겨요 */
+  onMoveRecord?: (record: StashRecord) => void;
+  /** 핀을 끌어서 옮길 수 있게 해요 (그 자리 수정). 끝까지 끌면 x, y(0~1 비율)로 알려줘요. 그냥 누르면 onPressSpot */
+  onMovePin?: (spotId: string, x: number, y: number) => void;
+  /** 고른 핀 (수정 중). highlightId와 달리 떨어지는 움직임 없이 크게만 보여요 */
+  selectedId?: string | null;
 };
 
 const PIN = 30;
@@ -38,11 +52,51 @@ const PIN = 30;
 const TIP = Math.round(PIN * Math.SQRT1_2);
 
 // 사진은 항상 4:3, cover로 보여줘요. 그래야 어느 화면에서든 핀 좌표가 같은 자리를 가리켜요.
-export function RoomPinView({ room, spots, highlightId, onPressSpot, onPressPhoto, photoActionLabel, corner, draft, showLabels = true, style }: Props) {
+export function RoomPinView({
+  room,
+  spots,
+  highlightId,
+  onPressSpot,
+  onPressPhoto,
+  photoActionLabel,
+  corner,
+  draft,
+  showLabels = true,
+  style,
+  contentsOf,
+  onPressRecord,
+  onMoveRecord,
+  onMovePin,
+  selectedId,
+}: Props) {
   const C = useColors();
   const s = useS();
   const [size, setSize] = useState({ w: 0, h: 0 });
   const frameRef = useRef<React.ComponentRef<typeof View>>(null);
+  // 물건 카드가 열린 핀 (수납장 id)
+  const [openId, setOpenId] = useState<string | null>(null);
+  const cardsOn = !!contentsOf && !!onPressRecord && !onMovePin;
+  // 끄는 중인 핀의 자리 (0~1 비율)
+  const [drag, setDrag] = useState<{ id: string; x: number; y: number } | null>(null);
+  const opened = cardsOn && size.w > 0 ? spots.find((sp) => sp.id === openId && sp.x !== null && sp.y !== null) : undefined;
+
+  // 카드를 닫거나 다른 핀을 열면 '방금 옮겼어요' 표시는 끝나요 (at은 남겨서 같은 옮기기를 다시 보여주지 않아요)
+  const showCard = (id: string | null) => {
+    setOpenId(id);
+    setFlash((f) => (f && f.spotId !== id ? { ...f, spotId: '' } : f));
+  };
+
+  // 물건을 옮기고 돌아오면 새 자리 핀이 다시 꽂히고 그 자리 카드가 열려요. 화면이 보일 때만 (뒤에 깔려 있을 때 끝나 버리지 않게)
+  const moved = useJustMoved();
+  const focused = useIsFocused();
+  const [flash, setFlash] = useState<{ spotId: string; recordId: string; at: number } | null>(null);
+  if (cardsOn && focused && moved && moved.at !== flash?.at) {
+    const to = spots.find((sp) => sp.x !== null && sp.y !== null && contentsOf!(sp.id)?.all.some((r) => r.id === moved.recordId));
+    if (to) {
+      setFlash({ spotId: to.id, recordId: moved.recordId, at: moved.at });
+      setOpenId(to.id);
+    }
+  }
 
   return (
     <View
@@ -73,13 +127,44 @@ export function RoomPinView({ room, spots, highlightId, onPressSpot, onPressPhot
         )}
       </Pressable>
 
+      {opened ? (
+        // 카드가 열려 있으면 사진 어디를 눌러도 먼저 카드만 닫혀요. 핀은 이 위에 있어서 다른 핀으로 바로 넘어가요
+        <Pressable accessibilityRole="button" accessibilityLabel="물건 카드 닫기" onPress={() => showCard(null)} style={StyleSheet.absoluteFill} />
+      ) : null}
+
       {size.w > 0
         ? spots.map((spot, i) => {
             if (spot.x === null || spot.y === null) return null;
+            if (onMovePin) {
+              const at = drag?.id === spot.id ? drag : { x: spot.x, y: spot.y };
+              return (
+                <DragPin
+                  key={spot.id}
+                  spot={spot}
+                  index={i}
+                  x={at.x}
+                  y={at.y}
+                  size={size}
+                  selected={spot.id === selectedId}
+                  dragging={drag?.id === spot.id}
+                  onTap={() => onPressSpot?.(spot)}
+                  onDrag={(x, y) => setDrag({ id: spot.id, x, y })}
+                  onDrop={(x, y) => {
+                    setDrag(null);
+                    if (x !== null && y !== null) {
+                      // 옮긴 핀을 고를지는 부르는 쪽이 정해요 (누르기는 고르기·풀기를 오가서 여기서 부르면 풀려 버려요)
+                      onMovePin(spot.id, x, y);
+                    }
+                  }}
+                />
+              );
+            }
             const active = spot.id === highlightId;
             // 누를 수 없는 보기용(검색 결과·기록 보기)에서는 핀이 버튼으로 읽히지 않게 해요.
             // 표시한 핀만 그림으로 읽어 주고, 나머지 핀은 숨겨요
-            const pressable = !!onPressSpot;
+            const pressable = !!onPressSpot || cardsOn;
+            const isOpen = opened?.id === spot.id;
+            const count = cardsOn ? (contentsOf!(spot.id)?.total ?? 0) : 0;
             const hidden = !pressable && !active;
             return (
               <View
@@ -90,15 +175,27 @@ export function RoomPinView({ room, spots, highlightId, onPressSpot, onPressPhot
                 <Pressable
                   accessible={!hidden}
                   accessibilityRole={pressable ? 'button' : 'image'}
-                  accessibilityLabel={pressable ? `${spot.name} 핀` : hidden ? undefined : `${spot.name} 핀, 여기 있어요`}
-                  onPress={() => onPressSpot?.(spot)}
+                  accessibilityLabel={
+                    cardsOn
+                      ? `${spot.name}, ${count > 0 ? `물건 ${count}개` : '빈 자리'} 보기`
+                      : pressable
+                        ? `${spot.name} 핀`
+                        : hidden
+                          ? undefined
+                          : `${spot.name} 핀, 여기 있어요`
+                  }
+                  onPress={() => (cardsOn ? showCard(isOpen ? null : spot.id) : onPressSpot?.(spot))}
                   disabled={!pressable}
                   style={s.hit}>
-                  <DroppingPin active={active}>
-                    <View style={[s.pin, active && s.pinActive]}>
+                  {/* 옮긴 자리 핀은 옮길 때마다 새로 그려서 다시 떨어져요. 돌아오는 전환이 끝날 즈음 꽂혀요 */}
+                  <Dropping
+                    key={flash?.spotId === spot.id ? flash.at : 'pin'}
+                    active={active || flash?.spotId === spot.id}
+                    delay={flash?.spotId === spot.id ? MOVED_DELAY : 0}>
+                    <View style={[s.pin, (active || isOpen) && s.pinActive]}>
                       <FixedText style={s.pinText}>{i + 1}</FixedText>
                     </View>
-                  </DroppingPin>
+                  </Dropping>
                 </Pressable>
                 {showLabels || active ? (
                   // 이름은 핀이 이미 읽어 줘서 두 번 읽지 않게 숨겨요
@@ -112,6 +209,36 @@ export function RoomPinView({ room, spots, highlightId, onPressSpot, onPressPhot
             );
           })
         : null}
+
+      {opened ? (
+        <PinCard
+          spot={opened}
+          records={contentsOf!(opened.id)?.all ?? []}
+          x={opened.x! * size.w}
+          y={opened.y! * size.h - TIP}
+          gap={TIP + 6}
+          canvasW={size.w}
+          canvasH={size.h}
+          alwaysShowOpen
+          movedId={flash?.spotId === opened.id ? flash.recordId : null}
+          onPressRecord={(r) => {
+            showCard(null);
+            onPressRecord!(r);
+          }}
+          onMoveRecord={
+            onMoveRecord
+              ? (r) => {
+                  showCard(null);
+                  onMoveRecord(r);
+                }
+              : undefined
+          }
+          onPressSpot={() => {
+            showCard(null);
+            onPressSpot?.(opened);
+          }}
+        />
+      ) : null}
 
       {corner ? (
         <View pointerEvents="none" style={s.corner}>
@@ -130,10 +257,98 @@ export function RoomPinView({ room, spots, highlightId, onPressSpot, onPressPhot
   );
 }
 
-/** 강조한 핀은 처음 보일 때 위에서 떨어져 꽂혀요. 나머지 핀은 그대로 있어요 */
-function DroppingPin({ active, children }: { active: boolean; children: React.ReactNode }) {
-  const { pinStyle } = useDrop(active);
-  return <Animated.View style={pinStyle}>{children}</Animated.View>;
+/** 이만큼 움직여야 "끌기"로 봐요. 그 안이면 누르기 */
+const TAP_SLOP = 5;
+
+/** 끌어서 옮기는 핀 (사진 방 그 자리 수정). 그림 방 수납장 끌기와 같은 방식이에요 */
+function DragPin({
+  spot,
+  index,
+  x,
+  y,
+  size,
+  selected,
+  dragging,
+  onTap,
+  onDrag,
+  onDrop,
+}: {
+  spot: Spot;
+  index: number;
+  x: number;
+  y: number;
+  size: { w: number; h: number };
+  selected: boolean;
+  dragging: boolean;
+  onTap: () => void;
+  onDrag: (x: number, y: number) => void;
+  onDrop: (x: number | null, y: number | null) => void;
+}) {
+  const C = useColors();
+  const s = useS();
+  // PanResponder는 한 번만 만들어서, 최신 값은 ref로 읽어요
+  const latest = useRef({ x, y, size, onTap, onDrag, onDrop });
+  useEffect(() => {
+    latest.current = { x, y, size, onTap, onDrag, onDrop };
+  });
+  const start = useRef({ x, y });
+  const moved = useRef(false);
+  const clamp = (v: number) => Math.min(1, Math.max(0, v));
+  const posOf = (dx: number, dy: number) => {
+    const { size: sz } = latest.current;
+    return { x: clamp(start.current.x + dx / sz.w), y: clamp(start.current.y + dy / sz.h) };
+  };
+
+  // 핸들러는 터치 이벤트가 올 때만 ref를 읽어요 (렌더 중엔 안 읽어요)
+  // eslint-disable-next-line react-hooks/refs
+  const [pan] = useState(() =>
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onMoveShouldSetPanResponder: () => true,
+      onPanResponderTerminationRequest: () => false,
+      onPanResponderGrant: () => {
+        start.current = { x: latest.current.x, y: latest.current.y };
+        moved.current = false;
+      },
+      onPanResponderMove: (_e, g) => {
+        if (!moved.current && Math.hypot(g.dx, g.dy) < TAP_SLOP) return;
+        moved.current = true;
+        const p = posOf(g.dx, g.dy);
+        latest.current.onDrag(p.x, p.y);
+      },
+      onPanResponderRelease: (_e, g) => {
+        if (moved.current) {
+          const p = posOf(g.dx, g.dy);
+          latest.current.onDrop(p.x, p.y);
+        } else latest.current.onTap();
+      },
+      onPanResponderTerminate: () => {
+        if (moved.current) latest.current.onDrop(null, null);
+      },
+    }),
+  );
+
+  return (
+    <View
+      pointerEvents="box-none"
+      style={[s.pinWrap, { left: x * size.w - hit.min / 2, top: y * size.h - TIP - hit.min / 2 }, (selected || dragging) && { zIndex: 5 }]}>
+      <View
+        {...pan.panHandlers}
+        accessibilityRole="button"
+        // 웹은 role=button의 선택 상태를 안 읽어서 '선택됨'을 이름에 붙여요
+        accessibilityLabel={`${spot.name} 핀${selected ? ', 선택됨' : ''}`}
+        style={s.hit}>
+        <View pointerEvents="none" style={[s.pin, (selected || dragging) && s.pinActive]}>
+          <FixedText style={s.pinText}>{index + 1}</FixedText>
+        </View>
+      </View>
+      <View pointerEvents="none" aria-hidden style={[s.label, selected && { backgroundColor: C.accent }]}>
+        <Text style={[s.labelText, selected && { color: C.onAccent }]} numberOfLines={1}>
+          {spot.name}
+        </Text>
+      </View>
+    </View>
+  );
 }
 
 const useS = makeStyles((C) =>
