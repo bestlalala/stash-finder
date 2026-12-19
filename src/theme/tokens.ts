@@ -118,20 +118,19 @@ export const motion = {
 } as const;
 
 /**
- * 마스코트 뭉치(먼지뭉치) 그림 색. 그림이라 라이트·다크 모두 같은 색이에요 (어두운 바탕에서도 밝은 털이 잘 보여요).
- * 핀만 브랜드 토마토 핀 색을 따라요.
+ * 마스코트 뭉치(3D 펠트 먼지뭉치) 보조 색.
+ * 캐릭터 본체와 토마토 핀은 3D 렌더 이미지라 라이트·다크 공통이고,
+ * 바닥 그림자·스테이지 광채·반짝이는 배경에 맞춰 쓰도록 묶어 둬요.
  */
 export const mung = {
-  fur: '#DCD0BF',
-  furShade: '#BFAF9B',
-  furLight: '#EAE1D4',
-  ink: '#3A2E26',
-  eye: '#2A211B',
-  mouth: '#7A1F0E',
-  cheek: '#F2A493',
-  pin: '#E2502A',
-  pinDot: '#FFFBF5',
-  dust: '#A8977F',
-  ray: '#F2C66B',
-  shadow: 'rgba(60,36,18,0.16)',
+  /** 바닥 접촉 그림자 (라이트/다크) */
+  shadowLight: 'rgba(60,36,18,0.16)',
+  shadowDark: 'rgba(0,0,0,0.46)',
+  /** 마스코트 뒤 은은한 따뜻한 종이/스포트라이트 원 (라이트 바탕에서 크림 뭉치 대비 확보) */
+  haloLight: 'rgba(224,207,183,0.34)',
+  haloDark: 'rgba(255,214,178,0.09)',
+  /** 반짝이·먼지 파티클 */
+  sparkleGold: '#F4BC4E',
+  sparklePin: '#E2502A',
+  sparkleCream: '#E5D5BF',
 } as const;
