@@ -16,7 +16,8 @@ import { hit } from '@/theme/tokens';
  *
  * 지금은 실제 광고 대신 "광고 없애기"를 알리는 자체 광고를 보여줘요.
  * 출시 전에 이 안을 AdMob(react-native-google-mobile-ads) 배너/네이티브 광고로 바꿔요.
- * 규칙: 기록 중 화면, 검색 결과 위쪽에는 넣지 않아요 (급한 순간이에요).
+ * 규칙: 기록 중 화면(저장 직후 확인·기록 수정 포함), 검색 결과 위쪽에는 넣지 않아요 (급한 순간이에요).
+ * 놓는 자리: 스크롤 안이 아니라 화면 맨 아래에 고정해요 (SafeAreaView의 마지막 자식). 앵커 배너 자리와 같아요.
  */
 export function AdSlot() {
   const s = useS();
@@ -42,14 +43,15 @@ export function AdSlot() {
 
 const useS = makeStyles((C) =>
   StyleSheet.create({
+  // 화면 아래 끝에 붙는 띠. 위쪽 선 하나로 내용과 나눠요
   box: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    minHeight: 72,
-    padding: 12,
-    borderRadius: 14,
-    borderWidth: 1,
+    minHeight: 64,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderTopWidth: 1,
     borderColor: C.line,
     backgroundColor: C.surface,
   },

@@ -5,7 +5,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/text';
 
 import { CameraScreen } from '@/components/camera-screen';
-import { Chip, Photo } from '@/components/ui';
+import { Chip, Photo, chipRowInset } from '@/components/ui';
 import { askLeaveRecord } from '@/lib/confirm';
 import { goBack } from '@/lib/nav';
 import { persistPhoto } from '@/lib/photos';
@@ -135,7 +135,7 @@ export default function LocationCapture() {
             </Pressable>
           ) : null}
           {chips.length > 0 && record ? (
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, ...chipRowInset }}>
               {chips.map((p) => {
                 const label = spotLabel(p.spotId, p.cellId)!;
                 return (

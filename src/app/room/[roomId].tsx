@@ -1,4 +1,4 @@
-import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -9,7 +9,7 @@ import { RoomLayoutView, useFixAutoLayout } from '@/components/room-layout-view'
 import { RoomPinView } from '@/components/room-pin-view';
 import { SpotNamer } from '@/components/spot-namer';
 import { Text } from '@/components/text';
-import { Button, Chip } from '@/components/ui';
+import { Button, Chip, chipRowInset } from '@/components/ui';
 import { useJustMoved } from '@/lib/moved';
 import { goBack } from '@/lib/nav';
 import { roomMode, usePlaces } from '@/lib/places-context';
@@ -99,6 +99,8 @@ export default function RoomCanvas() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }}>
+      {/* 수정 중엔 왼쪽 끝에서 끌어도 뒤로 가지 않게 해요 (수납장·핀을 끌다가 화면이 닫히지 않게) */}
+      <Stack.Screen options={{ gestureEnabled: !editing }} />
       <View style={s.header}>
         <Pressable accessibilityRole="button" accessibilityLabel="닫기" onPress={goBack} style={s.iconBtn}>
           <Text style={{ fontSize: 22, color: C.text }}>✕</Text>
@@ -230,6 +232,8 @@ function PhotoRoom({ room, contents }: { room: Room; contents: Record<string, Sp
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }}>
+      {/* 수정 중엔 왼쪽 끝에서 끌어도 뒤로 가지 않게 해요 (수납장·핀을 끌다가 화면이 닫히지 않게) */}
+      <Stack.Screen options={{ gestureEnabled: !editing }} />
       <View style={s.header}>
         <Pressable accessibilityRole="button" accessibilityLabel="닫기" onPress={goBack} style={s.iconBtn}>
           <Text style={{ fontSize: 22, color: C.text }}>✕</Text>
@@ -318,7 +322,7 @@ function PhotoRoom({ room, contents }: { room: Room; contents: Record<string, Sp
             {unplaced.length > 0 ? (
               <View style={{ gap: 6 }}>
                 <Text style={[s.footerText, { color: C.warnText }]}>사진에 자리 없는 수납장 · 골라서 사진을 눌러요</Text>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, ...chipRowInset }}>
                   {unplaced.map((sp) => (
                     <Chip key={sp.id} label={sp.name} selected={sp.id === selectedId} onPress={() => setSelectedId((cur) => (cur === sp.id ? null : sp.id))} />
                   ))}

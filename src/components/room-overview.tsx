@@ -14,7 +14,7 @@ import { hit } from '@/theme/tokens';
 
 import { RoomLayoutView } from './room-layout-view';
 import { RoomPinView } from './room-pin-view';
-import { Button, Chip, SectionTitle, useStyles } from './ui';
+import { Button, Chip, SectionTitle, chipRowInset, useStyles } from './ui';
 
 /** 홈의 "우리집 한눈에": 방을 골라 수납장 전체를 보고, 수납장을 누르면 안에 뭐가 있는지 봐요 */
 export function RoomOverview() {
@@ -77,7 +77,7 @@ export function RoomOverview() {
       </View>
 
       {rooms.length > 1 ? (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, ...chipRowInset }}>
           {rooms.map((r) => (
             <Chip key={r.id} label={r.name} selected={r.id === room.id} onPress={() => setRoomId(r.id)} />
           ))}
