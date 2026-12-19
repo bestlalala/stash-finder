@@ -1,0 +1,21 @@
+# 우리집 공간: 그림 방 만들기 → 수납장 놓기 → 홈 '우리집 한눈에'에 보이기
+# 시뮬레이터에는 카메라가 없어서 사진 없는 흐름만 눌러 봐요. 사진 기록 흐름은 웹 E2E(e2e/)가 맡아요.
+appId: com.bestlalala.stashfinder
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: deny
+- tapOn: '건너뛰기'
+- tapOn: '우리집 공간'
+- assertVisible: '아직 등록한 방이 없어요'
+- tapOn: '\+ 방 추가'
+- tapOn: '창고'
+- tapOn: '그림으로만'
+- tapOn: '저장하고 수납장 고르기'
+- tapOn: '수납장 추가'
+- tapOn: '선반 3칸'
+- tapOn: '추가'
+- tapOn: '완료'
+- assertVisible: '우리집 한눈에'
+- assertVisible: '창고 고치기 ›'
