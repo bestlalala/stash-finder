@@ -116,6 +116,39 @@ export function getPlusBenefits(language: Language) {
 export const PLUS_BENEFITS = getPlusBenefits('ko');
 
 /**
+ * 결제·광고 연결 설정은 여기 한 곳에 모아요. 대시보드에서 할 일은 docs/store-setup.md.
+ *
+ * - RevenueCat 공개 SDK 키는 .env.local의 EXPO_PUBLIC_REVENUECAT_IOS_KEY / _ANDROID_KEY에서 읽어요
+ *   (공개 키라 앱에 들어가도 돼요). 비어 있으면 개발 중엔 모의 결제, 출시 빌드에선 결제를 막아요.
+ * - AdMob 앱 ID는 빌드 때 필요해서 app.json의 react-native-google-mobile-ads 플러그인에 있어요 (지금은 공식 테스트 ID).
+ * - AdMob 배너 광고 단위 ID는 아래 bannerUnitId. 기본값은 공식 테스트 ID이고,
+ *   출시 빌드에서 테스트 ID 그대로면 실제 광고 대신 자체 광고(광고 없애기 안내)를 보여요.
+ */
+export const STORE_CONFIG = {
+  revenueCat: {
+    // EXPO_PUBLIC_ 값은 빌드 때 글자 그대로 바꿔 넣어서, process.env.이름 모양 그대로 써야 해요
+    apiKey: {
+      ios: process.env.EXPO_PUBLIC_REVENUECAT_IOS_KEY ?? '',
+      android: process.env.EXPO_PUBLIC_REVENUECAT_ANDROID_KEY ?? '',
+    },
+    /** RevenueCat 대시보드의 Entitlement 식별자 */
+    entitlements: { plus: 'plus', adFree: 'ad_free' },
+  },
+  admob: {
+    /** 공식 테스트 배너 ID (적응형 배너) */
+    testBannerUnitId: {
+      ios: 'ca-app-pub-3940256099942544/2435281174',
+      android: 'ca-app-pub-3940256099942544/9214589741',
+    },
+    /** 실제 배너 광고 단위 ID. AdMob에서 만든 뒤 여기 넣어요 */
+    bannerUnitId: {
+      ios: 'ca-app-pub-3940256099942544/2435281174',
+      android: 'ca-app-pub-3940256099942544/9214589741',
+    },
+  },
+};
+
+/**
  * 앱스토어 심사에 필요한 약관 링크. 출시 전에 꼭 채워요 (Notion 공개 페이지도 괜찮아요).
  * 비어 있으면 화면에서 버튼을 숨겨요.
  */

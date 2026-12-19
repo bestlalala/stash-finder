@@ -1,7 +1,14 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 
-import { purchase as storePurchase, restore as storeRestore, type Entitlement, type PurchaseResult } from './billing';
+import {
+  checkEntitlement,
+  onEntitlementChange,
+  purchase as storePurchase,
+  restore as storeRestore,
+  type Entitlement,
+  type PurchaseResult,
+} from './billing';
 import { FREE_LIMITS, monthKey, type ProductId } from './plan';
 
 const KEY = 'stash/entitlements/v1';
@@ -50,7 +57,20 @@ export function EntitlementsProvider({ children }: { children: React.ReactNode }
   const [state, setState] = useState<Stored>(EMPTY);
   const ref = useRef(state);
 
+  const commit = useCallback((next: Stored) => {
+    ref.current = next;
+    setState(next);
+    AsyncStorage.setItem(KEY, JSON.stringify(next));
+  }, []);
+
   useEffect(() => {
+    let stop = () => {};
+    let alive = true;
+    // 스토어가 알려준 권한으로 바꿔요. 같으면 저장하지 않아요
+    const apply = (e: Entitlement) => {
+      const cur = ref.current;
+      if (cur.adFree !== e.adFree || cur.plusUntil !== e.plusUntil) commit({ ...cur, ...e });
+    };
     AsyncStorage.getItem(KEY)
       .then((raw) => {
         if (!raw) return;
@@ -59,14 +79,20 @@ export function EntitlementsProvider({ children }: { children: React.ReactNode }
         setState(parsed);
       })
       .catch(() => {})
-      .finally(() => setReady(true));
-  }, []);
-
-  const commit = useCallback((next: Stored) => {
-    ref.current = next;
-    setState(next);
-    AsyncStorage.setItem(KEY, JSON.stringify(next));
-  }, []);
+      .finally(() => {
+        setReady(true);
+        if (!alive) return;
+        // 실제 결제일 때만: 저장된 값을 먼저 보여주고, 스토어가 진짜 기준이라 확인한 값으로 맞춰요
+        stop = onEntitlementChange(apply);
+        checkEntitlement().then((e) => {
+          if (alive && e) apply(e);
+        });
+      });
+    return () => {
+      alive = false;
+      stop();
+    };
+  }, [commit]);
 
   const isPlusNow = useCallback((s: Stored) => s.plusUntil !== null && s.plusUntil > Date.now(), []);
 
