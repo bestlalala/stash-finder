@@ -13,7 +13,7 @@ const en: Messages = {
       aiUnlimited: { title: 'Unlimited AI notes', body: (free: number) => `Free plan: ${free} a month` },
       roomsUnlimited: { title: 'Unlimited rooms', body: (free: number) => `Free plan: up to ${free}` },
       noAds: { title: 'No ads', body: 'Includes ad removal' },
-      backupSharing: { title: 'Backup · family sharing', body: 'Coming soon, at no extra cost for Plus' },
+      backupSharing: { title: 'Auto backup · family sharing', body: 'Coming soon, at no extra cost for Plus' },
     },
   },
 };
