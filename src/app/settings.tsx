@@ -9,6 +9,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { BackupSection } from '@/components/backup-section';
 import { ScreenHeader } from '@/components/screen-header';
 import { Button, Chip, SectionTitle, useStyles } from '@/components/ui';
+import { privacyOptionsRequired, showPrivacyOptions } from '@/lib/ads';
 import { type AiPrefs, loadAiPrefs, saveAiPrefs } from '@/lib/ai-prefs';
 import { notify } from '@/lib/confirm';
 import { useEntitlements } from '@/lib/entitlements-context';
@@ -37,6 +38,15 @@ export default function Settings() {
   const { records } = useRecords();
   const textSize = useTextSize();
   const [aiPrefs, setAiPrefs] = useState<AiPrefs>({ enabled: true, consented: false });
+  // 유럽 등에서 광고 동의를 받았으면 다시 고를 수 있는 버튼을 둬야 해요 (Google 정책)
+  const [adPrivacy, setAdPrivacy] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    if (!ent.adFree) privacyOptionsRequired().then((v) => alive && setAdPrivacy(v));
+    return () => {
+      alive = false;
+    };
+  }, [ent.adFree]);
 
   useEffect(() => {
     loadAiPrefs().then(setAiPrefs);
@@ -107,6 +117,7 @@ export default function Settings() {
         <View style={{ gap: 8 }}>
           <Button label="도움말" variant="soft" onPress={() => router.push('/help')} />
           <Button label="구매 복원" variant="soft" onPress={async () => notify((await ent.restore()) ? '구매 내역을 되찾았어요.' : '되찾을 구매 내역이 없어요.')} />
+          {adPrivacy && !ent.adFree ? <Button label="광고 개인정보 설정" variant="soft" onPress={showPrivacyOptions} /> : null}
           {LEGAL_URLS.terms ? <Button label="이용약관" variant="ghost" onPress={() => openBrowserAsync(LEGAL_URLS.terms)} /> : null}
           {LEGAL_URLS.privacy ? (
             <Button label="개인정보처리방침" variant="ghost" onPress={() => openBrowserAsync(LEGAL_URLS.privacy)} />
