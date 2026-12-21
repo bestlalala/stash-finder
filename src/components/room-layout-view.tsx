@@ -78,6 +78,8 @@ type Props = {
   onResize?: (spotId: string, rect: { x: number; y: number; w: number; h: number }) => void;
   /** 끄는 동안 true. 바깥 스크롤을 잠글 때 써요 */
   onDragChange?: (dragging: boolean) => void;
+  /** 고른 수납장 왼쪽 위 X를 눌렀을 때 (수정 화면). 지우기 확인은 부르는 쪽에서 해요 */
+  onDeleteSpot?: (spot: Spot) => void;
   /** 수납장에 넣어 둔 것들. 있으면 칸 안에 사진을 보여줘요 */
   contentsOf?: (spotId: string) => SpotContents | undefined;
   /** 수납장이 없는 빈 곳을 눌렀을 때 (홈: 크게 보기) */
@@ -120,6 +122,7 @@ export function RoomLayoutView({
   onMove,
   onResize,
   onDragChange,
+  onDeleteSpot,
   contentsOf,
   onPressCanvas,
   canvasActionLabel,
@@ -206,6 +209,7 @@ export function RoomLayoutView({
                 contents={contentsOf?.(spot.id)}
                 pinsOn={pinsOn}
                 onPress={() => onPressSpot?.(spot)}
+                onDelete={onDeleteSpot ? () => onDeleteSpot(spot) : undefined}
                 onDrag={(b, guides) => {
                   if (!drag) onDragChange?.(true);
                   setDrag({ id: spot.id, box: b, guides });
@@ -330,6 +334,7 @@ function Piece({
   contents,
   pinsOn,
   onPress,
+  onDelete,
   onDrag,
   onDrop,
   onResizeEnd,
@@ -346,6 +351,7 @@ function Piece({
   /** 물건 핀이 개수를 보여주니 칸마다의 개수 표시는 빼요 */
   pinsOn: boolean;
   onPress: () => void;
+  onDelete?: () => void;
   onDrag: (box: Box, guides: Guide[]) => void;
   onDrop: (box: Box | null) => void;
   onResizeEnd: (box: Box | null) => void;
@@ -429,6 +435,7 @@ function Piece({
   const { compact } = frameOf(w, h);
 
   return (
+    <>
     <View
       {...pan.panHandlers}
       accessibilityRole="button"
@@ -477,6 +484,21 @@ function Piece({
         </View>
       ) : null}
     </View>
+    {/* 수납장(버튼) 안에 버튼을 넣을 수 없어서 옆에 따로 놓고 왼쪽 위 모서리에 맞춰요 */}
+    {editable && selected && onDelete ? (
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${spot.name} 삭제`}
+        onPress={onDelete}
+        style={[s.deleteHit, { left: box.x * scale - hit.min / 2 + 4, top: box.y * scale - hit.min / 2 + 4 }]}>
+        {({ pressed }) => (
+          <View style={[s.deleteBtn, pressed && { opacity: 0.7 }]}>
+            <FixedText style={s.deleteGlyph}>✕</FixedText>
+          </View>
+        )}
+      </Pressable>
+    ) : null}
+    </>
   );
 }
 
@@ -536,6 +558,10 @@ const useS = makeStyles((C) =>
     // 보이는 원은 36px, 손가락이 잡는 자리는 48px
     handleHit: { position: 'absolute', right: -20, bottom: -20, width: hit.min, height: hit.min, alignItems: 'center', justifyContent: 'center', zIndex: 30 },
     handle: { width: 36, height: 36, borderRadius: 18, backgroundColor: C.accent, borderWidth: 2, borderColor: C.surface, alignItems: 'center', justifyContent: 'center' },
+    // 왼쪽 위 지우기. 크기 손잡이처럼 보이는 원은 32px, 잡는 자리는 48px
+    deleteHit: { position: 'absolute', width: hit.min, height: hit.min, alignItems: 'center', justifyContent: 'center', zIndex: 30 },
+    deleteBtn: { width: 32, height: 32, borderRadius: 16, backgroundColor: C.text, borderWidth: 2, borderColor: C.surface, alignItems: 'center', justifyContent: 'center' },
+    deleteGlyph: { color: C.surface, fontSize: 14, lineHeight: 17, fontWeight: '800' },
     handleGlyph: { color: C.onAccent, fontSize: 17, lineHeight: 20, fontWeight: '800' },
     total: { position: 'absolute', top: -8, right: -6, borderRadius: 9, paddingHorizontal: 6, minHeight: 18, backgroundColor: C.accent, alignItems: 'center', justifyContent: 'center' },
     totalText: { fontSize: 11, lineHeight: 14, fontWeight: '800', color: C.onAccent },

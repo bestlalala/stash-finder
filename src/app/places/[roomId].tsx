@@ -21,7 +21,7 @@ import { centerOf, clampBox, CANVAS_H, CANVAS_W, scaleBox } from '@/lib/room-lay
 import { pickRoomPhoto } from '@/lib/room-photo';
 import type { Spot } from '@/lib/types';
 import { useColors } from '@/theme/theme';
-import { hit, shadow } from '@/theme/tokens';
+import { hit } from '@/theme/tokens';
 
 /** 방 하나: 수납장(핀) 추가, 이름·그림 바꾸기, 삭제 */
 export default function RoomDetail() {
@@ -91,6 +91,14 @@ export default function RoomDetail() {
     else router.replace('/places');
   }
 
+  function askDeleteSpot(spot: Spot) {
+    confirm(`'${spot.name}'을(를) 삭제할까요? 여기를 쓰던 기록은 위치 이름만 남아요.`, () => {
+      relabelSpot(spot.id, null);
+      deleteSpot(spot.id);
+      setEditingId(null);
+    });
+  }
+
   const addSpotDraft = () => {
     setEditingId(null);
     setDraft({ x: null, y: null });
@@ -107,7 +115,61 @@ export default function RoomDetail() {
         <ModeSwitch drawing={isDrawing} onChange={setMode} />
         {isDrawing ? (
           <View style={{ gap: 10 }}>
-            <View style={{ marginBottom: hit.min / 2 }}>
+            {/* 설명과 추가 버튼은 캔버스 위에 둬요. 캔버스에 걸치면 구석의 수납장을 가려요 */}
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              <Text style={{ flex: 1, fontSize: 13, color: C.muted, lineHeight: 19 }}>
+                {spots.length > 0
+                  ? '끌어서 옮겨요. 다른 수납장이나 벽에 맞으면 선이 나타나고 딱 붙어요.'
+                  : '+ 수납장으로 집에 있는 수납장을 놓아 보세요.'}
+              </Text>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="수납장 추가"
+                onPress={addSpotDraft}
+                style={({ pressed }) => [
+                  {
+                    minHeight: hit.min,
+                    paddingHorizontal: 16,
+                    borderRadius: hit.min / 2,
+                    backgroundColor: pressed ? C.accentPressed : C.accent,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  },
+                ]}>
+                <Text style={{ fontSize: 15, fontWeight: '700', color: C.onAccent }}>+ 수납장</Text>
+              </Pressable>
+            </View>
+            {editing && !nudgeOpen ? (
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => setNudgeOpen(true)}
+                style={{ minHeight: hit.min, alignSelf: 'flex-start', alignItems: 'center', flexDirection: 'row', gap: 6 }}>
+                <View style={{ width: 22, height: 22, borderRadius: 11, borderWidth: 1.5, borderColor: C.textSub, alignItems: 'center', justifyContent: 'center' }}>
+                  <Text style={{ fontSize: 13, fontWeight: '800', color: C.textSub }}>?</Text>
+                </View>
+                <Text style={{ fontSize: 14, fontWeight: '600', color: C.textSub }}>끌기가 어려우세요? 버튼으로 옮기기</Text>
+              </Pressable>
+            ) : null}
+            {editing && nudgeOpen ? (
+              <NudgePad
+                onClose={() => setNudgeOpen(false)}
+                onNudge={(dx, dy) => {
+                  const box = layoutBoxes(spots)[editing.id];
+                  if (!box) return;
+                  const c = centerOf(clampBox({ ...box, x: box.x + dx, y: box.y + dy }));
+                  updateSpot(editing.id, { layoutX: c.x, layoutY: c.y });
+                }}
+                onScale={(factor) => {
+                  const box = layoutBoxes(spots)[editing.id];
+                  if (!box) return;
+                  const b = scaleBox(box, factor);
+                  const c = centerOf(b);
+                  updateSpot(editing.id, { layoutX: c.x, layoutY: c.y, layoutW: b.w / CANVAS_W, layoutH: b.h / CANVAS_H });
+                }}
+                onResetSize={() => updateSpot(editing.id, { layoutW: null, layoutH: null })}
+                resized={editing.layoutW != null}
+              />
+            ) : null}
             <RoomLayoutView
               spots={spots}
               editable
@@ -116,36 +178,9 @@ export default function RoomDetail() {
               onMove={(id, x, y) => updateSpot(id, { layoutX: x, layoutY: y })}
               onResize={(id, r) => updateSpot(id, { layoutX: r.x, layoutY: r.y, layoutW: r.w, layoutH: r.h })}
               onDragChange={(dragging) => setScrollOn(!dragging)}
+              onDeleteSpot={askDeleteSpot}
               contentsOf={undefined}
             />
-            {/* 캔버스 오른쪽 아래 모서리에 반쯤 걸친 추가 버튼. 안쪽에 두면 구석의 수납장을 가려요 */}
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="수납장 추가"
-              onPress={addSpotDraft}
-              style={({ pressed }) => [
-                {
-                  position: 'absolute',
-                  right: 12,
-                  bottom: -hit.min / 2,
-                  zIndex: 30,
-                  minHeight: hit.min,
-                  paddingHorizontal: 16,
-                  borderRadius: hit.min / 2,
-                  backgroundColor: pressed ? C.accentPressed : C.accent,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  boxShadow: shadow.float,
-                },
-              ]}>
-              <Text style={{ fontSize: 15, fontWeight: '700', color: C.onAccent }}>+ 수납장</Text>
-            </Pressable>
-            </View>
-            <Text style={{ fontSize: 13, color: C.muted, textAlign: 'center', lineHeight: 19 }}>
-              {spots.length > 0
-                ? '끌어서 옮겨요. 다른 수납장이나 벽에 맞으면 선이 나타나고 딱 붙어요.'
-                : '오른쪽 아래 + 수납장으로 집에 있는 수납장을 놓아 보세요.'}
-            </Text>
           </View>
         ) : (
           <RoomPinView
@@ -179,37 +214,6 @@ export default function RoomDetail() {
           />
         ) : editing ? (
           <>
-          {isDrawing && !nudgeOpen ? (
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => setNudgeOpen(true)}
-              style={{ minHeight: hit.min, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6 }}>
-              <View style={{ width: 22, height: 22, borderRadius: 11, borderWidth: 1.5, borderColor: C.textSub, alignItems: 'center', justifyContent: 'center' }}>
-                <Text style={{ fontSize: 13, fontWeight: '800', color: C.textSub }}>?</Text>
-              </View>
-              <Text style={{ fontSize: 14, fontWeight: '600', color: C.textSub }}>끌기가 어려우세요? 버튼으로 옮기기</Text>
-            </Pressable>
-          ) : null}
-          {isDrawing && nudgeOpen ? (
-            <NudgePad
-              onClose={() => setNudgeOpen(false)}
-              onNudge={(dx, dy) => {
-                const box = layoutBoxes(spots)[editing.id];
-                if (!box) return;
-                const c = centerOf(clampBox({ ...box, x: box.x + dx, y: box.y + dy }));
-                updateSpot(editing.id, { layoutX: c.x, layoutY: c.y });
-              }}
-              onScale={(factor) => {
-                const box = layoutBoxes(spots)[editing.id];
-                if (!box) return;
-                const b = scaleBox(box, factor);
-                const c = centerOf(b);
-                updateSpot(editing.id, { layoutX: c.x, layoutY: c.y, layoutW: b.w / CANVAS_W, layoutH: b.h / CANVAS_H });
-              }}
-              onResetSize={() => updateSpot(editing.id, { layoutW: null, layoutH: null })}
-              resized={editing.layoutW != null}
-            />
-          ) : null}
           {!isDrawing && room.photoUri ? (
             <Text style={{ fontSize: 13, color: editing.x === null ? C.warnText : C.muted, textAlign: 'center' }}>
               {editing.x === null ? '사진에서 이 수납장 자리를 눌러 핀을 꽂아 주세요' : '사진을 누르면 핀이 그 자리로 옮겨져요'}
@@ -227,13 +231,7 @@ export default function RoomDetail() {
               relabelSpot(editing.id, placeLabel(room.name, name), furniture);
               setEditingId(null);
             }}
-            onDelete={() =>
-              confirm(`'${editing.name}'을(를) 삭제할까요? 여기를 쓰던 기록은 위치 이름만 남아요.`, () => {
-                relabelSpot(editing.id, null);
-                deleteSpot(editing.id);
-                setEditingId(null);
-              })
-            }
+            onDelete={() => askDeleteSpot(editing)}
           />
           </>
         ) : null}

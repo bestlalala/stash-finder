@@ -220,7 +220,7 @@ export default function Saved() {
 
         <View style={{ gap: 10 }}>
           <SectionTitle>어디에 넣었나요?</SectionTitle>
-          <PlaceView spotId={record.spotId} cellId={record.cellId} />
+          <PlaceView spotId={record.spotId} cellId={record.cellId} onPress={moveTo} />
           {!record.locationPhotoUri ? (
             <Button
               label="위치 사진도 남기기"
@@ -228,7 +228,7 @@ export default function Saved() {
               onPress={() => router.push({ pathname: '/record/location', params: { id: record.id } })}
             />
           ) : null}
-          <View style={[styles.card, { flexDirection: 'row', alignItems: 'center', padding: 12 }]}>
+          <View style={[styles.card, { flexDirection: 'row', alignItems: 'center', paddingVertical: 4, paddingLeft: 16, paddingRight: 4 }]}>
             <Text style={{ flex: 1, fontSize: 16, fontWeight: '600', color: record.location ? C.text : C.warnText }}>
               {record.location || '위치 미정'}
             </Text>

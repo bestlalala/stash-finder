@@ -61,6 +61,8 @@ type Props = {
 
 /** 서랍을 열면 앞판이 칸 높이의 이만큼 내려가요 */
 const DRAWER_PULL = 0.42;
+/** 칸에 꽂는 핀 머리 크기 */
+const PIN = 22;
 /** 문이 열리는 각도 */
 const DOOR_SWING = 68;
 /** 열린 문·선반 위쪽 이름표 자리 */
@@ -218,6 +220,18 @@ function Hardware({
 
 function CountMark({ count, photo, compact }: { count: number; photo: boolean; compact: boolean }) {
   const s = useS();
+  // 큰 그림에서는 물건이 있는 칸에 핀을 꽂아요 (여러 개면 핀 안에 개수)
+  if (!compact && count > 0) {
+    return (
+      <View style={s.cellPin} pointerEvents="none">
+        <View style={s.cellPinHead}>
+          <View style={s.cellPinInner}>
+            {count > 1 ? <FixedText style={s.cellPinText}>{count}</FixedText> : <View style={s.cellPinDot} />}
+          </View>
+        </View>
+      </View>
+    );
+  }
   if (count > 1) {
     return (
       <View style={[s.badge, compact && s.badgeSmall]} pointerEvents="none">
@@ -319,7 +333,7 @@ function OpeningCell({ cell, selected, showLabel, handleSide, photo, count, onPr
           </Text>
         </View>
       ) : null}
-      {!open ? <CountMark count={count} photo={!!photo} compact={false} /> : null}
+      {!open && !pin ? <CountMark count={count} photo={!!photo} compact={false} /> : null}
       {/* 서랍은 가운데에서 사진이 올라오니 핀은 오른쪽에 꽂아 사진을 안 가려요 */}
       {pin && box.w > 0 ? <DropPin x={kind === 'drawer' ? box.w * 0.82 : box.w / 2} y={4} /> : null}
     </Pressable>
@@ -459,6 +473,24 @@ const useS = makeStyles((C) =>
   badge: { position: 'absolute', top: 2, right: 2, minWidth: 18, height: 18, paddingHorizontal: 4, borderRadius: 9, backgroundColor: C.accent, alignItems: 'center', justifyContent: 'center' },
   badgeSmall: { minWidth: 13, height: 13, paddingHorizontal: 2, borderRadius: 7, top: 1, right: 1 },
   dot: { position: 'absolute', top: 3, right: 3, width: 8, height: 8, borderRadius: 4, backgroundColor: C.accent },
+  // 칸 오른쪽 위에 꽂힌 물방울 핀. 끝이 아래를 향하게 45도 돌려요
+  cellPin: { position: 'absolute', top: 4, right: 8, width: PIN, height: PIN, zIndex: 3 },
+  cellPinHead: {
+    width: PIN,
+    height: PIN,
+    borderRadius: PIN / 2,
+    borderBottomRightRadius: 0,
+    transform: [{ rotate: '45deg' }],
+    backgroundColor: C.pin,
+    borderWidth: 2,
+    borderColor: C.surface,
+    boxShadow: shadow.pin,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  cellPinInner: { transform: [{ rotate: '-45deg' }], alignItems: 'center', justifyContent: 'center' },
+  cellPinDot: { width: 7, height: 7, borderRadius: 3.5, backgroundColor: C.surface },
+  cellPinText: { color: C.onAccent, fontSize: 11, lineHeight: 13, fontWeight: '800' },
   badgeText: { color: C.onAccent, fontSize: 11, lineHeight: 14, fontWeight: '800' },
   label: { fontSize: 13, fontWeight: '600', color: C.text, paddingHorizontal: 2 },
   labelWrap: { lineHeight: 16, textAlign: 'center' },
