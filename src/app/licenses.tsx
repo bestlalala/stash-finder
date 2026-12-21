@@ -1,24 +1,47 @@
 import { openBrowserAsync } from 'expo-web-browser';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ScreenHeader } from '@/components/screen-header';
 import { Text } from '@/components/text';
 import { Button, SectionTitle, useStyles } from '@/components/ui';
-import data from '@/generated/oss-licenses.json';
 import { ASSET_CREDITS, licenseRows, missingTextNote, reflowLicense, type OssLicenseData, type OssPackage, type OssRow } from '@/lib/oss-licenses';
 import { makeStyles, useColors } from '@/theme/theme';
 import { hit, radius, space, type } from '@/theme/tokens';
 
-const DATA = data as OssLicenseData;
-const ROWS = licenseRows(DATA);
+/**
+ * 목록(약 490KB)은 이 화면을 열 때만 불러와요. 웹은 따로 나뉜 파일을 그때 받고,
+ * 네이티브는 번들 안에 있지만 앱을 켤 때 읽지 않아요
+ */
+const loadLicenses = () => import('@/generated/oss-licenses.json').then((m) => (m.default ?? m) as OssLicenseData);
 
 /** 설정 → 오픈소스 라이선스: 앱에 들어간 오픈소스 패키지와 라이선스 원문 */
 export default function Licenses() {
   const C = useColors();
   const s = useS();
   const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set());
+  const [data, setData] = useState<OssLicenseData | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    let alive = true;
+    loadLicenses().then(
+      (d) => alive && setData(d),
+      () => alive && setFailed(true),
+    );
+    return () => {
+      alive = false;
+    };
+  }, [attempt]);
+
+  const retry = useCallback(() => {
+    setFailed(false);
+    setAttempt((n) => n + 1);
+  }, []);
+
+  const rows = useMemo(() => (data ? licenseRows(data) : []), [data]);
 
   const toggle = useCallback((key: string) => {
     setOpen((prev) => {
@@ -29,13 +52,16 @@ export default function Licenses() {
     });
   }, []);
 
-  const header = useMemo(() => <Intro total={DATA.packages.length} />, []);
+  const header = useMemo(
+    () => <Intro total={data?.packages.length ?? null} failed={failed} onRetry={retry} />,
+    [data, failed, retry],
+  );
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }}>
       <ScreenHeader title="오픈소스 라이선스" />
       <FlatList
-        data={ROWS}
+        data={rows}
         keyExtractor={(row) => row.key}
         extraData={open}
         ListHeaderComponent={header}
@@ -50,7 +76,12 @@ export default function Licenses() {
               </SectionTitle>
             </View>
           ) : (
-            <PackageRow pkg={item.pkg} expanded={open.has(item.key)} onToggle={() => toggle(item.key)} />
+            <PackageRow
+              pkg={item.pkg}
+              text={item.pkg.text === null ? null : data!.texts[item.pkg.text]}
+              expanded={open.has(item.key)}
+              onToggle={() => toggle(item.key)}
+            />
           )
         }
       />
@@ -58,15 +89,15 @@ export default function Licenses() {
   );
 }
 
-function Intro({ total }: { total: number }) {
+function Intro({ total, failed, onRetry }: { total: number | null; failed: boolean; onRetry: () => void }) {
   const C = useColors();
   const styles = useStyles();
   const s = useS();
   return (
     <View style={{ gap: space.l, paddingBottom: space.s }}>
       <Text style={s.body}>
-        어따둠은 아래 오픈소스 소프트웨어 {total}개를 써서 만들었어요. 고마운 마음을 담아 저작권과 라이선스를 알려 드려요.
-        패키지를 누르면 라이선스 원문이 펼쳐져요.
+        어따둠은 아래 오픈소스 소프트웨어{total === null ? '' : ` ${total}개`}를 써서 만들었어요. 고마운 마음을 담아 저작권과
+        라이선스를 알려 드려요. 패키지를 누르면 라이선스 원문이 펼쳐져요.
       </Text>
       <View style={{ gap: 10 }}>
         <SectionTitle>그림 · 글꼴 출처</SectionTitle>
@@ -79,14 +110,34 @@ function Intro({ total }: { total: number }) {
           ))}
         </View>
       </View>
+      {failed ? (
+        <View style={styles.card} accessibilityLiveRegion="polite">
+          <Text style={s.body}>목록을 불러오지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.</Text>
+          <Button label="다시 시도" variant="soft" onPress={onRetry} />
+        </View>
+      ) : total === null ? (
+        <Text style={[s.meta, { color: C.textSub }]} accessibilityLiveRegion="polite">
+          목록을 불러오는 중이에요…
+        </Text>
+      ) : null}
     </View>
   );
 }
 
-function PackageRow({ pkg, expanded, onToggle }: { pkg: OssPackage; expanded: boolean; onToggle: () => void }) {
+function PackageRow({
+  pkg,
+  text: raw,
+  expanded,
+  onToggle,
+}: {
+  pkg: OssPackage;
+  text: string | null;
+  expanded: boolean;
+  onToggle: () => void;
+}) {
   const C = useColors();
   const s = useS();
-  const text = pkg.text === null ? null : reflowLicense(DATA.texts[pkg.text]);
+  const text = expanded && raw ? reflowLicense(raw) : null;
   return (
     <View style={[s.item, expanded && s.itemOpen]}>
       <Pressable
