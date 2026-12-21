@@ -9,10 +9,11 @@ export const WEB_ORIGIN = 'https://stash-finder.expo.app';
 
 export type LegalKind = 'terms' | 'privacy';
 
-export const LEGAL_PATHS: Record<LegalKind, `/${string}`> = {
+// 값을 리터럴로 남겨야 router.push가 있는 화면 경로('/terms', '/privacy')로 알아봐요
+export const LEGAL_PATHS = {
   terms: '/terms',
   privacy: '/privacy',
-};
+} as const satisfies Record<LegalKind, `/${string}`>;
 
 export function legalUrl(kind: LegalKind) {
   return `${WEB_ORIGIN}${LEGAL_PATHS[kind]}`;
@@ -21,7 +22,7 @@ export function legalUrl(kind: LegalKind) {
 /** 약관 화면이면 처음 안내(온보딩)를 띄우지 않아요. 링크로 약관만 보러 온 사람을 가리지 않게요 */
 export function isLegalPath(pathname: string) {
   const path = pathname.replace(/\/+$/, '') || '/';
-  return Object.values(LEGAL_PATHS).includes(path as `/${string}`);
+  return (Object.values(LEGAL_PATHS) as string[]).includes(path);
 }
 
 /** 비어 있으면 화면에 '정해지면 여기에 적어요'로 보여요. 출시 전에 채워요 */
