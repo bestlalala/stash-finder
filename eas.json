@@ -19,16 +19,6 @@
     "production": {
       "environment": "production",
       "autoIncrement": true
-    },
-    "e2e-test": {
-      "withoutCredentials": true,
-      "environment": "preview",
-      "ios": {
-        "simulator": true
-      },
-      "android": {
-        "buildType": "apk"
-      }
     }
   },
   "submit": {
