@@ -4,3 +4,8 @@ export async function persistPhoto(uri: string, _id: string): Promise<string> {
 }
 
 export function deletePhoto(_uri: string | null | undefined) {}
+
+/** 웹은 사진을 data URI로 들고 있어서 맞출 폴더가 없어요 */
+export function photosDir(): string | null {
+  return null;
+}

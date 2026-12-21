@@ -1,5 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+import { rebaseRecords, rebaseRooms } from './photo-path';
+import { photosDir } from './photos';
 import type { Room, Spot, StashRecord, WantedItem } from './types';
 
 // MVP는 기기 안에만 저장해요. 서버(Supabase 등)를 붙일 때 이 파일만 바꾸면 돼요.
@@ -16,8 +18,11 @@ async function readJson<T>(key: string, fallback: T): Promise<T> {
   }
 }
 
-export function loadRecords() {
-  return readJson<StashRecord[]>(RECORDS_KEY, []);
+// 사진 경로는 불러올 때마다 지금 앱 폴더 기준으로 맞춰요. iOS는 업데이트 뒤 앱 폴더 경로가 바뀔 수 있어요.
+export async function loadRecords() {
+  const records = await readJson<StashRecord[]>(RECORDS_KEY, []);
+  const dir = photosDir();
+  return dir ? rebaseRecords(records, dir) : records;
 }
 
 export function saveRecords(records: StashRecord[]) {
@@ -36,8 +41,10 @@ const PLACES_KEY = 'stash/places/v1';
 
 export type PlacesData = { rooms: Room[]; spots: Spot[] };
 
-export function loadPlaces() {
-  return readJson<PlacesData>(PLACES_KEY, { rooms: [], spots: [] });
+export async function loadPlaces() {
+  const data = await readJson<PlacesData>(PLACES_KEY, { rooms: [], spots: [] });
+  const dir = photosDir();
+  return dir ? { ...data, rooms: rebaseRooms(data.rooms ?? [], dir) } : data;
 }
 
 export function savePlaces(data: PlacesData) {
