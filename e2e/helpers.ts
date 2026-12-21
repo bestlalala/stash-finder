@@ -63,3 +63,25 @@ export async function recordFirstItem(page: Page, name: string) {
   await expect(page).toHaveURL(/\/record\/saved/);
   await expect(page.getByText('저장했어요')).toBeVisible();
 }
+
+type SeedRecord = { id: string; tags: string[]; location: string; memo?: string; takenOutAt?: number | null };
+
+/** 온보딩을 본 상태로, 기록을 미리 넣고 시작해요 (웹은 AsyncStorage가 localStorage예요) */
+export async function seed(page: Page, records: SeedRecord[]) {
+  const now = Date.now();
+  const full = records.map((r) => ({
+    itemPhotoUri: null,
+    locationPhotoUri: null,
+    memo: '',
+    status: 'complete',
+    createdAt: now,
+    confirmedAt: null,
+    ...r,
+  }));
+  await page.addInitScript((data) => {
+    // 새로고침 때마다 다시 넣지 않게 처음 한 번만
+    if (localStorage.getItem('stash/onboarded/v1')) return;
+    localStorage.setItem('stash/onboarded/v1', '1');
+    localStorage.setItem('stash/records/v1', JSON.stringify(data));
+  }, full);
+}

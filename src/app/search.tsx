@@ -7,11 +7,12 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { FoundCard } from '@/components/found-card';
 import { FoundChoice, foundDoneText, type FoundOutcome } from '@/components/found-choice';
-import { ActionRow, Button, Chip, Photo, SectionTitle, useStyles } from '@/components/ui';
+import { GuessSection } from '@/components/guess-section';
+import { ActionRow, Button, Photo, SectionTitle, useStyles } from '@/components/ui';
 import { tapSuccess } from '@/lib/haptics';
 import { goBack } from '@/lib/nav';
 import { useRecords } from '@/lib/records-context';
-import { isStale, lastSeen, needsName, relatedNames, searchRecords, timeAgo } from '@/lib/search';
+import { isStale, lastSeen, needsName, searchRecords, timeAgo } from '@/lib/search';
 import { isTakenOut, takenOutLabel } from '@/lib/take-out';
 import { makeStyles, useColors } from '@/theme/theme';
 import { hit, type } from '@/theme/tokens';
@@ -40,6 +41,8 @@ export default function Search() {
   const alreadyWanted = wanted.some((w) => w.query === query);
   // 꺼내 쓰던 걸 다시 넣고 돌아왔으면, 찾기 버튼 대신 다시 넣었다고 한 줄 보여줘요
   const [back, setBack] = useState<string | null>(null);
+  // 0건일 때 '여기 있었어요'로 새로 기록한 것. 다음부터 바로 찾는다고 알려줘요
+  const [learned, setLearned] = useState<string | null>(null);
   const topOut = top ? isTakenOut(top.record) : false;
   const seen = useRef<{ id: string; out: boolean } | null>(null);
   useEffect(() => {
@@ -64,6 +67,7 @@ export default function Search() {
     setOutcome(null);
     setMissing(null);
     setBack(null);
+    setLearned(null);
   }
 
   function onPressFound(id: string) {
@@ -140,18 +144,9 @@ export default function Search() {
           <View style={{ gap: 16 }}>
             <View style={{ gap: 6 }}>
               <Text style={s.emptyTitle}>‘{query}’ 기록이 아직 없어요</Text>
-              <Text style={s.sub}>다른 이름으로 찾아보거나, 찾은 다음에 한 장 남겨 주세요.</Text>
+              <Text style={s.sub}>비슷한 이름과 같은 종류 물건이 있는 곳을 찾아봤어요.</Text>
             </View>
-            {relatedNames(query).length > 0 ? (
-              <View style={{ gap: 8 }}>
-                <SectionTitle>다른 이름으로 찾아보기</SectionTitle>
-                <View style={styles.wrap}>
-                  {relatedNames(query).map((n) => (
-                    <Chip key={n} label={n} onPress={() => run(n)} />
-                  ))}
-                </View>
-              </View>
-            ) : null}
+            <GuessSection query={query} onSearch={run} onLearned={setLearned} />
             {unnamed.length > 0 ? (
               <View style={styles.card}>
                 <View style={{ gap: 4 }}>
@@ -187,7 +182,14 @@ export default function Search() {
       {/* 찾았을 때 1차 행동은 엄지가 닿는 아래에 늘 보여요 */}
       {top ? (
         <View style={s.footer}>
-          {back === top.record.id ? (
+          {learned === top.record.id ? (
+            <View>
+              <Text style={s.done} accessibilityLiveRegion="polite">
+                ✓ 여기 있다고 적어 뒀어요. 다음부터 ‘{query}’로 바로 찾아요.
+              </Text>
+              <Button label="홈으로" variant="primary" onPress={goBack} />
+            </View>
+          ) : back === top.record.id ? (
             <View>
               <Text style={s.done} accessibilityLiveRegion="polite">
                 ✓ 다시 넣었어요. 다음에도 여기서 찾으면 돼요.
