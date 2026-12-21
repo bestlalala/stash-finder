@@ -1,6 +1,6 @@
 # E2E 테스트
 
-두 가지가 있어요. 웹 E2E는 PR마다, 시뮬레이터 E2E는 main으로 가는 릴리스 PR에서 돌아요.
+웹 E2E(Playwright)가 PR마다 돌아요.
 
 ## 웹 E2E (Playwright) — `e2e/`
 
@@ -21,12 +21,7 @@ npx playwright show-report        # 마지막 결과 보기
 - 웹은 이전 화면이 뒤에 남아 있어서 같은 글자가 두 번 잡힐 수 있어요. `.filter({ visible: true })`를 붙여요.
 - 대화상자가 닫히며 포커스를 되돌리는 동안 입력하면 글자가 사라져요. 대화상자가 사라진 걸 확인한 뒤 입력해요.
 
-## 시뮬레이터 E2E (Maestro + EAS Workflows) — `.maestro/`, `.eas/workflows/`
+## 실기기 확인
 
-- `eas.json`의 `e2e-test` 프로필로 iOS 시뮬레이터 앱·안드로이드 apk를 만들고, EAS에서 Maestro 흐름을 돌려요.
-- EAS 빌드 비용이 들어서 `main`으로 가는 PR에서만 돌아요. 필요하면 직접 돌려요:
-  `npx eas-cli@latest workflow:run .eas/workflows/e2e-ios.yml`
-- PR에서 돌게 하려면 expo.dev 프로젝트 설정에서 GitHub 저장소를 연결해야 해요.
-- 시뮬레이터에는 카메라가 없어서 사진 없는 흐름(온보딩·검색·우리집 공간)만 눌러요.
-- 로컬: [Maestro 설치](https://docs.maestro.dev) 후 시뮬레이터에 앱을 깔고 `maestro test .maestro/`.
-- 번들 ID(`appId`)가 바뀌면 `.maestro/*.yml`도 같이 바꿔요.
+- 시뮬레이터 E2E(Maestro + EAS Workflows)는 무료 플랜에서 Maestro 작업이 안 되고 빌드 횟수를 써서 두지 않아요.
+- 카메라·결제·광고·백업처럼 웹에서 못 보는 부분은 개발 빌드로 실기기에서 직접 확인해요.
