@@ -242,14 +242,14 @@ export function TagEditor({
           placeholderTextColor={C.muted}
           autoFocus={autoFocus}
           accessibilityLabel="태그 더하기"
-          style={[styles.input, { flex: 1 }]}
+          style={[styles.input, { flex: 1, minHeight: hit.min }]}
           returnKeyType="done"
           onSubmitEditing={commit}
           onBlur={commit}
           // 엔터: 태그로 넣고 키보드를 내려요
           submitBehavior="blurAndSubmit"
         />
-        <Button label="추가" variant="soft" disabled={!draft.trim()} onPress={commit} style={{ paddingHorizontal: 18 }} />
+        <Button label="추가" variant="soft" disabled={!draft.trim()} onPress={commit} style={{ minHeight: hit.min, paddingHorizontal: 18 }} />
       </View>
     </View>
   );

@@ -1,4 +1,4 @@
-import { ActivityIndicator, View } from 'react-native';
+import { ActivityIndicator, Platform, View } from 'react-native';
 
 import { Text, TextInput } from '@/components/text';
 
@@ -10,6 +10,7 @@ import type { StashRecord } from '@/lib/types';
 import { Button, Chip, SectionTitle, useStyles } from './ui';
 import { UpsellNotice } from './upsell';
 import { useColors } from '@/theme/theme';
+import { hit } from '@/theme/tokens';
 
 /** AI가 지금 뭘 하고 있는지 한 줄로 */
 export function AiStatusLine({ record }: { record: StashRecord }) {
@@ -69,7 +70,9 @@ export function MemoBox({ record }: { record: StashRecord }) {
       placeholder={container ? '예: 겨울 패딩 2벌, 목도리, 장갑' : '예: 작년 겨울에 넣음'}
       placeholderTextColor={C.muted}
       multiline
-      style={[styles.input, { minHeight: container ? 72 : 46, paddingTop: 12, textAlignVertical: 'top' }]}
+      // 웹 textarea는 줄 수를 안 주면 두 줄 높이로 떠서 글자가 위로 쏠려 보여요
+      rows={Platform.OS === 'web' ? (container ? 2 : 1) : undefined}
+      style={[styles.input, { minHeight: container ? 72 : hit.min, paddingVertical: 12, lineHeight: 22, textAlignVertical: 'top' }]}
       accessibilityLabel="메모"
     />
   );
