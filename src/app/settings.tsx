@@ -6,6 +6,7 @@ import { ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { Text } from '@/components/text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { BackupSection } from '@/components/backup-section';
 import { ScreenHeader } from '@/components/screen-header';
 import { Button, Chip, SectionTitle, useStyles } from '@/components/ui';
 import { privacyOptionsRequired, showPrivacyOptions } from '@/lib/ads';
@@ -28,7 +29,7 @@ const TEXT_SIZES: { value: TextSize; label: string }[] = [
   { value: 'large', label: '크게' },
 ];
 
-/** 설정: 지금 요금제, 이번 달 사용량, 구매 복원, AI 태그, 글자 크기 */
+/** 설정: 지금 요금제, 이번 달 사용량, 구매 복원, AI 태그, 글자 크기, 백업 */
 export default function Settings() {
   const C = useColors();
   const styles = useStyles();
@@ -110,6 +111,8 @@ export default function Settings() {
             />
           </View>
         </View>
+
+        <BackupSection />
 
         <View style={{ gap: 8 }}>
           <Button label="도움말" variant="soft" onPress={() => router.push('/help')} />

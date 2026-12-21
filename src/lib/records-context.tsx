@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 
+import { mergeRecords, mergeWanted } from './backup';
 import { findCell } from './furniture';
 import { deletePhoto } from './photos';
 import { loadRecords, loadWanted, saveRecords, saveWanted } from './storage';
@@ -30,6 +31,8 @@ type RecordsApi = {
   snoozeWanted: (query: string, until: number) => void;
   /** "이 물건이 맞나요?"에 아니라고 한 기록을 적어 둬요 */
   rejectWantedMatch: (query: string, recordId: string) => void;
+  /** 백업에서 불러온 기록·찾는 중을 더해요. 폰에 이미 있는 건(같은 id·검색어) 그대로 둬요 */
+  importRecords: (records: StashRecord[], wanted: WantedItem[]) => void;
 };
 
 export type RecentPlace = { spotId: string; cellId: string | null };
@@ -178,6 +181,19 @@ export function RecordsProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
+  const importRecords = useCallback(
+    (incoming: StashRecord[], incomingWanted: WantedItem[]) => {
+      const next = mergeRecords(recordsRef.current, incoming);
+      if (next !== recordsRef.current) commit(next);
+      setWanted((prev) => {
+        const merged = mergeWanted(prev, incomingWanted);
+        if (merged !== prev) saveWanted(merged);
+        return merged;
+      });
+    },
+    [commit],
+  );
+
   const value = useMemo(
     () => ({
       ready,
@@ -195,8 +211,9 @@ export function RecordsProvider({ children }: { children: React.ReactNode }) {
       removeWanted,
       snoozeWanted,
       rejectWantedMatch,
+      importRecords,
     }),
-    [ready, records, wanted, getRecord, createRecord, updateRecord, deleteRecord, confirmRecord, recentLocations, recentPlaces, relabelSpot, addWanted, removeWanted, snoozeWanted, rejectWantedMatch],
+    [ready, records, wanted, getRecord, createRecord, updateRecord, deleteRecord, confirmRecord, recentLocations, recentPlaces, relabelSpot, addWanted, removeWanted, snoozeWanted, rejectWantedMatch, importRecords],
   );
 
   return <RecordsContext.Provider value={value}>{children}</RecordsContext.Provider>;

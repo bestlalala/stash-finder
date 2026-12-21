@@ -16,7 +16,7 @@ const ko = {
       aiUnlimited: { title: 'AI 메모 무제한', body: (free: number) => `무료는 한 달 ${free}회까지예요` },
       roomsUnlimited: { title: '방 무제한', body: (free: number) => `무료는 ${free}개까지예요` },
       noAds: { title: '광고 없음', body: '광고 없애기가 포함돼요' },
-      backupSharing: { title: '백업 · 가족 공유', body: '곧 나와요. 플러스는 추가 요금 없이 써요' },
+      backupSharing: { title: '자동 백업 · 가족 공유', body: '곧 나와요. 플러스는 추가 요금 없이 써요' },
     },
   },
 };

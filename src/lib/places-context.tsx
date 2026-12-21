@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 
+import { mergePlaces } from './backup';
 import { findCell, placeLabel } from './furniture';
 import { newId } from './records-context';
 import { loadPlaces, savePlaces, type PlacesData } from './storage';
@@ -26,6 +27,8 @@ type PlacesApi = {
   addSpot: (roomId: string, spot: NewSpot) => Spot;
   updateSpot: (id: string, patch: Partial<Omit<Spot, 'id' | 'roomId'>>) => void;
   deleteSpot: (id: string) => void;
+  /** 백업에서 불러온 방·수납장을 더해요. 폰에 이미 있는 건(같은 id) 그대로 둬요 */
+  importPlaces: (rooms: Room[], spots: Spot[]) => void;
 };
 
 const PlacesContext = createContext<PlacesApi | null>(null);
@@ -118,6 +121,14 @@ export function PlacesProvider({ children }: { children: React.ReactNode }) {
     [commit],
   );
 
+  const importPlaces = useCallback(
+    (rooms: Room[], spots: Spot[]) => {
+      if (!rooms.length && !spots.length) return;
+      commit(mergePlaces(dataRef.current, { rooms, spots }));
+    },
+    [commit],
+  );
+
   const value = useMemo(
     () => ({
       ready,
@@ -133,8 +144,9 @@ export function PlacesProvider({ children }: { children: React.ReactNode }) {
       addSpot,
       updateSpot,
       deleteSpot,
+      importPlaces,
     }),
-    [ready, data, getRoom, getSpot, spotsIn, spotLabel, addRoom, updateRoom, deleteRoom, addSpot, updateSpot, deleteSpot],
+    [ready, data, getRoom, getSpot, spotsIn, spotLabel, addRoom, updateRoom, deleteRoom, addSpot, updateSpot, deleteSpot, importPlaces],
   );
 
   return <PlacesContext.Provider value={value}>{children}</PlacesContext.Provider>;

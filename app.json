@@ -69,6 +69,7 @@
         }
       ],
       "expo-localization",
+      "expo-sharing",
       [
         "expo-tracking-transparency",
         {
