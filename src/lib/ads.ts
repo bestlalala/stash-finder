@@ -2,7 +2,7 @@ import { getTrackingPermissionsAsync, PermissionStatus, requestTrackingPermissio
 import { Platform } from 'react-native';
 
 import { hasNativeModule, IS_EXPO_GO } from './native-env';
-import { STORE_CONFIG } from './plan';
+import { MONETIZATION_ENABLED, STORE_CONFIG } from './plan';
 import { bannerUnitId } from './store-logic';
 
 /**
@@ -15,14 +15,17 @@ type AdsModule = typeof import('react-native-google-mobile-ads');
 
 const os = Platform.OS === 'ios' ? 'ios' : 'android';
 
-export const BANNER_UNIT_ID = bannerUnitId({
-  platform: Platform.OS,
-  isExpoGo: IS_EXPO_GO,
-  hasNativeModule: hasNativeModule('RNGoogleMobileAdsModule'),
-  isDev: __DEV__,
-  configured: STORE_CONFIG.admob.bannerUnitId[os],
-  testId: STORE_CONFIG.admob.testBannerUnitId[os],
-});
+// 수익화가 꺼져 있으면(무료 출시) AdMob을 불러오지 않아요. 동의 화면·ATT 알림도 안 떠요 (#110)
+export const BANNER_UNIT_ID = !MONETIZATION_ENABLED
+  ? null
+  : bannerUnitId({
+      platform: Platform.OS,
+      isExpoGo: IS_EXPO_GO,
+      hasNativeModule: hasNativeModule('RNGoogleMobileAdsModule'),
+      isDev: __DEV__,
+      configured: STORE_CONFIG.admob.bannerUnitId[os],
+      testId: STORE_CONFIG.admob.testBannerUnitId[os],
+    });
 
 let mod: AdsModule | null | undefined;
 

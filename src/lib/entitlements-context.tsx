@@ -9,7 +9,8 @@ import {
   type Entitlement,
   type PurchaseResult,
 } from './billing';
-import { FREE_LIMITS, monthKey, type ProductId } from './plan';
+import { planLimits } from './monetization';
+import { FREE_LIMITS, MONETIZATION_ENABLED, monthKey, type ProductId } from './plan';
 
 const KEY = 'stash/entitlements/v1';
 
@@ -29,6 +30,7 @@ type EntitlementsApi = {
   aiUsedThisMonth: number;
   /** 플러스면 Infinity */
   aiLimit: number;
+  /** 플러스거나 무료 출시 중(수익화 꺼짐)이면 Infinity */
   roomLimit: number;
   /**
    * AI 태그를 한 번 쓰려고 할 때 불러요. 쓸 수 있으면 1회 차감하고 true.
@@ -143,14 +145,15 @@ export function EntitlementsProvider({ children }: { children: React.ReactNode }
   const value = useMemo<EntitlementsApi>(() => {
     const plus = isPlusNow(state);
     const usage = normalize(state).aiUsage.count;
+    const limits = planLimits({ monetization: MONETIZATION_ENABLED, plus, free: FREE_LIMITS });
     return {
       ready,
       isPlus: plus,
       adFree: plus || state.adFree,
       plusUntil: plus ? state.plusUntil : null,
       aiUsedThisMonth: usage,
-      aiLimit: plus ? Infinity : FREE_LIMITS.aiTagsPerMonth,
-      roomLimit: plus ? Infinity : FREE_LIMITS.rooms,
+      aiLimit: limits.aiLimit,
+      roomLimit: limits.roomLimit,
       consumeAiTag,
       refundAiTag,
       syncAiUsage,

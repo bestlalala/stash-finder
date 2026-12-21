@@ -3,7 +3,7 @@ import { ActivityIndicator, View } from 'react-native';
 import { Text, TextInput } from '@/components/text';
 
 import { useRecords } from '@/lib/records-context';
-import { FREE_LIMITS } from '@/lib/plan';
+import { FREE_LIMITS, MONETIZATION_ENABLED } from '@/lib/plan';
 import { useAutoTag } from '@/lib/use-auto-tag';
 import type { StashRecord } from '@/lib/types';
 
@@ -38,7 +38,7 @@ export function AiStatusLine({ record }: { record: StashRecord }) {
       <UpsellNotice
         reason="ai"
         title="이번 달 AI 메모를 다 썼어요"
-        body={`무료는 한 달 ${FREE_LIMITS.aiTagsPerMonth}회예요. 태그는 직접 적어 주세요. 기록은 그대로 저장돼요.`}
+        body={`${MONETIZATION_ENABLED ? '무료는' : 'AI 메모는'} 한 달 ${FREE_LIMITS.aiTagsPerMonth}회예요. 태그는 직접 적어 주세요. 기록은 그대로 저장돼요.`}
       />
     );
   }

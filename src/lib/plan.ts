@@ -5,6 +5,7 @@
 import type { Language } from '@/i18n/languages';
 import { messagesFor } from '@/i18n/messages';
 import { legalUrl } from '@/lib/legal';
+import { monetizationEnabled } from '@/lib/monetization';
 
 export const FREE_LIMITS = {
   /** 무료 AI 자동 태그 (한 달) */
@@ -14,6 +15,14 @@ export const FREE_LIMITS = {
   /** 이만큼 기록이 쌓이기 전엔 광고를 안 보여요 (첫 경험 보호) */
   adsAfterRecords: 3,
 };
+
+/**
+ * 광고·결제·플러스 안내를 켤지 (#110). 무료 출시 중엔 꺼져 있어요.
+ * 켜려면 .env.local(개발)과 EAS 환경 변수(스토어 빌드)에 EXPO_PUBLIC_MONETIZATION=on.
+ * 꺼졌을 때 무엇이 달라지는지는 src/lib/monetization.ts.
+ */
+// EXPO_PUBLIC_ 값은 빌드 때 글자 그대로 바꿔 넣어서, process.env.이름 모양 그대로 써야 해요
+export const MONETIZATION_ENABLED = monetizationEnabled(process.env.EXPO_PUBLIC_MONETIZATION);
 
 export type ProductId = 'plus_monthly' | 'plus_yearly' | 'remove_ads';
 

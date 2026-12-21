@@ -1,4 +1,4 @@
-import { useLocalSearchParams } from 'expo-router';
+import { Redirect, useLocalSearchParams } from 'expo-router';
 import { openBrowserAsync } from 'expo-web-browser';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
@@ -12,7 +12,7 @@ import { BILLING_IS_MOCK } from '@/lib/billing';
 import { notify } from '@/lib/confirm';
 import { useEntitlements } from '@/lib/entitlements-context';
 import { goBack } from '@/lib/nav';
-import { FREE_LIMITS, LEGAL_URLS, PLUS_BENEFITS, PRODUCTS, type ProductId } from '@/lib/plan';
+import { FREE_LIMITS, LEGAL_URLS, MONETIZATION_ENABLED, PLUS_BENEFITS, PRODUCTS, type ProductId } from '@/lib/plan';
 import { makeStyles, useColors } from '@/theme/theme';
 
 const HEADLINES: Record<string, string> = {
@@ -20,8 +20,14 @@ const HEADLINES: Record<string, string> = {
   rooms: `방은 ${FREE_LIMITS.rooms}개까지 무료예요`,
 };
 
-/** 페이월: 플러스 구독 / 광고만 없애기 */
+/** 페이월. 무료 출시 중(수익화 꺼짐)엔 살 수 있는 게 없어서 홈으로 보내요 (#110) */
 export default function Plus() {
+  if (!MONETIZATION_ENABLED) return <Redirect href="/" />;
+  return <Paywall />;
+}
+
+/** 페이월: 플러스 구독 / 광고만 없애기 */
+function Paywall() {
   const C = useColors();
   const styles = useStyles();
   const s = useS();

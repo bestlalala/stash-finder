@@ -6,7 +6,7 @@ import { Text } from '@/components/text';
 
 import { adsModule, BANNER_UNIT_ID, startAds } from '@/lib/ads';
 import { useEntitlements } from '@/lib/entitlements-context';
-import { FREE_LIMITS } from '@/lib/plan';
+import { FREE_LIMITS, MONETIZATION_ENABLED } from '@/lib/plan';
 import { useRecords } from '@/lib/records-context';
 import { makeStyles } from '@/theme/theme';
 import { hit } from '@/theme/tokens';
@@ -23,7 +23,8 @@ import { hit } from '@/theme/tokens';
 export function AdSlot() {
   const { adFree, ready } = useEntitlements();
   const { records } = useRecords();
-  if (!ready || adFree) return null;
+  // 무료 출시 중엔 자체 광고도 안 보여요. 살 수 없는 '광고 없애기'를 권하면 안 돼요 (#110)
+  if (!MONETIZATION_ENABLED || !ready || adFree) return null;
   // 첫 경험은 광고 없이
   if (records.filter((r) => r.status === 'complete').length < FREE_LIMITS.adsAfterRecords) return null;
   return BANNER_UNIT_ID ? <AdMobBanner unitId={BANNER_UNIT_ID} /> : <HouseAd />;

@@ -1,7 +1,7 @@
 import { Platform } from 'react-native';
 
 import { hasNativeModule, IS_EXPO_GO } from './native-env';
-import { PRODUCTS, STORE_CONFIG, type ProductId } from './plan';
+import { MONETIZATION_ENABLED, PRODUCTS, STORE_CONFIG, type ProductId } from './plan';
 import {
   billingMode,
   entitlementFromCustomerInfo,
@@ -29,12 +29,13 @@ export type PurchaseResult = { ok: true; entitlement: Partial<Entitlement> } | P
 const API_KEY =
   Platform.OS === 'ios' ? STORE_CONFIG.revenueCat.apiKey.ios : Platform.OS === 'android' ? STORE_CONFIG.revenueCat.apiKey.android : '';
 
+// 수익화가 꺼져 있으면(무료 출시) 키가 있어도 RevenueCat을 시작하지 않아요 (#110)
 export const BILLING_MODE = billingMode({
   platform: Platform.OS,
   isExpoGo: IS_EXPO_GO,
   hasNativeModule: hasNativeModule('RNPurchases'),
   isDev: __DEV__,
-  apiKey: API_KEY,
+  apiKey: MONETIZATION_ENABLED ? API_KEY : '',
 });
 
 /** 개발용 모의 결제인지. 페이월에 "실제로 돈이 나가지 않아요"를 보여줘요 */
