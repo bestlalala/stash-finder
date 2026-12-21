@@ -86,6 +86,7 @@ export default function RootLayout() {
           <Stack.Screen name="help" />
           <Stack.Screen name="terms" />
           <Stack.Screen name="privacy" />
+          <Stack.Screen name="licenses" />
           <Stack.Screen name="onboarding" options={{ presentation: 'fullScreenModal', animation: 'fade', gestureEnabled: false }} />
         </Stack>
         <DialogHost />

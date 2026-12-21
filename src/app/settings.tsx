@@ -122,6 +122,7 @@ export default function Settings() {
           {LEGAL_URLS.privacy ? (
             <Button label="개인정보처리방침" variant="ghost" onPress={() => openBrowserAsync(LEGAL_URLS.privacy)} />
           ) : null}
+          <Button label="오픈소스 라이선스" variant="ghost" onPress={() => router.push('/licenses')} />
           {__DEV__ ? <Button label="(개발용) 무료 상태로 되돌리기" variant="danger" onPress={ent.resetForDev} /> : null}
         </View>
       </ScrollView>
