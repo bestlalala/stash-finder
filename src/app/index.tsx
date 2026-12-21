@@ -307,15 +307,19 @@ function MungSection({ hidden, onHide }: { hidden: Record<string, number>; onHid
     <Reflow key="mung" entering={enterFade} exiting={exitFade} layout={reflow} style={[styles.card, s.mungCard]}>
       <View style={s.mungRow}>
         <Mung size={98} mood={mood} />
-        <View style={s.bubbleWrap}>
-          <View style={s.bubbleTail} />
-          <View style={s.bubble}>
-            <View style={[s.mungBadge, { backgroundColor: badgeStyle.bg }]}>
-              <View style={[s.mungBadgeDot, { backgroundColor: badgeStyle.dot }]} />
-              <Text style={[s.mungBadgeText, { color: badgeStyle.fg }]}>{badge}</Text>
+        <View style={s.bubbleCol}>
+          <View style={s.bubbleWrap}>
+            <View style={s.bubbleTail} />
+            <View style={s.bubble}>
+              <View style={[s.mungBadge, { backgroundColor: badgeStyle.bg }]}>
+                <View style={[s.mungBadgeDot, { backgroundColor: badgeStyle.dot }]} />
+                <Text style={[s.mungBadgeText, { color: badgeStyle.fg }]}>{badge}</Text>
+              </View>
+              <Text style={s.bubbleText}>{line.text}</Text>
             </View>
-            <Text style={s.bubbleText}>{line.text}</Text>
           </View>
+          {/* 닫기만 있을 땐 말풍선 아래에 둬요. 따로 한 줄을 쓰면 뭉치 밑이 텅 비어 보여요 */}
+          {line.recordId ? null : <Button label="알겠어요" variant="neutral" onPress={() => later(line.id)} style={s.mungOk} />}
         </View>
       </View>
       {line.recordId ? (
@@ -326,11 +330,7 @@ function MungSection({ hidden, onHide }: { hidden: Record<string, number>; onHid
             onPress: () => router.push({ pathname: '/record/saved', params: { id: line.recordId! } }),
           }}
         />
-      ) : (
-        <PressScale accessibilityRole="button" accessibilityLabel="뭉치 말 닫기" onPress={() => later(line.id)} style={s.quietBtn}>
-          <Text style={s.quietText}>알겠어요</Text>
-        </PressScale>
-      )}
+      ) : null}
     </Reflow>
   );
 }
@@ -536,9 +536,11 @@ const useS = makeStyles((C) =>
   wantedChipText: { fontSize: 15, fontWeight: '600', color: C.text },
   quietBtn: { alignSelf: 'center', minHeight: 48, paddingHorizontal: 16, justifyContent: 'center' },
   quietText: { fontSize: 14, fontWeight: '600', color: C.muted, textDecorationLine: 'underline' },
-  mungCard: { paddingTop: 14, paddingLeft: 12, paddingRight: 16, overflow: 'visible' },
+  mungCard: { paddingTop: 14, paddingBottom: 14, paddingLeft: 12, paddingRight: 14, gap: 10, overflow: 'visible' },
+  mungOk: { alignSelf: 'flex-end', minHeight: 48, paddingHorizontal: 24 },
   mungRow: { flexDirection: 'row', alignItems: 'center', gap: 10, overflow: 'visible' },
-  bubbleWrap: { flex: 1, position: 'relative', justifyContent: 'center' },
+  bubbleCol: { flex: 1, gap: 8 },
+  bubbleWrap: { position: 'relative', justifyContent: 'center' },
   bubbleTail: {
     position: 'absolute',
     left: -5,
