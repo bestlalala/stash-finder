@@ -59,7 +59,9 @@
     "web": "expo start --web",
     "lint": "expo lint",
     "test": "node --experimental-strip-types --test \"src/**/*.test.ts\" \"supabase/**/*.test.ts\"",
-    "test:e2e": "expo export --platform web && playwright test"
+    "test:e2e": "expo export --platform web && playwright test",
+    "licenses": "node scripts/oss-licenses.mjs",
+    "licenses:check": "node scripts/oss-licenses.mjs --check"
   },
   "private": true
 }
