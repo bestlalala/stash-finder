@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/text';
 import { Button, Chip, Photo, SectionTitle, useStyles } from '@/components/ui';
 import { tapSuccess } from '@/lib/haptics';
-import { categoryLabel, guessPlaces, learnedRecord, similarNames, type PlaceGuess } from '@/lib/guess';
+import { categoryLabel, guessPlaces, learnedRecord, learnIntoBundle, ro, similarNames, type PlaceGuess } from '@/lib/guess';
 import { splitPlace } from '@/lib/place-text';
 import { useRecords } from '@/lib/records-context';
 import { relatedNames } from '@/lib/search';
@@ -16,7 +16,7 @@ import { type } from '@/theme/tokens';
 /**
  * 검색 결과가 0건일 때 막히지 않게 "혹시?"를 보여줘요. AI 없이 기기 안 기록만 봐요.
  * - 혹시 이 이름인가요? (오타·초성·동의어)
- * - 여기 있지 않을까요? (같은 종류가 모인 자리) → 맞으면 그 자리에 검색어로 기록해서 다음엔 바로 찾아요
+ * - 여기 있지 않을까요? (묶어 넣은 자리, 같은 종류가 모인 자리) → 맞으면 검색어를 기록해서 다음엔 바로 찾아요
  * - 꺼내 쓰고 아직 안 넣었어요 (같은 종류)
  */
 export function GuessSection({
@@ -27,12 +27,12 @@ export function GuessSection({
   query: string;
   /** 다른 이름으로 다시 찾기 */
   onSearch: (name: string) => void;
-  /** "여기 있었어요"로 새 기록을 만들었을 때 */
-  onLearned: (recordId: string) => void;
+  /** "여기 있었어요"로 기록했을 때. 그 기록과 알려 줄 한 줄 */
+  onLearned: (recordId: string, message: string) => void;
 }) {
   const s = useS();
   const styles = useStyles();
-  const { records, createRecord, removeWanted, wanted } = useRecords();
+  const { records, createRecord, updateRecord, removeWanted, wanted } = useRecords();
   // "아니에요"를 누른 자리. 이 검색 화면에서만 기억해요
   const [rejected, setRejected] = useState<string[]>([]);
 
@@ -41,13 +41,22 @@ export function GuessSection({
     return [...new Set([...similarNames(complete, query), ...relatedNames(query)])].slice(0, 6);
   }, [records, query]);
   const guesses = useMemo(() => guessPlaces(records, query, rejected), [records, query, rejected]);
-  const kind = guesses.categories[0] ? categoryLabel(guesses.categories[0]) : null;
+  const top = guesses.places[0];
+  const kind = top ? categoryLabel(top.categoryId) : null;
 
   function confirm(place: PlaceGuess) {
     tapSuccess();
-    const record = createRecord(learnedRecord(query, place));
     if (wanted.some((w) => w.query === query)) removeWanted(query);
-    onLearned(record.id);
+    const q = query.trim();
+    if (place.bundle) {
+      // 묶음 안에 있었으면 새 기록 대신 묶음에 이름을 더해요 ('수영용품'에 '물안경')
+      const name = place.bundle.tags[0] ?? '묶음';
+      updateRecord(place.bundle.id, learnIntoBundle(place.bundle, q));
+      onLearned(place.bundle.id, `✓ ‘${name}’에 ‘${q}’도 적어 뒀어요. 다음부터 바로 찾아요.`);
+      return;
+    }
+    const record = createRecord(learnedRecord(q, place));
+    onLearned(record.id, `✓ 여기 있다고 적어 뒀어요. 다음부터 ‘${q}’${ro(q)} 바로 찾아요.`);
   }
 
   return (
@@ -67,7 +76,7 @@ export function GuessSection({
         <View style={{ gap: 10 }}>
           <View style={{ gap: 4 }}>
             <SectionTitle>여기 있지 않을까요?</SectionTitle>
-            <Text style={s.sub}>{kind} 같은 물건을 모아 둔 곳이에요. 찾아보고 알려 주세요.</Text>
+            <Text style={s.sub}>{kind} 같은 물건을 넣어 둔 곳이에요. 찾아보고 알려 주세요.</Text>
           </View>
           {guesses.places.map((p) => (
             <PlaceCard

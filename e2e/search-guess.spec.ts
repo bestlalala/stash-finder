@@ -42,18 +42,41 @@ test('아니에요를 누르면 그 자리는 빠져요', async ({ page }) => {
   await expect(first).toBeVisible();
   await page.getByRole('button', { name: '아니에요' }).first().click();
   await expect(first).toHaveCount(0);
-  await expect(page.getByText('여름옷 1개 · 비치타월')).toBeVisible();
+  await expect(page.getByText('수영 용품 1개 · 비치타월')).toBeVisible();
 });
 
 test('여기 있었어요를 누르면 그 자리에 기록되고 다음엔 바로 찾아요', async ({ page }) => {
   await page.goto('/');
   await search(page, '수영복');
   await page.getByRole('button', { name: '여기 있었어요' }).first().click();
-  await expect(page.getByText(/다음부터 .수영복.로 바로 찾아요/)).toBeVisible();
+  await expect(page.getByText(/다음부터 .수영복.으로 바로 찾아요/)).toBeVisible();
   await expect(page.getByText('여기 있어요')).toBeVisible();
 
   await page.goto('/');
   await search(page, '수영복');
   await expect(page.getByText('여기 있어요')).toBeVisible();
   await expect(page.getByText('안방 › 서랍장', { exact: true }).filter({ visible: true }).first()).toBeVisible();
+});
+
+test.describe('묶어 넣은 기록', () => {
+  test('수영용품으로 묶어 넣었으면 물안경을 찾을 때 그 묶음을 먼저 알려주고, 맞으면 묶음에 이름을 더해요', async ({ browser }) => {
+    // 위 beforeEach와 다른 기록으로 시작하려고 새 페이지를 열어요
+    const page = await browser.newPage();
+    await seed(page, [
+      { id: 'w1', tags: ['래시가드'], location: '안방 › 서랍장 › 3단' },
+      { id: 'w2', tags: ['수영용품'], location: '베란다 › 선반 › 2칸' },
+      { id: 'w3', tags: ['충전기'], location: '거실 › TV장' },
+    ]);
+    await page.goto('/');
+    await search(page, '물안경');
+    await expect(page.getByText('‘수영용품’으로 묶어 넣었어요')).toBeVisible();
+    await page.getByRole('button', { name: '여기 있었어요' }).first().click();
+    await expect(page.getByText(/‘수영용품’에 ‘물안경’도 적어 뒀어요/)).toBeVisible();
+
+    await page.goto('/');
+    await search(page, '물안경');
+    await expect(page.getByText('여기 있어요')).toBeVisible();
+    await expect(page.getByText('2칸', { exact: true }).filter({ visible: true }).first()).toBeVisible();
+    await page.close();
+  });
 });

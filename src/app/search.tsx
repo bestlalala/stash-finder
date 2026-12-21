@@ -42,7 +42,7 @@ export default function Search() {
   // 꺼내 쓰던 걸 다시 넣고 돌아왔으면, 찾기 버튼 대신 다시 넣었다고 한 줄 보여줘요
   const [back, setBack] = useState<string | null>(null);
   // 0건일 때 '여기 있었어요'로 새로 기록한 것. 다음부터 바로 찾는다고 알려줘요
-  const [learned, setLearned] = useState<string | null>(null);
+  const [learned, setLearned] = useState<{ id: string; message: string } | null>(null);
   const topOut = top ? isTakenOut(top.record) : false;
   const seen = useRef<{ id: string; out: boolean } | null>(null);
   useEffect(() => {
@@ -146,7 +146,7 @@ export default function Search() {
               <Text style={s.emptyTitle}>‘{query}’ 기록이 아직 없어요</Text>
               <Text style={s.sub}>비슷한 이름과 같은 종류 물건이 있는 곳을 찾아봤어요.</Text>
             </View>
-            <GuessSection query={query} onSearch={run} onLearned={setLearned} />
+            <GuessSection query={query} onSearch={run} onLearned={(id, message) => setLearned({ id, message })} />
             {unnamed.length > 0 ? (
               <View style={styles.card}>
                 <View style={{ gap: 4 }}>
@@ -182,10 +182,10 @@ export default function Search() {
       {/* 찾았을 때 1차 행동은 엄지가 닿는 아래에 늘 보여요 */}
       {top ? (
         <View style={s.footer}>
-          {learned === top.record.id ? (
+          {learned?.id === top.record.id ? (
             <View>
               <Text style={s.done} accessibilityLiveRegion="polite">
-                ✓ 여기 있다고 적어 뒀어요. 다음부터 ‘{query}’로 바로 찾아요.
+                {learned.message}
               </Text>
               <Button label="홈으로" variant="primary" onPress={goBack} />
             </View>
