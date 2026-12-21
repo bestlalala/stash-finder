@@ -21,7 +21,7 @@ test('privacyDoc: AI 사진 전송과 맡기는 곳을 적어요 (#5)', () => {
   assert.match(text, /Anthropic/);
   assert.match(text, /Claude API/);
   assert.match(text, /Supabase/);
-  assert.match(text, /저장하지 않아요/);
+  assert.match(text, /저장하지 않습니다/);
 });
 
 test('termsDoc: 무료 AI 횟수를 넣어요', () => {
@@ -45,7 +45,7 @@ test('privacyDoc: 국외 이전마다 연락처·보유 기간과 거부 방법�
   for (const who of ['Anthropic PBC', 'Supabase Pte. Ltd.', '650 Industries']) assert.match(text, new RegExp(who));
   assert.match(text, /privacy@anthropic\.com/);
   assert.match(text, /privacy@supabase\.com/);
-  assert.match(text, /30일 안에 지워요/);
+  assert.match(text, /30일 이내에 삭제합니다/);
   assert.match(text, /거부하는 방법과 효과/);
 });
 
@@ -62,5 +62,12 @@ test('privacyDoc: 보호책임자·접근 권한·구제 기관·백업을 적�
 });
 
 test('privacyDoc: 무료 출시 중엔 광고·결제를 하지 않는다고 적어요', () => {
-  assert.match(JSON.stringify(privacyDoc()), /광고를 보여주지 않고, 결제도 받지 않아요/);
+  assert.match(JSON.stringify(privacyDoc()), /광고를 표시하지 않으며 결제도 받지 않습니다/);
+});
+
+test('약관·방침은 -합니다체로 써요 (해요체 문장이 없어요)', () => {
+  for (const doc of [privacyDoc(), termsDoc(30)]) {
+    const text = JSON.stringify(doc);
+    assert.doesNotMatch(text, /(어요|아요|해요|에요|예요|세요|게요)[.,"]/);
+  }
 });
