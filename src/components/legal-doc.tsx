@@ -46,7 +46,7 @@ function Block({ block }: { block: LegalBlock }) {
   const s = useS();
   if (typeof block === 'string') return <Text style={s.body}>{block}</Text>;
   return (
-    <View style={{ gap: space.s }}>
+    <View style={{ gap: space.xs }}>
       {block.map((item) => (
         <View key={item} style={s.bulletRow}>
           <Text style={s.body}>•</Text>
@@ -61,20 +61,21 @@ const useS = makeStyles((C) =>
   StyleSheet.create({
     scroll: { padding: space.screen, paddingTop: space.s, paddingBottom: 48 },
     // 웹 넓은 화면에서도 한 줄이 너무 길지 않게
-    page: { width: '100%', maxWidth: 680, alignSelf: 'center', gap: space.xl },
+    page: { width: '100%', maxWidth: 640, alignSelf: 'center', gap: space.l },
+    // 약관은 길게 읽는 글이라 화면 본문(17)보다 한 단계 작게, 줄간격도 촘촘하게 둬요
     intro: {
-      fontSize: 17,
-      lineHeight: 27,
+      fontSize: 15,
+      lineHeight: 22,
       color: C.text,
-      padding: 18,
-      borderRadius: radius.card,
+      padding: space.md,
+      borderRadius: radius.control,
       backgroundColor: C.surface,
       borderWidth: 1,
       borderColor: C.line,
     },
-    section: { gap: space.m },
-    title: { fontSize: 19, fontWeight: '700', color: C.text },
-    body: { fontSize: 17, lineHeight: 27, color: C.text },
-    bulletRow: { flexDirection: 'row', gap: space.s },
+    section: { gap: space.s },
+    title: { fontSize: 16, lineHeight: 22, fontWeight: '700', color: C.text },
+    body: { fontSize: 15, lineHeight: 22, color: C.text },
+    bulletRow: { flexDirection: 'row', gap: 6 },
   }),
 );
