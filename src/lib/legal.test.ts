@@ -39,3 +39,28 @@ test('문서마다 제목과 내용이 있고, 비어 있는 문의처는 안내
     if (!LEGAL_INFO.contact) assert.ok(last.includes(LEGAL_PLACEHOLDER));
   }
 });
+
+test('privacyDoc: 국외 이전마다 연락처·보유 기간과 거부 방법을 적어요 (#111)', () => {
+  const text = JSON.stringify(privacyDoc());
+  for (const who of ['Anthropic PBC', 'Supabase Pte. Ltd.', '650 Industries']) assert.match(text, new RegExp(who));
+  assert.match(text, /privacy@anthropic\.com/);
+  assert.match(text, /privacy@supabase\.com/);
+  assert.match(text, /30일 안에 지워요/);
+  assert.match(text, /거부하는 방법과 효과/);
+});
+
+test('privacyDoc: 보호책임자·접근 권한·구제 기관·백업을 적어요 (#111)', () => {
+  const doc = privacyDoc();
+  const text = JSON.stringify(doc);
+  assert.ok(doc.sections.some((s) => s.title.includes('개인정보 보호책임자')));
+  assert.match(text, /카메라 \(선택\)/);
+  assert.match(text, /사진 \(선택\)/);
+  assert.match(text, /1833-6972/);
+  assert.match(text, /백업 파일/);
+  assert.doesNotMatch(text, /백업 기능이 없어서/);
+  if (!LEGAL_INFO.privacyOfficer) assert.match(text, new RegExp(`성명: ${LEGAL_PLACEHOLDER}`));
+});
+
+test('privacyDoc: 무료 출시 중엔 광고·결제를 하지 않는다고 적어요', () => {
+  assert.match(JSON.stringify(privacyDoc()), /광고를 보여주지 않고, 결제도 받지 않아요/);
+});
