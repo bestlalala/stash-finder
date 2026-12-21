@@ -14,7 +14,7 @@ import { type AiPrefs, loadAiPrefs, saveAiPrefs } from '@/lib/ai-prefs';
 import { notify } from '@/lib/confirm';
 import { useEntitlements } from '@/lib/entitlements-context';
 import { usePlaces } from '@/lib/places-context';
-import { LEGAL_URLS } from '@/lib/plan';
+import { LEGAL_URLS, MONETIZATION_ENABLED } from '@/lib/plan';
 import { useRecords } from '@/lib/records-context';
 import { saveTextSize, type TextSize, useTextSize } from '@/lib/text-size';
 import { makeStyles, useColors } from '@/theme/theme';
@@ -58,23 +58,28 @@ export default function Settings() {
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }}>
       <ScreenHeader title="설정" />
       <ScrollView contentContainerStyle={{ padding: 20, paddingTop: 8, gap: 20 }}>
-        <View style={styles.card}>
-          <Text style={{ fontSize: 13, color: C.muted }}>지금 쓰는 요금제</Text>
-          <Text style={{ fontSize: 24, fontWeight: '700', color: C.text }}>{planName}</Text>
-          {ent.plusUntil ? <Text style={{ fontSize: 13, color: C.muted }}>{formatDate(ent.plusUntil)}까지</Text> : null}
-          {!ent.isPlus ? (
-            <Button label="플러스 알아보기" variant="primary" onPress={() => router.push('/plus')} />
-          ) : null}
-        </View>
+        {/* 무료 출시 중(수익화 꺼짐)엔 요금제가 하나뿐이라 카드를 숨겨요 (#110) */}
+        {MONETIZATION_ENABLED ? (
+          <View style={styles.card}>
+            <Text style={{ fontSize: 13, color: C.muted }}>지금 쓰는 요금제</Text>
+            <Text style={{ fontSize: 24, fontWeight: '700', color: C.text }}>{planName}</Text>
+            {ent.plusUntil ? <Text style={{ fontSize: 13, color: C.muted }}>{formatDate(ent.plusUntil)}까지</Text> : null}
+            {!ent.isPlus ? (
+              <Button label="플러스 알아보기" variant="primary" onPress={() => router.push('/plus')} />
+            ) : null}
+          </View>
+        ) : null}
 
         <View style={{ gap: 10 }}>
           <SectionTitle>이번 달 사용량</SectionTitle>
           <View style={styles.card}>
             <UsageRow label="AI 메모" used={ent.aiUsedThisMonth} limit={ent.aiLimit} unit="회" />
-            <UsageRow label="방" used={rooms.length} limit={ent.roomLimit} unit="개" />
+            {MONETIZATION_ENABLED ? <UsageRow label="방" used={rooms.length} limit={ent.roomLimit} unit="개" /> : null}
             <UsageRow label="기록" used={records.length} limit={Infinity} unit="건" />
           </View>
-          <Text style={{ fontSize: 12, color: C.muted }}>기록과 검색은 요금제와 상관없이 무제한이에요.</Text>
+          <Text style={{ fontSize: 12, color: C.muted }}>
+            {MONETIZATION_ENABLED ? '기록과 검색은 요금제와 상관없이 무제한이에요.' : '기록과 검색은 무제한이에요.'}
+          </Text>
         </View>
 
         <View style={{ gap: 10 }}>
@@ -116,7 +121,9 @@ export default function Settings() {
 
         <View style={{ gap: 8 }}>
           <Button label="도움말" variant="soft" onPress={() => router.push('/help')} />
-          <Button label="구매 복원" variant="soft" onPress={async () => notify((await ent.restore()) ? '구매 내역을 되찾았어요.' : '되찾을 구매 내역이 없어요.')} />
+          {MONETIZATION_ENABLED ? (
+            <Button label="구매 복원" variant="soft" onPress={async () => notify((await ent.restore()) ? '구매 내역을 되찾았어요.' : '되찾을 구매 내역이 없어요.')} />
+          ) : null}
           {adPrivacy && !ent.adFree ? <Button label="광고 개인정보 설정" variant="soft" onPress={showPrivacyOptions} /> : null}
           {LEGAL_URLS.terms ? <Button label="이용약관" variant="ghost" onPress={() => openBrowserAsync(LEGAL_URLS.terms)} /> : null}
           {LEGAL_URLS.privacy ? (
