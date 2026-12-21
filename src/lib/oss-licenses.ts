@@ -22,6 +22,13 @@ export type OssRow =
   | { kind: 'section'; key: string; title: string; count: number }
   | { kind: 'package'; key: string; pkg: OssPackage };
 
+/** 라이선스 화면 주소. 링크로 이 화면만 보러 온 사람에게 처음 안내(온보딩)를 띄우지 않아요 */
+export const LICENSES_PATH = '/licenses';
+
+export function isLicensesPath(pathname: string) {
+  return (pathname.replace(/\/+$/, '') || '/') === LICENSES_PATH;
+}
+
 export const packageKey = (p: Pick<OssPackage, 'name' | 'version'>) => `${p.name}@${p.version}`;
 
 /** 직접 쓰는 패키지를 먼저, 그다음 함께 들어간 패키지를 이름순으로 보여줘요 */

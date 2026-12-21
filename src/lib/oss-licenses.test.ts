@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
 import { buildLicenses, OUTPUT, serialize } from '../../scripts/oss-licenses.mjs';
-import { licenseRows, missingTextNote, reflowLicense, type OssLicenseData } from './oss-licenses.ts';
+import { isLicensesPath, licenseRows, missingTextNote, reflowLicense, type OssLicenseData } from './oss-licenses.ts';
 
 const committed = readFileSync(OUTPUT, 'utf8');
 const data = JSON.parse(committed) as OssLicenseData;
@@ -84,4 +84,12 @@ test('reflowLicense: 문단 안 줄바꿈은 붙이고 문단·목록·들여쓰
 test('reflowLicense: 글자는 공백만 바뀌고 빠지지 않아요', () => {
   const squash = (t: string) => t.replace(/\s+/g, '');
   for (const t of data.texts) assert.equal(squash(reflowLicense(t)), squash(t));
+});
+
+test('isLicensesPath: 라이선스 화면만 골라내요 (온보딩 예외)', () => {
+  assert.equal(isLicensesPath('/licenses'), true);
+  assert.equal(isLicensesPath('/licenses/'), true);
+  assert.equal(isLicensesPath('/'), false);
+  assert.equal(isLicensesPath('/settings'), false);
+  assert.equal(isLicensesPath('/licenses-old'), false);
 });

@@ -21,3 +21,11 @@ test('설정 → 오픈소스 라이선스에서 주요 패키지 원문을 펼�
   await react.click();
   await expect(react).toHaveAttribute('aria-expanded', 'false');
 });
+
+test('/licenses를 바로 열면 온보딩 없이 목록이 보여요', async ({ page }) => {
+  const res = await page.goto('/licenses');
+  expect(res?.status()).toBe(200);
+  await expect(page).toHaveURL(/\/licenses$/);
+  await expect(page.getByRole('button', { name: /^expo \d/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: '건너뛰기' })).toHaveCount(0);
+});
