@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { categoriesOf, guessPlaces, isBundleName, learnedRecord, learnIntoBundle, ro, similarNames, toChoseong, toJamo } from './guess.ts';
+import { FURNITURE } from './furniture.ts';
+import { CATEGORIES, categoriesOf, eul, guessPlaces, isBundleName, learnedRecord, learnIntoBundle, ro, similarNames, toChoseong, toJamo } from './guess.ts';
 import type { StashRecord } from './types.ts';
 
 let seq = 0;
@@ -124,7 +125,7 @@ test('guessPlaces: "아니에요"를 누른 자리는 빼요', () => {
 test('guessPlaces: 종류를 모르는 검색어나 아직 안 끝난 기록은 추측하지 않아요', () => {
   const records = [rec({ tags: ['래시가드'], location: '안방', status: 'pending_location' })];
   assert.deepEqual(guessPlaces(records, '수영복').places, []);
-  assert.deepEqual(guessPlaces(records, '알 수 없는 물건'), { categories: [], places: [], takenOut: [] });
+  assert.deepEqual(guessPlaces(records, '알 수 없는 물건').places, []);
 });
 
 test('learnedRecord: 확인한 자리에 검색어 이름으로 기록을 만들어요', () => {
@@ -194,4 +195,69 @@ test('learnIntoBundle: 묶음 기록에 찾은 물건 이름을 더해요 (중�
   const bundle = rec({ tags: ['수영용품', '튜브'] });
   assert.deepEqual(learnIntoBundle(bundle, ' 물안경 ', 7), { tags: ['수영용품', '튜브', '물안경'], confirmedAt: 7 });
   assert.deepEqual(learnIntoBundle(bundle, '튜브', 7).tags, ['수영용품', '튜브']);
+});
+
+test('수납 지식: 모든 종류의 수납장 모양 id가 실제 프리셋이고, 같이 두는 종류 id도 있어요', () => {
+  const presets = new Set(FURNITURE.map((f) => f.id));
+  const ids = new Set(CATEGORIES.map((c) => c.id));
+  for (const c of CATEGORIES) {
+    for (const p of c.presets ?? []) assert.ok(presets.has(p), `${c.id}: ${p}`);
+    for (const w of c.with ?? []) assert.ok(ids.has(w), `${c.id} with ${w}`);
+    for (const m of c.outMonths ?? []) assert.ok(m >= 1 && m <= 12);
+  }
+});
+
+test('categoriesOf: 간절기 옷·소모품·귀중품', () => {
+  assert.ok(categoriesOf('가디건').includes('between-season'));
+  assert.ok(categoriesOf('털장갑').includes('winter-clothes'));
+  assert.ok(categoriesOf('AA 건전지').includes('spares'));
+  assert.ok(categoriesOf('인감도장').includes('valuables'));
+});
+
+test('eul: 받침에 맞춰 을/를을 붙여요', () => {
+  assert.equal(eul('겨울옷'), '을');
+  assert.equal(eul('침구'), '를');
+  assert.equal(eul('서류'), '를');
+  assert.equal(eul('전자기기·케이블'), '을');
+});
+
+test('guessPlaces: 같은 종류가 없으면 같이 두는 종류가 모인 자리를 알려줘요', () => {
+  const records = [rec({ tags: ['리모컨'], location: '거실 › TV장 › 서랍' })];
+  const g = guessPlaces(records, '퓨즈');
+  assert.equal(g.places[0].kind, 'related');
+  assert.equal(g.places[0].reason, '리모컨 · 같이 두는 경우가 많아요');
+});
+
+test('guessPlaces: 기록이 없어도 보통 그 종류를 두는 우리 집 수납장을 알려줘요', () => {
+  const home = [
+    { id: 's1', name: '침대 밑 서랍', roomName: '안방', furniture: 'underbed' },
+    { id: 's2', name: '벙커', roomName: '아이방', furniture: null },
+    { id: 's3', name: '신발장', roomName: '현관', furniture: 'shoe' },
+  ];
+  const g = guessPlaces([], '털장갑', [], home);
+  assert.deepEqual(
+    g.places.map((p) => p.location),
+    ['안방 › 침대 밑 서랍', '아이방 › 벙커'],
+  );
+  assert.equal(g.places[0].kind, 'typical');
+  assert.equal(g.places[0].reason, '보통 겨울옷을 두는 곳이에요');
+  assert.equal(g.places[0].spotId, 's1');
+});
+
+test('guessPlaces: 기록으로 찾은 곳이 먼저고, 이미 나온 수납장은 보통 두는 곳에 다시 안 나와요', () => {
+  const home = [
+    { id: 's1', name: '침대 밑 서랍', roomName: '안방', furniture: 'underbed' },
+    { id: 's2', name: '벙커', roomName: '아이방', furniture: null },
+  ];
+  const records = [rec({ tags: ['목도리'], location: '아이방 › 벙커 › 2번 가방', spotId: 's2', cellId: null })];
+  const g = guessPlaces(records, '털장갑', [], home);
+  assert.deepEqual(g.places.map((p) => p.kind), ['same', 'typical']);
+  assert.equal(g.places[0].spotId, 's2');
+  assert.equal(g.places[1].spotId, 's1');
+});
+
+test('guessPlaces: 정리 팁과 보통 두는 곳 이름을 같이 줘요', () => {
+  const g = guessPlaces([], '롱패딩');
+  assert.match(g.tip ?? '', /압축팩/);
+  assert.deepEqual(g.usualPlaces, ['침대 밑', '벙커', '붙박이장']);
 });

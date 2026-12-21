@@ -5,8 +5,9 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/text';
 import { Button, Chip, Photo, SectionTitle, useStyles } from '@/components/ui';
 import { tapSuccess } from '@/lib/haptics';
-import { categoryLabel, guessPlaces, learnedRecord, learnIntoBundle, ro, similarNames, type PlaceGuess } from '@/lib/guess';
+import { categoryLabel, eul, guessPlaces, learnedRecord, learnIntoBundle, ro, similarNames, type HomeSpot, type PlaceGuess } from '@/lib/guess';
 import { splitPlace } from '@/lib/place-text';
+import { usePlaces } from '@/lib/places-context';
 import { useRecords } from '@/lib/records-context';
 import { relatedNames } from '@/lib/search';
 import { takenOutLabel } from '@/lib/take-out';
@@ -16,8 +17,10 @@ import { type } from '@/theme/tokens';
 /**
  * 검색 결과가 0건일 때 막히지 않게 "혹시?"를 보여줘요. AI 없이 기기 안 기록만 봐요.
  * - 혹시 이 이름인가요? (오타·초성·동의어)
- * - 여기 있지 않을까요? (묶어 넣은 자리, 같은 종류가 모인 자리) → 맞으면 검색어를 기록해서 다음엔 바로 찾아요
+ * - 여기 있지 않을까요? (묶어 넣은 자리, 같은 종류·같이 두는 종류가 모인 자리, 보통 그 종류를 두는 우리 집 수납장)
+ *   → 맞으면 검색어를 기록해서 다음엔 바로 찾아요
  * - 꺼내 쓰고 아직 안 넣었어요 (같은 종류)
+ * - 보통 두는 곳·정리 팁 (수납 지식, lib/guess.ts CATEGORIES)
  */
 export function GuessSection({
   query,
@@ -33,6 +36,7 @@ export function GuessSection({
   const s = useS();
   const styles = useStyles();
   const { records, createRecord, updateRecord, removeWanted, wanted } = useRecords();
+  const { rooms, spots } = usePlaces();
   // "아니에요"를 누른 자리. 이 검색 화면에서만 기억해요
   const [rejected, setRejected] = useState<string[]>([]);
 
@@ -40,9 +44,13 @@ export function GuessSection({
     const complete = records.filter((r) => r.status === 'complete');
     return [...new Set([...similarNames(complete, query), ...relatedNames(query)])].slice(0, 6);
   }, [records, query]);
-  const guesses = useMemo(() => guessPlaces(records, query, rejected), [records, query, rejected]);
-  const top = guesses.places[0];
-  const kind = top ? categoryLabel(top.categoryId) : null;
+  const home = useMemo<HomeSpot[]>(() => {
+    const roomName = new Map(rooms.map((r) => [r.id, r.name]));
+    return spots.map((sp) => ({ id: sp.id, name: sp.name, roomName: roomName.get(sp.roomId) ?? '', furniture: sp.furniture }));
+  }, [rooms, spots]);
+  const guesses = useMemo(() => guessPlaces(records, query, rejected, home), [records, query, rejected, home]);
+  const kind = guesses.categories[0] ? categoryLabel(guesses.categories[0]) : null;
+  const onlyTypical = guesses.places.length > 0 && guesses.places.every((p) => p.kind === 'typical');
 
   function confirm(place: PlaceGuess) {
     tapSuccess();
@@ -76,7 +84,11 @@ export function GuessSection({
         <View style={{ gap: 10 }}>
           <View style={{ gap: 4 }}>
             <SectionTitle>여기 있지 않을까요?</SectionTitle>
-            <Text style={s.sub}>{kind} 같은 물건을 넣어 둔 곳이에요. 찾아보고 알려 주세요.</Text>
+            <Text style={s.sub}>
+              {onlyTypical
+                ? `기록은 없지만 우리 집에서 ${kind}${eul(kind ?? '')} 보통 두는 곳이에요. 찾아보고 알려 주세요.`
+                : '넣어 둔 기록과 수납 습관으로 골라 봤어요. 찾아보고 알려 주세요.'}
+            </Text>
           </View>
           {guesses.places.map((p) => (
             <PlaceCard
@@ -86,6 +98,13 @@ export function GuessSection({
               onConfirm={() => confirm(p)}
             />
           ))}
+        </View>
+      ) : kind && guesses.usualPlaces.length > 0 ? (
+        <View style={{ gap: 4 }}>
+          <SectionTitle>보통 이런 곳에 둬요</SectionTitle>
+          <Text style={s.reason}>
+            {kind}{eul(kind)} 보통 {guesses.usualPlaces.join('·')}에 둬요.
+          </Text>
         </View>
       ) : null}
 
@@ -113,6 +132,13 @@ export function GuessSection({
               <Text style={s.chevron}>›</Text>
             </Pressable>
           ))}
+        </View>
+      ) : null}
+
+      {guesses.tip ? (
+        <View style={s.tip}>
+          <Text style={s.tipLabel}>정리 팁</Text>
+          <Text style={s.sub}>{guesses.tip}</Text>
         </View>
       ) : null}
     </View>
@@ -180,5 +206,7 @@ const useS = makeStyles((C) =>
       padding: 12,
     },
     rowTitle: { ...type.label, color: C.text },
+    tip: { gap: 2, backgroundColor: C.surface, borderRadius: 16, padding: 14 },
+    tipLabel: { ...type.label, color: C.text },
   }),
 );

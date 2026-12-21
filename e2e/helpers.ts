@@ -67,7 +67,7 @@ export async function recordFirstItem(page: Page, name: string) {
 type SeedRecord = { id: string; tags: string[]; location: string; memo?: string; takenOutAt?: number | null };
 
 /** 온보딩을 본 상태로, 기록을 미리 넣고 시작해요 (웹은 AsyncStorage가 localStorage예요) */
-export async function seed(page: Page, records: SeedRecord[]) {
+export async function seed(page: Page, records: SeedRecord[], places: { rooms: object[]; spots: object[] } | null = null) {
   const now = Date.now();
   const full = records.map((r) => ({
     itemPhotoUri: null,
@@ -82,6 +82,7 @@ export async function seed(page: Page, records: SeedRecord[]) {
     // 새로고침 때마다 다시 넣지 않게 처음 한 번만
     if (localStorage.getItem('stash/onboarded/v1')) return;
     localStorage.setItem('stash/onboarded/v1', '1');
-    localStorage.setItem('stash/records/v1', JSON.stringify(data));
-  }, full);
+    localStorage.setItem('stash/records/v1', JSON.stringify(data.records));
+    if (data.places) localStorage.setItem('stash/places/v1', JSON.stringify(data.places));
+  }, { records: full, places });
 }
