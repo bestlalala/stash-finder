@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/text';
 
@@ -17,6 +17,8 @@ const CARD_ROWS = 3;
 const ROW_H = hit.min + 4;
 const MORE_H = hit.min;
 const CARD_PAD = 10;
+/** 사진 아래 펼침에 머리 줄·줄 2개·'열기' 줄이 들어가는 높이. 이보다 좁으면 사진 안 카드로 보여줘요 */
+export const PIN_SHEET_MIN_H = 44 + ROW_H * 2 + MORE_H + 16;
 
 type Props = {
   spot: Spot;
@@ -46,9 +48,7 @@ type Props = {
 export function PinCard({ spot, records: all, x, y, gap, canvasW, canvasH, onPressRecord, onMoveRecord, onPressSpot, alwaysShowOpen, movedId }: Props) {
   const C = useColors();
   const s = useS();
-  // 옮긴 물건이 '외 N개'에 묻히지 않게 맨 위로 올려요
-  const moved = movedId ? all.find((r) => r.id === movedId) : undefined;
-  const records = moved ? [moved, ...all.filter((r) => r !== moved)] : all;
+  const { moved, records } = movedFirst(all, movedId);
   const cardW = Math.min(CARD_MAX_W, canvasW - 16);
   const left = Math.min(Math.max(8, x - cardW / 2), canvasW - cardW - 8);
   // 핀 위·아래 중 자리가 더 넓은 쪽으로 펼치고, 들어가는 만큼만 줄을 보여줘요 (홈의 작은 캔버스에서도 안 잘리게)
@@ -63,10 +63,6 @@ export function PinCard({ spot, records: all, x, y, gap, canvasW, canvasH, onPre
   rows = Math.max(n > 0 ? 1 : 0, rows);
   const shown = records.slice(0, rows);
   const more = n - shown.length;
-  const whereOf = (r: StashRecord) => {
-    const cell = r.cellId ? findCell(spot.furniture, r.cellId) : null;
-    return cell ? `${spot.name} › ${cell.label}` : spot.name;
-  };
   return (
     <View style={[s.card, { left, width: cardW }, below ? { top: y + gap } : { bottom: canvasH - y + gap }]}>
       {n === 0 ? (
@@ -75,35 +71,7 @@ export function PinCard({ spot, records: all, x, y, gap, canvasW, canvasH, onPre
         </View>
       ) : null}
       {shown.map((r) => (
-        <View key={r.id} style={[s.cardRowWrap, r === moved && s.movedRow]}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`${displayName(r) ?? '이름 없는 물건'}, ${r === moved ? '방금 옮겼어요, ' : ''}${whereOf(r)}, 기록 보기`}
-            onPress={() => onPressRecord(r)}
-            style={({ pressed }) => [s.cardRow, pressed && { backgroundColor: C.sunk }]}>
-            <Photo uri={photoOf(r)} size={44} />
-            <View style={{ flex: 1, gap: 1 }}>
-              <Text style={[s.cardName, !displayName(r) && { color: C.warnText }]} numberOfLines={1}>
-                {displayName(r) ?? '이름 없는 물건'}
-              </Text>
-              <Text style={s.cardSub} numberOfLines={1}>
-                {/* 색만으로 구분하지 않게 글자로도 적어요 */}
-                {r === moved ? <Text style={s.movedText}>✓ 방금 옮겼어요 · </Text> : null}
-                {whereOf(r)}
-              </Text>
-            </View>
-            {onMoveRecord ? null : <Text style={s.cardChevron}>›</Text>}
-          </Pressable>
-          {onMoveRecord ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`${displayName(r) ?? '이 물건'} 다른 곳으로 옮기기`}
-              onPress={() => onMoveRecord(r)}
-              style={({ pressed }) => [s.moveBtn, pressed && { backgroundColor: C.accentSoft }]}>
-              <Text style={s.moveText}>옮기기</Text>
-            </Pressable>
-          ) : null}
-        </View>
+        <RecordRow key={r.id} record={r} where={whereOf(spot, r)} moved={r === moved} onPress={onPressRecord} onMove={onMoveRecord} />
       ))}
       {more > 0 || alwaysShowOpen ? (
         <Pressable accessibilityRole="button" onPress={onPressSpot} style={({ pressed }) => [s.cardMore, pressed && { backgroundColor: C.sunk }]}>
@@ -113,6 +81,124 @@ export function PinCard({ spot, records: all, x, y, gap, canvasW, canvasH, onPre
           </Text>
         </Pressable>
       ) : null}
+    </View>
+  );
+}
+
+const whereOf = (spot: Spot, r: StashRecord) => {
+  const cell = r.cellId ? findCell(spot.furniture, r.cellId) : null;
+  return cell ? `${spot.name} › ${cell.label}` : spot.name;
+};
+
+/** 옮긴 물건이 '외 N개'에 묻히지 않게 맨 위로 올려요 */
+function movedFirst(all: StashRecord[], movedId?: string | null) {
+  const moved = movedId ? all.find((r) => r.id === movedId) : undefined;
+  return { moved, records: moved ? [moved, ...all.filter((r) => r !== moved)] : all };
+}
+
+/** 물건 한 줄: 누르면 기록 보기, 옆의 '옮기기'. 핀 카드와 사진 아래 펼침이 같이 써요 */
+function RecordRow({
+  record: r,
+  where,
+  moved,
+  onPress,
+  onMove,
+}: {
+  record: StashRecord;
+  where: string;
+  moved: boolean;
+  onPress: (r: StashRecord) => void;
+  onMove?: (r: StashRecord) => void;
+}) {
+  const C = useColors();
+  const s = useS();
+  return (
+    <View style={[s.cardRowWrap, moved && s.movedRow]}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${displayName(r) ?? '이름 없는 물건'}, ${moved ? '방금 옮겼어요, ' : ''}${where}, 기록 보기`}
+        onPress={() => onPress(r)}
+        style={({ pressed }) => [s.cardRow, pressed && { backgroundColor: C.sunk }]}>
+        <Photo uri={photoOf(r)} size={44} />
+        <View style={{ flex: 1, gap: 1 }}>
+          <Text style={[s.cardName, !displayName(r) && { color: C.warnText }]} numberOfLines={1}>
+            {displayName(r) ?? '이름 없는 물건'}
+          </Text>
+          <Text style={s.cardSub} numberOfLines={1}>
+            {/* 색만으로 구분하지 않게 글자로도 적어요 */}
+            {moved ? <Text style={s.movedText}>✓ 방금 옮겼어요 · </Text> : null}
+            {where}
+          </Text>
+        </View>
+        {onMove ? null : <Text style={s.cardChevron}>›</Text>}
+      </Pressable>
+      {onMove ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`${displayName(r) ?? '이 물건'} 다른 곳으로 옮기기`}
+          onPress={() => onMove(r)}
+          style={({ pressed }) => [s.moveBtn, pressed && { backgroundColor: C.accentSoft }]}>
+          <Text style={s.moveText}>옮기기</Text>
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
+/**
+ * 사진 아래 남는 자리에 펼치는 물건 목록 (사진 방 크게 보기). 사진 안 카드와 달리 줄 수를 줄이지 않고
+ * 그 자리 물건을 다 보여줘서, 급하게 찾을 때 수납장 화면까지 한 번 더 들어가지 않아도 돼요.
+ * 핀을 안 골랐으면 이 자리에 무엇이 펼쳐지는지 알려줘요.
+ */
+export function PinSheet({
+  spot,
+  records: all,
+  movedId,
+  onPressRecord,
+  onMoveRecord,
+  onPressSpot,
+  onClose,
+}: {
+  spot: Spot | null;
+  records: StashRecord[];
+  movedId?: string | null;
+  onPressRecord: (r: StashRecord) => void;
+  onMoveRecord?: (r: StashRecord) => void;
+  onPressSpot: () => void;
+  onClose: () => void;
+}) {
+  const s = useS();
+  if (!spot) {
+    return (
+      <View style={s.sheetHint}>
+        <Text style={s.cardEmptyText}>핀을 누르면 그 자리 물건이 여기에 펼쳐져요</Text>
+      </View>
+    );
+  }
+  const { moved, records } = movedFirst(all, movedId);
+  return (
+    <View style={s.sheet}>
+      <View style={s.sheetHead}>
+        <Text accessibilityRole="header" style={s.sheetTitle} numberOfLines={1}>
+          {spot.name} · 물건 {records.length}개
+        </Text>
+        <Pressable accessibilityRole="button" accessibilityLabel="물건 목록 닫기" onPress={onClose} style={s.sheetClose}>
+          <Text style={s.sheetCloseText}>✕</Text>
+        </Pressable>
+      </View>
+      <ScrollView contentContainerStyle={{ padding: 4, paddingTop: 0 }}>
+        {records.length === 0 ? (
+          <View style={s.cardEmpty}>
+            <Text style={s.cardEmptyText}>{spot.name}에 넣은 물건이 아직 없어요</Text>
+          </View>
+        ) : null}
+        {records.map((r) => (
+          <RecordRow key={r.id} record={r} where={whereOf(spot, r)} moved={r === moved} onPress={onPressRecord} onMove={onMoveRecord} />
+        ))}
+        <Pressable accessibilityRole="button" onPress={onPressSpot} style={({ pressed }) => [s.cardMore, pressed && s.pressed]}>
+          <Text style={s.cardMoreText}>{spot.name} 열기 ›</Text>
+        </Pressable>
+      </ScrollView>
     </View>
   );
 }
@@ -142,5 +228,12 @@ const useS = makeStyles((C) =>
     cardChevron: { fontSize: 20, color: C.muted, paddingHorizontal: 4 },
     cardMore: { minHeight: MORE_H, justifyContent: 'center', alignItems: 'center', borderRadius: 10 },
     cardMoreText: { fontSize: 13, fontWeight: '700', color: C.textSub },
+    pressed: { backgroundColor: C.sunk },
+    sheet: { flex: 1, marginTop: 10, borderRadius: 16, backgroundColor: C.surface, borderWidth: 1, borderColor: C.line, overflow: 'hidden' },
+    sheetHead: { flexDirection: 'row', alignItems: 'center', paddingLeft: 12, gap: 4 },
+    sheetTitle: { flex: 1, fontSize: 16, fontWeight: '800', color: C.text },
+    sheetClose: { width: hit.min, height: hit.min, alignItems: 'center', justifyContent: 'center' },
+    sheetCloseText: { fontSize: 18, color: C.textSub },
+    sheetHint: { flex: 1, alignItems: 'center', paddingTop: 16, paddingHorizontal: 12 },
   }),
 );
