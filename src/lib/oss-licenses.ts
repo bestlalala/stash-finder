@@ -80,7 +80,7 @@ export function reflowLicense(text: string): string {
 export const ASSET_CREDITS: { title: string; body: string }[] = [
   {
     title: '글꼴',
-    body: '따로 넣은 글꼴 파일 없이 기기의 기본 글꼴(iOS·Android·브라우저 시스템 글꼴)을 써요.',
+    body: '글자는 기기의 기본 글꼴로 보여요. Android 앱에는 아이콘용 Material Symbols 글꼴(Google, Apache-2.0)이 함께 들어가요. 원문은 아래 @expo-google-fonts/material-symbols에 있어요.',
   },
   {
     title: '앱 아이콘 · 시작 화면',
