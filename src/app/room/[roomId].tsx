@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { KeyboardScrollView } from '@/components/keyboard-scroll';
 import { PhotoViewer } from '@/components/photo-viewer';
 import { RoomLayoutView, useFixAutoLayout } from '@/components/room-layout-view';
+import { PIN_SHEET_MIN_H } from '@/components/pin-card';
 import { RoomPinView } from '@/components/room-pin-view';
 import { SpotNamer } from '@/components/spot-namer';
 import { Text } from '@/components/text';
@@ -217,6 +218,9 @@ function PhotoRoom({ room, contents }: { room: Room; contents: Record<string, Sp
   // 사진은 늘 4:3이라 화면 안에 다 들어오는 가장 큰 크기로 보여줘요
   const photoW = Math.min(area.w, (area.h * 4) / 3);
   const canEdit = !!room.photoUri;
+  // 세로 화면은 사진 아래가 비어요. 그 자리에 핀 물건을 다 펼쳐서, 사진 안 작은 카드(1~3줄)에 갇히지 않게 해요.
+  // 가로 화면처럼 아래 자리가 좁으면 예전처럼 사진 안 카드로 봐요
+  const sheetBelow = area.h - (photoW * 3) / 4 >= PIN_SHEET_MIN_H;
 
   const subtitle = draft
     ? '사진을 누르면 새 핀 자리가 옮겨져요'
@@ -260,10 +264,11 @@ function PhotoRoom({ room, contents }: { room: Room; contents: Record<string, Sp
       </View>
 
       <View
-        style={{ flex: 1, paddingHorizontal: 12, paddingVertical: 4, alignItems: 'center', justifyContent: 'center' }}
+        // 아래에 펼칠 자리가 있으면 사진을 위에 붙여요. 수정할 때도 같은 자리라 오갈 때 사진이 안 튀어요
+        style={{ flex: 1, paddingHorizontal: 12, paddingVertical: 4, alignItems: 'center', justifyContent: sheetBelow ? 'flex-start' : 'center' }}
         onLayout={(e) => setArea({ w: e.nativeEvent.layout.width - 24, h: e.nativeEvent.layout.height - 8 })}>
         {room.photoUri && photoW > 0 ? (
-          <View style={{ width: photoW }}>
+          <View style={[{ width: photoW }, sheetBelow && { flex: 1 }]}>
             {editing ? (
               <RoomPinView
                 room={room}
@@ -296,6 +301,7 @@ function PhotoRoom({ room, contents }: { room: Room; contents: Record<string, Sp
                 contentsOf={(id) => contents[id]}
                 onPressRecord={openRecord}
                 onMoveRecord={moveRecord}
+                sheetBelow={sheetBelow}
               />
             )}
           </View>

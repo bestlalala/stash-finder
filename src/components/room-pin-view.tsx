@@ -12,7 +12,7 @@ import type { Room, Spot, StashRecord } from '@/lib/types';
 
 import { hit, pinHalo, shadow } from '@/theme/tokens';
 
-import { PinCard } from './pin-card';
+import { PinCard, PinSheet } from './pin-card';
 import { Dropping, MOVED_DELAY } from './pin-drop';
 import { makeStyles, useColors } from '@/theme/theme';
 
@@ -45,6 +45,11 @@ type Props = {
   onMovePin?: (spotId: string, x: number, y: number) => void;
   /** 고른 핀 (수정 중). highlightId와 달리 떨어지는 움직임 없이 크게만 보여요 */
   selectedId?: string | null;
+  /**
+   * 물건 카드를 사진 안에 띄우지 않고 사진 아래에 펼쳐요 (크게 보기). 사진 아래 형제로 목록을 그리니
+   * 부모는 사진 아래에 남는 높이를 줘야 해요 (flex: 1인 세로 상자).
+   */
+  sheetBelow?: boolean;
 };
 
 const PIN = 30;
@@ -68,6 +73,7 @@ export function RoomPinView({
   onMoveRecord,
   onMovePin,
   selectedId,
+  sheetBelow,
 }: Props) {
   const C = useColors();
   const s = useS();
@@ -98,7 +104,23 @@ export function RoomPinView({
     }
   }
 
-  return (
+  const closeCard = () => showCard(null);
+  const pickRecord = (r: StashRecord) => {
+    showCard(null);
+    onPressRecord!(r);
+  };
+  const moveRecord = onMoveRecord
+    ? (r: StashRecord) => {
+        showCard(null);
+        onMoveRecord(r);
+      }
+    : undefined;
+  const openSpot = () => {
+    showCard(null);
+    if (opened) onPressSpot?.(opened);
+  };
+
+  const frame = (
     <View
       ref={frameRef}
       style={[s.frame, style]}
@@ -210,7 +232,7 @@ export function RoomPinView({
           })
         : null}
 
-      {opened ? (
+      {opened && !sheetBelow ? (
         <PinCard
           spot={opened}
           records={contentsOf!(opened.id)?.all ?? []}
@@ -221,22 +243,9 @@ export function RoomPinView({
           canvasH={size.h}
           alwaysShowOpen
           movedId={flash?.spotId === opened.id ? flash.recordId : null}
-          onPressRecord={(r) => {
-            showCard(null);
-            onPressRecord!(r);
-          }}
-          onMoveRecord={
-            onMoveRecord
-              ? (r) => {
-                  showCard(null);
-                  onMoveRecord(r);
-                }
-              : undefined
-          }
-          onPressSpot={() => {
-            showCard(null);
-            onPressSpot?.(opened);
-          }}
+          onPressRecord={pickRecord}
+          onMoveRecord={moveRecord}
+          onPressSpot={openSpot}
         />
       ) : null}
 
@@ -254,6 +263,22 @@ export function RoomPinView({
         </View>
       ) : null}
     </View>
+  );
+
+  if (!sheetBelow || !cardsOn) return frame;
+  return (
+    <>
+      {frame}
+      <PinSheet
+        spot={opened ?? null}
+        records={opened ? (contentsOf!(opened.id)?.all ?? []) : []}
+        movedId={opened && flash?.spotId === opened.id ? flash.recordId : null}
+        onPressRecord={pickRecord}
+        onMoveRecord={moveRecord}
+        onPressSpot={openSpot}
+        onClose={closeCard}
+      />
+    </>
   );
 }
 

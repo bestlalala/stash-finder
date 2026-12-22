@@ -433,6 +433,10 @@ function Piece({
   const total = contents?.total ?? 0;
   // 작게 그려지면 칸 이름은 빼요. 크게 키우면 칸 이름도 보여요
   const { compact } = frameOf(w, h);
+  // TV장처럼 낮은 수납장도 손가락이 잡는 자리는 48px 이상이 되게, 그림 둘레로 투명하게 넓혀요.
+  // hitSlop은 웹에서 안 먹고 PanResponder를 단 View에도 안 맞아서, 눌리는 상자 자체를 키우고 그림은 가운데 둬요
+  const padX = Math.max(0, (hit.min - w) / 2);
+  const padY = Math.max(0, (hit.min - h) / 2);
 
   return (
     <>
@@ -443,46 +447,48 @@ function Piece({
       accessibilityLabel={`${spot.name}${total ? `, ${total}건` : ''}${selected ? ', 선택됨' : ''}`}
       style={[
         s.piece,
-        { left: box.x * scale, top: box.y * scale, width: w, height: h },
+        { left: box.x * scale - padX, top: box.y * scale - padY, width: w + padX * 2, height: h + padY * 2 },
         selected && s.pieceSelected,
         dragging && s.pieceDragging,
       ]}>
-      <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-        {furniture ? (
-          <FurnitureView
-            furnitureId={furniture.id}
-            size={Math.max(w, h)}
-            width={w}
-            height={h}
-            compact={compact}
-            cellPhotos={photos}
-            cellCounts={pinsOn ? undefined : counts}
-          />
-        ) : (
-          <View style={s.plain}>
-            {total > 0 ? <View style={s.plainDot} /> : null}
-          </View>
-        )}
-      </View>
-      <View pointerEvents="none" style={s.nameTag}>
-        <View style={[s.nameChip, selected && { backgroundColor: C.accent, borderColor: C.accent }]}>
-          <Text style={[s.nameText, selected && { color: C.onAccent }]} numberOfLines={1}>
-            {spot.name}
-          </Text>
+      <View pointerEvents="box-none" style={[s.art, { left: padX, top: padY, width: w, height: h }, dragging && s.artDragging]}>
+        <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+          {furniture ? (
+            <FurnitureView
+              furnitureId={furniture.id}
+              size={Math.max(w, h)}
+              width={w}
+              height={h}
+              compact={compact}
+              cellPhotos={photos}
+              cellCounts={pinsOn ? undefined : counts}
+            />
+          ) : (
+            <View style={s.plain}>
+              {total > 0 ? <View style={s.plainDot} /> : null}
+            </View>
+          )}
         </View>
-      </View>
-      {editable && selected ? (
-        <View {...resizePan.panHandlers} accessibilityRole="adjustable" accessibilityLabel={`${spot.name} 크기 조절`} style={s.handleHit}>
-          <View style={s.handle}>
-            <FixedText style={s.handleGlyph}>⤡</FixedText>
+        <View pointerEvents="none" style={s.nameTag}>
+          <View style={[s.nameChip, selected && { backgroundColor: C.accent, borderColor: C.accent }]}>
+            <Text style={[s.nameText, selected && { color: C.onAccent }]} numberOfLines={1}>
+              {spot.name}
+            </Text>
           </View>
         </View>
-      ) : null}
-      {total > 0 ? (
-        <View pointerEvents="none" style={s.total}>
-          <Text style={s.totalText}>{total}건</Text>
-        </View>
-      ) : null}
+        {editable && selected ? (
+          <View {...resizePan.panHandlers} accessibilityRole="adjustable" accessibilityLabel={`${spot.name} 크기 조절`} style={s.handleHit}>
+            <View style={s.handle}>
+              <FixedText style={s.handleGlyph}>⤡</FixedText>
+            </View>
+          </View>
+        ) : null}
+        {total > 0 ? (
+          <View pointerEvents="none" style={s.total}>
+            <Text style={s.totalText}>{total}건</Text>
+          </View>
+        ) : null}
+      </View>
     </View>
     {/* 수납장(버튼) 안에 버튼을 넣을 수 없어서 옆에 따로 놓고 왼쪽 위 모서리에 맞춰요 */}
     {editable && selected && onDelete ? (
@@ -534,7 +540,10 @@ const useS = makeStyles((C) =>
     pinText: { color: C.onAccent, fontSize: 13, lineHeight: 15, fontWeight: '800' },
     piece: { position: 'absolute' },
     pieceSelected: { zIndex: 5 },
-    pieceDragging: { zIndex: 10, boxShadow: shadow.float },
+    pieceDragging: { zIndex: 10 },
+    // 눌리는 상자 안의 실제 그림 자리. 이름표·건수·크기 손잡이는 이 그림을 기준으로 붙어요
+    art: { position: 'absolute' },
+    artDragging: { boxShadow: shadow.float },
     plain: { flex: 1, borderWidth: 2, borderColor: C.stroke, borderRadius: 6, backgroundColor: C.cellDoor, alignItems: 'center', justifyContent: 'center' },
     plainDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: C.accent },
     nameTag: {

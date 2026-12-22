@@ -121,6 +121,8 @@ export default function PickSpot() {
               <FurnitureView
                 furnitureId={cellFor.furniture}
                 size={260}
+                // 고르는 화면이라 몇 번째 칸인지 세지 않게 칸 이름을 모두 써요. 물건 사진이 없어서 가릴 것도 없어요
+                labels="all"
                 selectedCellId={record.spotId === cellFor.id ? record.cellId : null}
                 onPressCell={(cell) => choose(cellFor, cell.id)}
               />
