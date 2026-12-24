@@ -1,11 +1,12 @@
 import { Image } from 'expo-image';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
-import Animated, { cubicBezier, useReducedMotion, type CSSStyle } from 'react-native-reanimated';
+import Animated, { useReducedMotion, type CSSStyle } from 'react-native-reanimated';
 
 import { Text, TextInput } from '@/components/text';
 
 import { makeStyles, useColors, type Colors } from '@/theme/theme';
+import { CSS_EASE_OUT } from '@/theme/easing';
 import { camera, hit, motion, radius, type } from '@/theme/tokens';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
@@ -55,7 +56,7 @@ const pressMotion: { base: CSSStyle; dim: ViewStyle } = {
     transform: [{ scale: 1 }],
     transitionProperty: ['transform', 'opacity', 'backgroundColor'],
     transitionDuration: motion.press,
-    transitionTimingFunction: cubicBezier(0.23, 1, 0.32, 1),
+    transitionTimingFunction: CSS_EASE_OUT,
   },
   dim: { opacity: 0.7 },
 };

@@ -15,6 +15,7 @@ import { useRecords } from '@/lib/records-context';
 import { displayName, timeAgo } from '@/lib/search';
 import { cellSummary, photoOf, spotContents } from '@/lib/stash-map';
 import { useColors } from '@/theme/theme';
+import { motion } from '@/theme/tokens';
 
 /** 수납장 하나: 칸마다 뭐가 들어 있는지 보고, 여기에 바로 넣을 물건을 찍어요 */
 export default function SpotDetail() {
@@ -97,7 +98,7 @@ export default function SpotDetail() {
               </View>
             ) : (
               list.map((r) => (
-                <Animated.View key={r.id} entering={FadeIn.duration(200)} exiting={FadeOut.duration(120)} layout={LinearTransition.duration(250)}>
+                <Animated.View key={r.id} entering={FadeIn.duration(motion.fade)} exiting={FadeOut.duration(motion.rowOut)} layout={LinearTransition.duration(motion.reflow)}>
                   <Pressable
                     accessibilityRole="button"
                     onPress={() => router.push({ pathname: '/record/saved', params: { id: r.id } })}
