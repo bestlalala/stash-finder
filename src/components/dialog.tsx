@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 
 import { Text } from '@/components/text';
 
@@ -7,6 +8,7 @@ import { makeStyles, useColors } from '@/theme/theme';
 import { camera, radius, type } from '@/theme/tokens';
 
 import { Button } from './ui';
+import { useLast, usePopup } from './use-popup';
 
 export type DialogAction<T> = {
   label: string;
@@ -56,26 +58,30 @@ export function DialogHost() {
   }, []);
 
   const current = queue[0];
+  const popup = usePopup(!!current);
+  // 닫히는 동안에도 글과 버튼이 남아서 배경과 함께 사라져요
+  const request = useLast(current);
   const close = (value: unknown) => {
-    current?.resolve(value);
+    if (!current) return;
+    current.resolve(value);
     setQueue((q) => q.slice(1));
   };
 
-  const actions = current?.actions ?? [];
+  const actions = request?.actions ?? [];
   // 두 개이고 이름이 짧으면 나란히 (빠져나가기 왼쪽, 주 버튼 오른쪽).
   // 세 개 이상이거나 이름이 길면 위아래로 놓고, 주 버튼을 위에 둬요 (글자가 두 줄로 꺾이지 않게)
   const row = actions.length <= 2 && actions.every((a) => a.label.length <= 6);
   const ordered = row ? actions : [...actions.filter((a) => a.kind !== 'cancel'), ...actions.filter((a) => a.kind === 'cancel')];
 
   return (
-    <Modal visible={!!current} transparent animationType="fade" onRequestClose={() => close(current?.dismissValue)}>
-      <View style={s.backdrop}>
+    <Modal {...popup.modal} onRequestClose={() => close(current?.dismissValue)}>
+      <Animated.View style={[s.backdrop, popup.fade]} {...popup.box}>
         <Pressable style={StyleSheet.absoluteFill} accessibilityLabel="닫기" onPress={() => close(current?.dismissValue)} />
-        {current ? (
-          <View style={s.card} accessibilityViewIsModal accessibilityRole="alert">
+        {request ? (
+          <Animated.View style={[s.card, popup.pop]} accessibilityViewIsModal accessibilityRole="alert">
             <View style={{ gap: 8 }}>
-              <Text style={s.title}>{current.title}</Text>
-              {current.message ? <Text style={s.message}>{current.message}</Text> : null}
+              <Text style={s.title}>{request.title}</Text>
+              {request.message ? <Text style={s.message}>{request.message}</Text> : null}
             </View>
             <View style={[{ gap: 8 }, row && { flexDirection: 'row' }]}>
               {ordered.map((a) => (
@@ -91,9 +97,9 @@ export function DialogHost() {
                 />
               ))}
             </View>
-          </View>
+          </Animated.View>
         ) : null}
-      </View>
+      </Animated.View>
     </Modal>
   );
 }
