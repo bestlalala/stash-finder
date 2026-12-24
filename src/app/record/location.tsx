@@ -11,13 +11,18 @@ import { goBack } from '@/lib/nav';
 import { persistPhoto } from '@/lib/photos';
 import { usePlaces } from '@/lib/places-context';
 import { newId, useRecords } from '@/lib/records-context';
+import { useLeaveDown } from '@/lib/task-screen';
 import { useAutoTag } from '@/lib/use-auto-tag';
 import { camera } from '@/theme/tokens';
 import { makeStyles } from '@/theme/theme';
 
-/** 기록 3/3: 어디에 넣었는지 찍기. id가 없으면 물건 찍기를 건너뛴 경우라 여기서 기록을 만들어요. */
+/**
+ * 기록 3/3: 어디에 넣었는지 찍기. id가 없으면 물건 찍기를 건너뛴 경우라 여기서 기록을 만들어요.
+ * start: 홈의 '이어서 찍기'처럼 이 화면부터 시작할 때. 화면이 아래에서 올라와요 (_layout.tsx)
+ */
 export default function LocationCapture() {
   const s = useS();
+  useLeaveDown();
   const params = useLocalSearchParams<{ id?: string; wanted?: string; spotId?: string; cellId?: string }>();
   const { records, recentPlaces, createRecord, updateRecord, deleteRecord, removeWanted } = useRecords();
   const autoTag = useAutoTag();

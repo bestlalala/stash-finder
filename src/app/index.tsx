@@ -167,7 +167,7 @@ export default function Home() {
               <Reflow key={r.id} entering={enter} exiting={exitFade} layout={reflow}>
                 <PressScale
                   accessibilityRole="button"
-                  onPress={() => router.push({ pathname: '/record/location', params: { id: r.id } })}
+                  onPress={() => router.push({ pathname: '/record/location', params: { id: r.id, start: '1' } })}
                   style={[s.banner, { backgroundColor: C.accentSoft }]}>
                   <Photo uri={r.itemPhotoUri} size={40} />
                   {/* "사진이 남아 있다(저장됐다)"로 읽히지 않게, 아직 안 한 일이라는 걸 문장으로 적어요 */}

@@ -12,6 +12,7 @@ import { ActionRow, Button, Photo, SectionTitle, TagEditor, useStyles } from '@/
 import { askLeaveRecord } from '@/lib/confirm';
 import { useRecords } from '@/lib/records-context';
 import { needsName } from '@/lib/search';
+import { useLeaveDown } from '@/lib/task-screen';
 import { useColors } from '@/theme/theme';
 import { hit } from '@/theme/tokens';
 
@@ -19,6 +20,7 @@ import { hit } from '@/theme/tokens';
 export default function Waiting() {
   const C = useColors();
   const styles = useStyles();
+  useLeaveDown();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { records, updateRecord, deleteRecord } = useRecords();
   const record = records.find((r) => r.id === id);

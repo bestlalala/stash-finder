@@ -17,6 +17,7 @@ import { confirmDelete } from '@/lib/confirm';
 import { goBack } from '@/lib/nav';
 import { useRecords } from '@/lib/records-context';
 import { displayName, needsName, timeAgo } from '@/lib/search';
+import { useLeaveDown } from '@/lib/task-screen';
 import { takenOutLabel } from '@/lib/take-out';
 import { useColors } from '@/theme/theme';
 import { hit } from '@/theme/tokens';
@@ -33,6 +34,8 @@ export default function Saved() {
   const { records, updateRecord, deleteRecord, confirmRecord } = useRecords();
   const record = records.find((r) => r.id === id);
   const justSaved = fresh === '1';
+  // 방금 저장했으면 작업이 끝난 거라 아래로 내려가고, 목록에서 열었으면 들어온 옆으로 돌아가요
+  useLeaveDown(justSaved);
   // AI가 보는 중이면 기다려요. 끝났는데도 이름이 없으면 적어 달라고 해요
   const askName = !!record && record.aiStatus !== 'pending' && needsName(record);
   // 이름 없이 저장한 기록을 열면 보기 화면 대신 바로 이름 적는 화면을 열어요. 이름이 없으면 검색에 안 나와서요
@@ -225,7 +228,7 @@ export default function Saved() {
             <Button
               label="위치 사진도 남기기"
               variant="soft"
-              onPress={() => router.push({ pathname: '/record/location', params: { id: record.id } })}
+              onPress={() => router.push({ pathname: '/record/location', params: { id: record.id, start: '1' } })}
             />
           ) : null}
           <View style={[styles.card, { flexDirection: 'row', alignItems: 'center', paddingVertical: 4, paddingLeft: 16, paddingRight: 4 }]}>
