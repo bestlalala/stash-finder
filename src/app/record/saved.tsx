@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { KeyboardScrollView } from '@/components/keyboard-scroll';
 
 import { Text } from '@/components/text';
@@ -13,7 +13,7 @@ import { MoreMenu } from '@/components/more-menu';
 import { PhotoViewer } from '@/components/photo-viewer';
 import { ScreenHeader } from '@/components/screen-header';
 import { Swap } from '@/components/swap';
-import { ActionRow, Button, Photo, SectionTitle, TagEditor, useStyles } from '@/components/ui';
+import { ActionRow, Button, Photo, PressScale, SectionTitle, TagEditor, useStyles } from '@/components/ui';
 import { confirmDelete } from '@/lib/confirm';
 import { goBack } from '@/lib/nav';
 import { useRecords } from '@/lib/records-context';
@@ -84,13 +84,14 @@ export default function Saved() {
             title={name ?? '이름 없음'}
             right={
               <View style={{ flexDirection: 'row' }}>
-                <Pressable
+                <PressScale
                   accessibilityRole="button"
                   accessibilityLabel="수정"
                   onPress={() => setEditing(true)}
+                  scaleTo={0.92}
                   style={{ width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' }}>
                   <Text style={{ fontSize: 22, color: C.text }}>✎</Text>
-                </Pressable>
+                </PressScale>
                 {menu}
               </View>
             }
@@ -113,22 +114,22 @@ export default function Saved() {
 
             <View style={{ flexDirection: 'row', gap: 10 }}>
               {record.itemPhotoUri ? (
-                <Pressable
+                <PressScale
                   accessibilityRole="button"
                   accessibilityLabel="물건 사진 크게 보기"
                   style={{ flex: 1 }}
                   onPress={() => setViewing({ uri: record.itemPhotoUri!, title: `${name ?? '물건'} · 물건 사진` })}>
                   <Photo uri={record.itemPhotoUri} label="물건" style={{ height: both ? 170 : 260 }} />
-                </Pressable>
+                </PressScale>
               ) : null}
               {record.locationPhotoUri ? (
-                <Pressable
+                <PressScale
                   accessibilityRole="button"
                   accessibilityLabel="위치 사진 크게 보기"
                   style={{ flex: 1 }}
                   onPress={() => setViewing({ uri: record.locationPhotoUri!, title: `${name ?? '물건'} · 위치 사진` })}>
                   <Photo uri={record.locationPhotoUri} label="위치" style={{ height: both ? 170 : 260 }} />
-                </Pressable>
+                </PressScale>
               ) : null}
             </View>
 

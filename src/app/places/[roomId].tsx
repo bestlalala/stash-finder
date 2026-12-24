@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import { KeyboardScrollView } from '@/components/keyboard-scroll';
 
 import { Text } from '@/components/text';
@@ -12,7 +12,7 @@ import { layoutBoxes, RoomLayoutView, useFixAutoLayout } from '@/components/room
 import { RoomPinView } from '@/components/room-pin-view';
 import { ScreenHeader } from '@/components/screen-header';
 import { SpotNamer } from '@/components/spot-namer';
-import { Button, SectionTitle, useStyles } from '@/components/ui';
+import { Button, PressScale, SectionTitle, useStyles } from '@/components/ui';
 import { askDeleteRoom, confirmDelete as confirm } from '@/lib/confirm';
 import { placeLabel } from '@/lib/furniture';
 import { roomMode, usePlaces } from '@/lib/places-context';
@@ -122,11 +122,11 @@ export default function RoomDetail() {
                   ? '끌어서 옮겨요. 다른 수납장이나 벽에 맞으면 선이 나타나고 딱 붙어요.'
                   : '+ 수납장으로 집에 있는 수납장을 놓아 보세요.'}
               </Text>
-              <Pressable
+              <PressScale
                 accessibilityRole="button"
                 accessibilityLabel="수납장 추가"
                 onPress={addSpotDraft}
-                style={({ pressed }) => [
+                style={(pressed) => [
                   {
                     minHeight: hit.min,
                     paddingHorizontal: 16,
@@ -137,18 +137,19 @@ export default function RoomDetail() {
                   },
                 ]}>
                 <Text style={{ fontSize: 15, fontWeight: '700', color: C.onAccent }}>+ 수납장</Text>
-              </Pressable>
+              </PressScale>
             </View>
             {editing && !nudgeOpen ? (
-              <Pressable
+              <PressScale
                 accessibilityRole="button"
                 onPress={() => setNudgeOpen(true)}
+                scaleTo={0.95}
                 style={{ minHeight: hit.min, alignSelf: 'flex-start', alignItems: 'center', flexDirection: 'row', gap: 6 }}>
                 <View style={{ width: 22, height: 22, borderRadius: 11, borderWidth: 1.5, borderColor: C.textSub, alignItems: 'center', justifyContent: 'center' }}>
                   <Text style={{ fontSize: 13, fontWeight: '800', color: C.textSub }}>?</Text>
                 </View>
                 <Text style={{ fontSize: 14, fontWeight: '600', color: C.textSub }}>끌기가 어려우세요? 버튼으로 옮기기</Text>
-              </Pressable>
+              </PressScale>
             ) : null}
             {editing && nudgeOpen ? (
               <NudgePad
@@ -240,7 +241,7 @@ export default function RoomDetail() {
           <View style={{ gap: 8 }}>
             <SectionTitle>핀 {spots.length}개</SectionTitle>
             {spots.map((sp, i) => (
-              <Pressable
+              <PressScale
                 key={sp.id}
                 accessibilityRole="button"
                 onPress={() => startEdit(sp)}
@@ -252,7 +253,7 @@ export default function RoomDetail() {
                     {sp.x === null ? '· 사진에 자리 없음' : `· 기록 ${usedCount(sp.id)}건`}
                   </Text>
                 </Text>
-              </Pressable>
+              </PressScale>
             ))}
           </View>
         ) : null}
@@ -298,7 +299,7 @@ function ModeSwitch({ drawing, onChange }: { drawing: boolean; onChange: (mode: 
   const option = (mode: 'drawing' | 'photo', label: string) => {
     const on = (mode === 'drawing') === drawing;
     return (
-      <Pressable
+      <PressScale
         accessibilityRole="radio"
         accessibilityState={{ checked: on }}
         // 웹은 radio의 선택 상태를 안 읽을 때가 있어서 이름에도 붙여요
@@ -318,7 +319,7 @@ function ModeSwitch({ drawing, onChange }: { drawing: boolean; onChange: (mode: 
         }}>
         {on ? <Text style={{ fontSize: 14, fontWeight: '800', color: C.accent }}>✓</Text> : null}
         <Text style={{ fontSize: 15, fontWeight: on ? '700' : '600', color: on ? C.text : C.textSub }}>{label}</Text>
-      </Pressable>
+      </PressScale>
     );
   };
   return (
@@ -350,38 +351,41 @@ function NudgePad({
   const styles = useStyles();
   const STEP = 16;
   const key = (label: string, name: string, dx: number, dy: number) => (
-    <Pressable
+    <PressScale
       accessibilityRole="button"
       accessibilityLabel={`${name}으로 조금 옮기기`}
       onPress={() => onNudge(dx, dy)}
-      style={({ pressed }) => [
+      scaleTo={0.92}
+      style={(pressed) => [
         { width: 52, height: 52, borderRadius: 14, backgroundColor: pressed ? C.accentSoft : C.sunk, alignItems: 'center', justifyContent: 'center' },
       ]}>
       <Text style={{ fontSize: 22, color: C.text }}>{label}</Text>
-    </Pressable>
+    </PressScale>
   );
   const sizeKey = (label: string, name: string, onPress: () => void) => (
-    <Pressable
+    <PressScale
       accessibilityRole="button"
       accessibilityLabel={`수납장 ${name}`}
       onPress={onPress}
-      style={({ pressed }) => [
+      scaleTo={0.92}
+      style={(pressed) => [
         { width: 52, height: 48, borderRadius: 14, backgroundColor: pressed ? C.accentSoft : C.sunk, alignItems: 'center', justifyContent: 'center' },
       ]}>
       <Text style={{ fontSize: 20, color: C.text }}>{label}</Text>
-    </Pressable>
+    </PressScale>
   );
   return (
     <View style={[styles.card, { gap: 4 }]}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <Text style={{ fontSize: 15, fontWeight: '700', color: C.text }}>위치와 크기</Text>
-        <Pressable
+        <PressScale
           accessibilityRole="button"
           accessibilityLabel="위치와 크기 버튼 접기"
           onPress={onClose}
+          scaleTo={0.95}
           style={{ minHeight: hit.min, paddingHorizontal: 8, justifyContent: 'center' }}>
           <Text style={{ fontSize: 14, fontWeight: '600', color: C.textSub }}>접기 ▴</Text>
-        </Pressable>
+        </PressScale>
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
       <View style={{ flex: 1, gap: 8 }}>
@@ -392,9 +396,9 @@ function NudgePad({
           {sizeKey('－', '작게', () => onScale(0.9))}
           {sizeKey('＋', '크게', () => onScale(1.1))}
           {resized ? (
-            <Pressable accessibilityRole="button" onPress={onResetSize} style={{ minHeight: hit.min, width: '100%', justifyContent: 'center' }}>
+            <PressScale accessibilityRole="button" onPress={onResetSize} scaleTo={0.95} style={{ minHeight: hit.min, width: '100%', justifyContent: 'center' }}>
               <Text style={{ fontSize: 13, fontWeight: '600', color: C.textSub }}>원래 크기로 ›</Text>
-            </Pressable>
+            </PressScale>
           ) : null}
         </View>
       </View>

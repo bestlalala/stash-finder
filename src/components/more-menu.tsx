@@ -8,6 +8,7 @@ import { makeStyles, useColors } from '@/theme/theme';
 import { hit, motion, shadow } from '@/theme/tokens';
 
 import { usePopup } from './use-popup';
+import { PressScale } from './ui';
 
 export type MenuItem = {
   label: string;
@@ -37,24 +38,32 @@ export function MoreMenu({ items, label = '더 보기' }: { items: MenuItem[]; l
   });
   return (
     <>
-      <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={() => { picked.current = null; setOpen(true); }} style={s.trigger}>
+      <PressScale
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        onPress={() => {
+          picked.current = null;
+          setOpen(true);
+        }}
+        scaleTo={0.92}
+        style={s.trigger}>
         <FixedText style={{ fontSize: 22, fontWeight: '800', color: C.text, lineHeight: 24 }}>⋯</FixedText>
-      </Pressable>
+      </PressScale>
       <Modal {...popup.modal} onRequestClose={() => setOpen(false)}>
         <Pressable style={StyleSheet.absoluteFill} accessibilityLabel="메뉴 닫기" onPress={() => setOpen(false)} />
         <Animated.View style={[s.menu, { top: insets.top + 52 }, popup.fade, popup.pop]} {...popup.box} accessibilityRole="menu">
           {items.map((item) => (
-            <Pressable
+            <PressScale
               key={item.label}
               accessibilityRole="menuitem"
               onPress={() => {
                 picked.current = item.onPress;
                 setOpen(false);
               }}
-              style={({ pressed }) => [s.item, pressed && { backgroundColor: C.sunk }]}>
+              style={(pressed) => [s.item, pressed && { backgroundColor: C.sunk }]}>
               {item.destructive ? <TrashIcon color={C.danger} /> : null}
               <Text style={[s.itemText, item.destructive && { color: C.danger }]}>{item.label}</Text>
-            </Pressable>
+            </PressScale>
           ))}
         </Animated.View>
       </Modal>

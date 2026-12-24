@@ -1,11 +1,11 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/text';
 
 import { CameraScreen } from '@/components/camera-screen';
-import { Chip, Photo, chipRowInset } from '@/components/ui';
+import { Chip, Photo, PressScale, chipRowInset } from '@/components/ui';
 import { askLeaveRecord } from '@/lib/confirm';
 import { goBack } from '@/lib/nav';
 import { persistPhoto } from '@/lib/photos';
@@ -110,7 +110,7 @@ export default function LocationCapture() {
       right={canSkipPhoto ? { label: '사진 없이 저장', onPress: saveWithoutLocationPhoto } : undefined}
       top={
         <View style={s.top}>
-          <Pressable
+          <PressScale
             accessibilityRole="button"
             accessibilityLabel="위치 고르기"
             disabled={!record}
@@ -121,9 +121,9 @@ export default function LocationCapture() {
               {record?.location || '아직 안 골랐어요'}
             </Text>
             <Text style={s.pickerAction}>{chosen ? '바꾸기 ›' : '고르기 ›'}</Text>
-          </Pressable>
+          </PressScale>
           {suggestion && record ? (
-            <Pressable
+            <PressScale
               accessibilityRole="button"
               accessibilityLabel={`지난번 넣은 곳 ${spotLabel(suggestion.spotId, suggestion.cellId)}, 여기로 정하기`}
               onPress={() =>
@@ -137,7 +137,7 @@ export default function LocationCapture() {
                 </Text>
               </View>
               <Text style={s.suggestAction}>여기예요</Text>
-            </Pressable>
+            </PressScale>
           ) : null}
           {chips.length > 0 && record ? (
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, ...chipRowInset }}>

@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import { KeyboardScrollView } from '@/components/keyboard-scroll';
 
 import { Text } from '@/components/text';
@@ -8,7 +8,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { AiStatusLine, MemoBox } from '@/components/memo-box';
 import { HelpButton } from '@/components/screen-header';
 import { StepBar } from '@/components/step-bar';
-import { ActionRow, Button, Photo, SectionTitle, TagEditor, useStyles } from '@/components/ui';
+import { ActionRow, Button, Photo, PressScale, SectionTitle, TagEditor, useStyles } from '@/components/ui';
 import { askLeaveRecord } from '@/lib/confirm';
 import { useRecords } from '@/lib/records-context';
 import { needsName } from '@/lib/search';
@@ -41,7 +41,7 @@ export default function Waiting() {
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }}>
       {/* 카메라 화면과 같은 머리: ✕ 닫기 · 단계 · 도움말. 취소는 ✕를 누른 뒤 고르게 해서 실수로 지우지 않게 해요 */}
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12, paddingVertical: 8 }}>
-        <Pressable
+        <PressScale
           accessibilityRole="button"
           accessibilityLabel="닫기"
           onPress={async () => {
@@ -50,9 +50,10 @@ export default function Waiting() {
             if (choice === 'discard') deleteRecord(record.id);
             router.dismissTo('/');
           }}
+          scaleTo={0.92}
           style={{ width: hit.min, height: hit.min, alignItems: 'center', justifyContent: 'center' }}>
           <Text style={{ fontSize: 20, color: C.text }}>✕</Text>
-        </Pressable>
+        </PressScale>
         <StepBar step={2} tone="paper" />
         <HelpButton topic="record" />
       </View>

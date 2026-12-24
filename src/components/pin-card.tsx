@@ -1,4 +1,4 @@
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/text';
 
@@ -9,7 +9,7 @@ import type { Spot, StashRecord } from '@/lib/types';
 import { makeStyles, useColors } from '@/theme/theme';
 import { hit, shadow } from '@/theme/tokens';
 
-import { Photo } from './ui';
+import { Photo, PressScale } from './ui';
 
 const CARD_MAX_W = 300;
 const CARD_ROWS = 3;
@@ -74,12 +74,12 @@ export function PinCard({ spot, records: all, x, y, gap, canvasW, canvasH, onPre
         <RecordRow key={r.id} record={r} where={whereOf(spot, r)} moved={r === moved} onPress={onPressRecord} onMove={onMoveRecord} />
       ))}
       {more > 0 || alwaysShowOpen ? (
-        <Pressable accessibilityRole="button" onPress={onPressSpot} style={({ pressed }) => [s.cardMore, pressed && { backgroundColor: C.sunk }]}>
+        <PressScale accessibilityRole="button" onPress={onPressSpot} style={(pressed) => [s.cardMore, pressed && { backgroundColor: C.sunk }]}>
           <Text style={s.cardMoreText}>
             {more > 0 ? `외 ${more}개 · ` : ''}
             {spot.name} 열기 ›
           </Text>
-        </Pressable>
+        </PressScale>
       ) : null}
     </View>
   );
@@ -114,11 +114,11 @@ function RecordRow({
   const s = useS();
   return (
     <View style={[s.cardRowWrap, moved && s.movedRow]}>
-      <Pressable
+      <PressScale
         accessibilityRole="button"
         accessibilityLabel={`${displayName(r) ?? '이름 없는 물건'}, ${moved ? '방금 옮겼어요, ' : ''}${where}, 기록 보기`}
         onPress={() => onPress(r)}
-        style={({ pressed }) => [s.cardRow, pressed && { backgroundColor: C.sunk }]}>
+        style={(pressed) => [s.cardRow, pressed && { backgroundColor: C.sunk }]}>
         <Photo uri={photoOf(r)} size={44} />
         <View style={{ flex: 1, gap: 1 }}>
           <Text style={[s.cardName, !displayName(r) && { color: C.warnText }]} numberOfLines={1}>
@@ -131,15 +131,15 @@ function RecordRow({
           </Text>
         </View>
         {onMove ? null : <Text style={s.cardChevron}>›</Text>}
-      </Pressable>
+      </PressScale>
       {onMove ? (
-        <Pressable
+        <PressScale
           accessibilityRole="button"
           accessibilityLabel={`${displayName(r) ?? '이 물건'} 다른 곳으로 옮기기`}
           onPress={() => onMove(r)}
-          style={({ pressed }) => [s.moveBtn, pressed && { backgroundColor: C.accentSoft }]}>
+          style={(pressed) => [s.moveBtn, pressed && { backgroundColor: C.accentSoft }]}>
           <Text style={s.moveText}>옮기기</Text>
-        </Pressable>
+        </PressScale>
       ) : null}
     </View>
   );
@@ -182,9 +182,9 @@ export function PinSheet({
         <Text accessibilityRole="header" style={s.sheetTitle} numberOfLines={1}>
           {spot.name} · 물건 {records.length}개
         </Text>
-        <Pressable accessibilityRole="button" accessibilityLabel="물건 목록 닫기" onPress={onClose} style={s.sheetClose}>
+        <PressScale accessibilityRole="button" accessibilityLabel="물건 목록 닫기" onPress={onClose} scaleTo={0.92} style={s.sheetClose}>
           <Text style={s.sheetCloseText}>✕</Text>
-        </Pressable>
+        </PressScale>
       </View>
       <ScrollView contentContainerStyle={{ padding: 4, paddingTop: 0 }}>
         {records.length === 0 ? (
@@ -195,9 +195,9 @@ export function PinSheet({
         {records.map((r) => (
           <RecordRow key={r.id} record={r} where={whereOf(spot, r)} moved={r === moved} onPress={onPressRecord} onMove={onMoveRecord} />
         ))}
-        <Pressable accessibilityRole="button" onPress={onPressSpot} style={({ pressed }) => [s.cardMore, pressed && s.pressed]}>
+        <PressScale accessibilityRole="button" onPress={onPressSpot} style={(pressed) => [s.cardMore, pressed && s.pressed]}>
           <Text style={s.cardMoreText}>{spot.name} 열기 ›</Text>
-        </Pressable>
+        </PressScale>
       </ScrollView>
     </View>
   );

@@ -8,6 +8,7 @@ import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { camera, hit, type } from '@/theme/tokens';
 
 import { useLast, usePopup } from './use-popup';
+import { PressScale } from './ui';
 
 type Props = {
   /** 크게 볼 사진. null이면 닫혀 있어요 */
@@ -36,9 +37,9 @@ export function PhotoViewer({ uri, title, onClose }: Props) {
               <Text style={s.title} numberOfLines={1}>
                 {name ?? ''}
               </Text>
-              <Pressable accessibilityRole="button" accessibilityLabel="크게 보기 닫기" onPress={onClose} style={s.close}>
+              <PressScale accessibilityRole="button" accessibilityLabel="크게 보기 닫기" onPress={onClose} scaleTo={0.92} style={s.close}>
                 <Text style={s.closeText}>✕</Text>
-              </Pressable>
+              </PressScale>
             </View>
             <Animated.View style={[{ flex: 1 }, popup.pop]}>
               <ScrollView

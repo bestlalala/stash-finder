@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 
 import { Text } from '@/components/text';
 import Animated, { FadeIn, FadeOut, LayoutAnimationConfig, LinearTransition } from 'react-native-reanimated';
@@ -8,7 +8,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { FurnitureView } from '@/components/furniture-view';
 import { ScreenHeader } from '@/components/screen-header';
-import { Button, Photo, SectionTitle, useStyles } from '@/components/ui';
+import { Button, Photo, PressScale, SectionTitle, useStyles } from '@/components/ui';
 import { findCell } from '@/lib/furniture';
 import { usePlaces } from '@/lib/places-context';
 import { useRecords } from '@/lib/records-context';
@@ -56,13 +56,14 @@ export default function SpotDetail() {
         title={spot.name}
         subtitle={room?.name}
         right={
-          <Pressable
+          <PressScale
             accessibilityRole="button"
             accessibilityLabel="수납장 고치기"
             onPress={() => router.push({ pathname: '/places/[roomId]', params: { roomId: spot.roomId, spotId: spot.id } })}
+            scaleTo={0.95}
             style={{ minHeight: 48, paddingHorizontal: 12, justifyContent: 'center' }}>
             <Text style={{ fontSize: 15, fontWeight: '600', color: C.textSub }}>고치기</Text>
-          </Pressable>
+          </PressScale>
         }
       />
       <ScrollView contentContainerStyle={{ padding: 20, paddingTop: 8, gap: 16 }}>
@@ -99,7 +100,7 @@ export default function SpotDetail() {
             ) : (
               list.map((r) => (
                 <Animated.View key={r.id} entering={FadeIn.duration(motion.fade)} exiting={FadeOut.duration(motion.rowOut)} layout={LinearTransition.duration(motion.reflow)}>
-                  <Pressable
+                  <PressScale
                     accessibilityRole="button"
                     onPress={() => router.push({ pathname: '/record/saved', params: { id: r.id } })}
                     style={[styles.card, { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12 }]}>
@@ -115,7 +116,7 @@ export default function SpotDetail() {
                       </Text>
                     </View>
                     <Text style={{ fontSize: 20, color: C.muted }}>›</Text>
-                  </Pressable>
+                  </PressScale>
                 </Animated.View>
               ))
             )}

@@ -164,7 +164,7 @@ export function Chip({
   const C = useColors();
   const styles = useStyles();
   return (
-    <Pressable
+    <PressScale
       accessibilityRole="button"
       // 고르는 칩은 버튼이라 웹에서 aria-selected를 안 읽어요. '선택됨'을 이름에 붙여요
       accessibilityLabel={onRemove ? `${label} 빼기` : `${label}${selected ? ', 선택됨' : ''}`}
@@ -179,7 +179,7 @@ export function Chip({
         {label}
         {onRemove ? '  ×' : ''}
       </Text>
-    </Pressable>
+    </PressScale>
   );
 }
 

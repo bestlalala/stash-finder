@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/text';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -8,7 +8,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { MapPin } from '@/components/onboarding-art';
 import { ScreenHeader } from '@/components/screen-header';
 import { ArtStrip, ArtTile, type ArtKey } from '@/components/step-art';
-import { Button, SectionTitle } from '@/components/ui';
+import { Button, PressScale, SectionTitle } from '@/components/ui';
 import { makeStyles, useColors } from '@/theme/theme';
 import { hit, radius } from '@/theme/tokens';
 
@@ -100,14 +100,14 @@ export default function Help() {
             const expanded = open === sec.id;
             return (
               <View key={sec.id} style={[s.item, expanded && s.itemOpen]}>
-                <Pressable
+                <PressScale
                   accessibilityRole="button"
                   aria-expanded={expanded}
                   onPress={() => setOpen(expanded ? null : sec.id)}
                   style={s.q}>
                   <Text style={s.qText}>{sec.q}</Text>
                   <Text style={[s.chev, expanded && { transform: [{ rotate: '90deg' }] }]}>›</Text>
-                </Pressable>
+                </PressScale>
                 {expanded ? (
                   <View style={s.answer}>
                     {sec.art ? <ArtStrip name={sec.art} /> : null}

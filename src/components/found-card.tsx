@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useReducedMotion } from 'react-native-reanimated';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/text';
 import { getFurniture } from '@/lib/furniture';
@@ -16,7 +16,7 @@ import { hit, motion, radius, type } from '@/theme/tokens';
 import { FurnitureView } from './furniture-view';
 import { PhotoViewer } from './photo-viewer';
 import { RoomPinView } from './room-pin-view';
-import { Photo } from './ui';
+import { Photo, PressScale } from './ui';
 
 /** 토마토색 물방울 핀. 앱 아이콘·방 사진 핀과 같은 모양 */
 export function PinMark({ size = 18 }: { size?: number }) {
@@ -168,7 +168,7 @@ export function FoundCard({ record, matchedTags = [] }: { record: StashRecord; m
       {tiles.length > 0 ? (
         <View style={{ flexDirection: 'row', gap: 10 }}>
           {tiles.map((t) => (
-            <Pressable
+            <PressScale
               key={t.kind}
               accessibilityRole="button"
               accessibilityLabel={`${t.title} 크게 보기`}
@@ -176,7 +176,7 @@ export function FoundCard({ record, matchedTags = [] }: { record: StashRecord; m
               style={{ flex: 1 }}>
               <Photo uri={t.uri} style={{ height: TILE_H }} />
               <Text style={s.caption}>{t.title}</Text>
-            </Pressable>
+            </PressScale>
           ))}
           {/* 사진이 하나뿐이어도 칸 크기는 같게 */}
           {tiles.length === 1 ? <View style={{ flex: 1 }} /> : null}
@@ -192,13 +192,14 @@ export function FoundCard({ record, matchedTags = [] }: { record: StashRecord; m
         </View>
       </View>
 
-      <Pressable
+      <PressScale
         accessibilityRole="button"
         aria-expanded={more}
         onPress={() => setMore((v) => !v)}
+        scaleTo={0.95}
         style={s.moreBtn}>
         <Text style={s.moreText}>{more ? '▾ 접기' : '▸ 메모·날짜 더 보기'}</Text>
-      </Pressable>
+      </PressScale>
       {more ? (
         <View style={{ gap: 6 }}>
           {record.memo.trim() ? <Text style={s.body}>메모 · {record.memo.trim()}</Text> : <Text style={s.sub}>메모 없음</Text>}

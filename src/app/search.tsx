@@ -1,6 +1,6 @@
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { Text, TextInput } from '@/components/text';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -9,7 +9,7 @@ import { FoundCard } from '@/components/found-card';
 import { FoundChoice, foundDoneText, type FoundOutcome } from '@/components/found-choice';
 import { GuessSection } from '@/components/guess-section';
 import { Swap } from '@/components/swap';
-import { ActionRow, Button, Photo, SectionTitle, useStyles } from '@/components/ui';
+import { ActionRow, Button, Photo, PressScale, SectionTitle, useStyles } from '@/components/ui';
 import { tapSuccess } from '@/lib/haptics';
 import { goBack } from '@/lib/nav';
 import { useRecords } from '@/lib/records-context';
@@ -111,9 +111,9 @@ export default function Search() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }}>
       <View style={s.header}>
-        <Pressable accessibilityRole="button" accessibilityLabel="뒤로" onPress={goBack} style={s.back}>
+        <PressScale accessibilityRole="button" accessibilityLabel="뒤로" onPress={goBack} scaleTo={0.92} style={s.back}>
           <Text style={{ fontSize: 26, color: C.text }}>‹</Text>
-        </Pressable>
+        </PressScale>
         <TextInput
           value={input}
           onChangeText={setInput}
@@ -135,7 +135,7 @@ export default function Search() {
               <View style={{ gap: 8 }}>
                 <SectionTitle>다른 결과 {others.length}건</SectionTitle>
                 {others.map((h) => (
-                  <Pressable
+                  <PressScale
                     key={h.record.id}
                     accessibilityRole="button"
                     onPress={() => router.push({ pathname: '/record/saved', params: { id: h.record.id } })}
@@ -153,7 +153,7 @@ export default function Search() {
                       <AgeLine ts={lastSeen(h.record)} stale={isStale(h.record)} />
                     </View>
                     <Text style={{ fontSize: 20, color: C.muted }}>›</Text>
-                  </Pressable>
+                  </PressScale>
                 ))}
               </View>
             ) : null}
@@ -173,7 +173,7 @@ export default function Search() {
                 </View>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
                   {unnamed.map((r) => (
-                    <Pressable
+                    <PressScale
                       key={r.id}
                       accessibilityRole="button"
                       accessibilityLabel={`이름 없는 기록 · ${r.location || '위치 미정'}`}
@@ -183,7 +183,7 @@ export default function Search() {
                       <Text style={s.sub} numberOfLines={2}>
                         {r.location || '위치 미정'}
                       </Text>
-                    </Pressable>
+                    </PressScale>
                   ))}
                 </ScrollView>
               </View>

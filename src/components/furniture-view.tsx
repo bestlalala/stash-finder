@@ -17,7 +17,7 @@ import { makeStyles, useColors } from '@/theme/theme';
 import { motion, shadow } from '@/theme/tokens';
 
 import { DropPin } from './pin-drop';
-import { photoTransition } from './ui';
+import { PressScale, photoTransition } from './ui';
 
 // 그리기 규칙(디자인 캔버스 '수납장 일러스트'): 몸통 2px · 칸 1.5px 선, 서랍/선반/문 색 3종, 그림자·나뭇결 없음 — 선은 C.stroke
 // 열리는 그림(openCellId)일 때만 움직여요: 서랍은 앞으로 빠지고, 문은 경첩 쪽으로 돌아 열리고, 선반은 안쪽만 보여요.
@@ -434,7 +434,7 @@ function PickerTile({
   const C = useColors();
   const s = useS();
   return (
-    <Pressable
+    <PressScale
       onLayout={(e) => onLayoutX?.(e.nativeEvent.layout.x)}
       accessibilityRole="button"
       accessibilityLabel={`${label}${selected ? ', 선택됨' : ''}`}
@@ -444,7 +444,7 @@ function PickerTile({
       <Text style={[s.tileLabel, selected && { color: C.accentPressed, fontWeight: '700' }]} numberOfLines={2}>
         {label}
       </Text>
-    </Pressable>
+    </PressScale>
   );
 }
 
