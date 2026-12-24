@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
 import { Text } from '@/components/text';
@@ -14,7 +14,7 @@ import { hit, type } from '@/theme/tokens';
 
 import { PinMark } from './found-card';
 import { useDrop } from './pin-drop';
-import { ActionRow } from './ui';
+import { ActionRow, PressScale } from './ui';
 
 /** took: 꺼내 감 · left: 그대로 둠 · moved: 다른 곳에 있어서 위치를 고르러 감 */
 export type FoundOutcome = 'took' | 'left' | 'moved';
@@ -68,9 +68,9 @@ export function FoundChoice({ record, onDone }: { record: StashRecord; onDone: (
         primary={{ label: '꺼내 가요', onPress: takeOut }}
       />
       {record.location ? (
-        <Pressable accessibilityRole="button" onPress={pickPlace} style={s.quiet}>
+        <PressScale accessibilityRole="button" onPress={pickPlace} scaleTo={0.95} style={s.quiet}>
           <Text style={s.quietText}>다른 곳에 있었어요 · 거기 둘게요</Text>
-        </Pressable>
+        </PressScale>
       ) : null}
     </View>
   );

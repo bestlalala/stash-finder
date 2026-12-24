@@ -2,7 +2,6 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import {
-  Easing,
   FadeIn,
   FadeInDown,
   FadeOut,
@@ -30,7 +29,8 @@ import { loadMungHidden, saveMungHidden } from '@/lib/storage';
 import { takenOutLabel } from '@/lib/take-out';
 import type { StashRecord, WantedItem } from '@/lib/types';
 import { SNOOZE_MS, visibleWanted } from '@/lib/wanted';
-import { hit, shadow } from '@/theme/tokens';
+import { EASE_IN_OUT, EASE_OUT } from '@/theme/easing';
+import { hit, motion, shadow } from '@/theme/tokens';
 import { makeStyles, useColors } from '@/theme/theme';
 
 const EXAMPLES = ['계절옷 · 이불', '선풍기 · 전기장판', '캠핑 · 여행용품', '명절 · 연말 장식', '보증서 · 서류', '여분 부품 · 공구'];
@@ -43,12 +43,10 @@ const EXAMPLES = ['계절옷 · 이불', '선풍기 · 전기장판', '캠핑 ·
  * - 그 밑에 있던 것들은 빈자리로 미끄러져 올라와요. 툭 끊겨 점프하지 않게요.
  * 동작 줄이기가 켜져 있으면 움직임은 빼고 흐려지고 나타나는 것만 남겨요.
  */
-const EASE_OUT = Easing.bezier(0.23, 1, 0.32, 1);
-const EASE_IN_OUT = Easing.bezier(0.77, 0, 0.175, 1);
-const enterRise = FadeInDown.duration(250).easing(EASE_OUT).withInitialValues({ opacity: 0, transform: [{ translateY: 12 }] });
-const enterFade = FadeIn.duration(200).reduceMotion(ReduceMotion.Never);
-const exitFade = FadeOut.duration(150).reduceMotion(ReduceMotion.Never);
-const reflow = LinearTransition.duration(250).easing(EASE_IN_OUT);
+const enterRise = FadeInDown.duration(motion.rise.duration).easing(EASE_OUT).withInitialValues({ opacity: 0, transform: [{ translateY: motion.rise.distance }] });
+const enterFade = FadeIn.duration(motion.fade).reduceMotion(ReduceMotion.Never);
+const exitFade = FadeOut.duration(motion.fadeOut).reduceMotion(ReduceMotion.Never);
+const reflow = LinearTransition.duration(motion.reflow).easing(EASE_IN_OUT);
 
 function useEnter() {
   return useReducedMotion() ? enterFade : enterRise;
@@ -169,7 +167,7 @@ export default function Home() {
               <Reflow key={r.id} entering={enter} exiting={exitFade} layout={reflow}>
                 <PressScale
                   accessibilityRole="button"
-                  onPress={() => router.push({ pathname: '/record/location', params: { id: r.id } })}
+                  onPress={() => router.push({ pathname: '/record/location', params: { id: r.id, start: '1' } })}
                   style={[s.banner, { backgroundColor: C.accentSoft }]}>
                   <Photo uri={r.itemPhotoUri} size={40} />
                   {/* "사진이 남아 있다(저장됐다)"로 읽히지 않게, 아직 안 한 일이라는 걸 문장으로 적어요 */}

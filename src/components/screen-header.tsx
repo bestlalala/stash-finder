@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/text';
 
@@ -7,6 +7,7 @@ import { router } from 'expo-router';
 import { goBack } from '@/lib/nav';
 import { makeStyles, useColors } from '@/theme/theme';
 import { hit } from '@/theme/tokens';
+import { PressScale } from './ui';
 
 
 
@@ -26,9 +27,9 @@ export function ScreenHeader({
   const s = useS();
   return (
     <View style={s.header}>
-      <Pressable accessibilityRole="button" accessibilityLabel="뒤로" onPress={onBack ?? goBack} style={s.back}>
+      <PressScale accessibilityRole="button" accessibilityLabel="뒤로" onPress={onBack ?? goBack} scaleTo={0.92} style={s.back}>
         <Text style={{ fontSize: 26, color: C.text }}>‹</Text>
-      </Pressable>
+      </PressScale>
       <View style={{ flex: 1 }}>
         <Text style={s.title} numberOfLines={1}>
           {title}
@@ -44,15 +45,16 @@ export function ScreenHeader({
 export function HelpButton({ topic }: { topic?: string }) {
   const s = useS();
   return (
-    <Pressable
+    <PressScale
       accessibilityRole="button"
       accessibilityLabel="도움말"
       onPress={() => router.push({ pathname: '/help', params: topic ? { topic } : {} })}
+      scaleTo={0.92}
       style={s.back}>
       <View style={s.help}>
         <Text style={s.helpText}>?</Text>
       </View>
-    </Pressable>
+    </PressScale>
   );
 }
 

@@ -102,19 +102,42 @@ export const shadow = {
 /** 고른 핀 둘레 (색 + 크기 + 이름표로 같이 표시) */
 export const pinHalo = '0 0 0 6px rgba(226,80,42,0.28)';
 
-/** ms. 모션 줄이기 설정이면 fade만 쓴다. */
+/**
+ * 모션. 시간은 ms. 화면 전환은 여기 없어요 (네이티브 기본값을 따라요. 규칙은 src/app/_layout.tsx).
+ * - 등장·퇴장은 easeOut, 화면 안에서 자리를 옮기는 건 easeInOut. ease-in은 쓰지 않는다.
+ * - 튕김(스프링)은 핀·수납장·뭉치에만.
+ * - 동작 줄이기면 이동·크기 변화는 빼고 짧은 페이드만 남긴다.
+ * 곡선은 src/theme/easing.ts의 EASE_OUT / EASE_IN_OUT으로 쓴다.
+ */
 export const motion = {
+  easeOut: [0.23, 1, 0.32, 1] as const,
+  easeInOut: [0.77, 0, 0.175, 1] as const,
+  /** 누름 반응 */
   press: 120,
+  /** 화면 안에서 새 내용이 나타날 때 */
   fade: 200,
-  pinDrop: 300,
-  reveal: 350,
-  easing: [0.2, 0.8, 0.2, 1] as const,
+  /** 화면 안에서 사라질 때 (등장보다 짧게) */
+  fadeOut: 150,
+  /** 사진이 늦게 읽혔을 때 나타나기. 이미 메모리에 있으면 바로 보여요 */
+  photo: 150,
+  /** 팝업: 투명도 + 크기. 뜨는 것보다 닫히는 게 짧아요 */
+  popup: { in: 220, out: 150, scale: 0.96, menuScale: 0.95 },
+  /** 목록 줄이 걸러져 사라질 때 */
+  rowOut: 120,
+  /** 홈에 새로 생긴 카드가 떠오르는 시간과 거리(px) */
+  rise: { duration: 250, distance: 12 },
+  /** 빈자리로 미끄러져 들어오기 */
+  reflow: 250,
   /** 칸 열기·닫기 스프링 (지각 시간 ms, 1보다 작으면 한 번 살짝 튀어요) */
   open: { duration: 380, dampingRatio: 0.78 },
   /** 핀이 떨어져 꽂히는 스프링 */
   drop: { duration: 420, dampingRatio: 0.55 },
-  /** 칸 안 사진이 하나씩 올라오는 간격 */
-  stagger: 60,
+  /** 뭉치 전용 스프링: 콩 뛰기 / 제자리로 / 머리 위 핀 */
+  mung: {
+    bounce: { duration: 480, dampingRatio: 0.56 },
+    settle: { duration: 400, dampingRatio: 0.78 },
+    pin: { duration: 520, dampingRatio: 0.52 },
+  },
 } as const;
 
 /**

@@ -1,6 +1,6 @@
 import { router, Stack, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { KeyboardScrollView } from '@/components/keyboard-scroll';
@@ -10,7 +10,7 @@ import { PIN_SHEET_MIN_H } from '@/components/pin-card';
 import { RoomPinView } from '@/components/room-pin-view';
 import { SpotNamer } from '@/components/spot-namer';
 import { Text } from '@/components/text';
-import { Button, Chip, chipRowInset } from '@/components/ui';
+import { Button, Chip, PressScale, chipRowInset } from '@/components/ui';
 import { useJustMoved } from '@/lib/moved';
 import { goBack } from '@/lib/nav';
 import { roomMode, usePlaces } from '@/lib/places-context';
@@ -103,9 +103,9 @@ export default function RoomCanvas() {
       {/* 수정 중엔 왼쪽 끝에서 끌어도 뒤로 가지 않게 해요 (수납장·핀을 끌다가 화면이 닫히지 않게) */}
       <Stack.Screen options={{ gestureEnabled: !editing }} />
       <View style={s.header}>
-        <Pressable accessibilityRole="button" accessibilityLabel="닫기" onPress={goBack} style={s.iconBtn}>
-          <Text style={{ fontSize: 22, color: C.text }}>✕</Text>
-        </Pressable>
+        <PressScale accessibilityRole="button" accessibilityLabel="뒤로" onPress={goBack} scaleTo={0.92} style={s.iconBtn}>
+          <Text style={{ fontSize: 26, color: C.text }}>‹</Text>
+        </PressScale>
         <View style={{ flex: 1 }}>
           <Text style={s.title} numberOfLines={1}>
             {room.name}
@@ -114,7 +114,7 @@ export default function RoomCanvas() {
             {adding ? '새 수납장 모양을 골라요' : editing ? '끌어서 옮기고, 모서리 ⤡ 를 끌면 크기가 바뀌어요' : VIEW_HINT}
           </Text>
         </View>
-        <Pressable
+        <PressScale
           accessibilityRole="button"
           onPress={() => {
             setEditing(!editing);
@@ -123,7 +123,7 @@ export default function RoomCanvas() {
           }}
           style={[s.modeBtn, editing && { backgroundColor: C.accent }]}>
           <Text style={[s.modeText, editing && { color: C.onAccent }]}>{editing ? '완료' : '✎ 수정'}</Text>
-        </Pressable>
+        </PressScale>
       </View>
 
       <View style={{ flex: 1, paddingVertical: 4 }} onLayout={(e) => setArea({ w: e.nativeEvent.layout.width - 24, h: e.nativeEvent.layout.height - 8 })}>
@@ -239,9 +239,9 @@ function PhotoRoom({ room, contents }: { room: Room; contents: Record<string, Sp
       {/* 수정 중엔 왼쪽 끝에서 끌어도 뒤로 가지 않게 해요 (수납장·핀을 끌다가 화면이 닫히지 않게) */}
       <Stack.Screen options={{ gestureEnabled: !editing }} />
       <View style={s.header}>
-        <Pressable accessibilityRole="button" accessibilityLabel="닫기" onPress={goBack} style={s.iconBtn}>
-          <Text style={{ fontSize: 22, color: C.text }}>✕</Text>
-        </Pressable>
+        <PressScale accessibilityRole="button" accessibilityLabel="뒤로" onPress={goBack} scaleTo={0.92} style={s.iconBtn}>
+          <Text style={{ fontSize: 26, color: C.text }}>‹</Text>
+        </PressScale>
         <View style={{ flex: 1 }}>
           <Text style={s.title} numberOfLines={1}>
             {room.name}
@@ -250,7 +250,7 @@ function PhotoRoom({ room, contents }: { room: Room; contents: Record<string, Sp
             {subtitle}
           </Text>
         </View>
-        <Pressable
+        <PressScale
           accessibilityRole="button"
           onPress={() => {
             if (!canEdit) return editRoom();
@@ -260,7 +260,7 @@ function PhotoRoom({ room, contents }: { room: Room; contents: Record<string, Sp
           }}
           style={[s.modeBtn, editing && { backgroundColor: C.accent }]}>
           <Text style={[s.modeText, editing && { color: C.onAccent }]}>{editing ? '완료' : '✎ 수정'}</Text>
-        </Pressable>
+        </PressScale>
       </View>
 
       <View
@@ -342,13 +342,14 @@ function PhotoRoom({ room, contents }: { room: Room; contents: Record<string, Sp
                 </Text>
                 <Button label="이름·모양 고치기" variant="soft" onPress={() => editRoom(selected.id)} />
                 {/* 고른 채로 두면 빈 곳을 눌러도 새 수납장 대신 이 핀이 옮겨져요. 바로 풀 수 있게 해요 */}
-                <Pressable
+                <PressScale
                   accessibilityRole="button"
                   accessibilityLabel={`${selected.name} 고르기 취소`}
                   onPress={() => setSelectedId(null)}
+                  scaleTo={0.92}
                   style={[s.iconBtn, { backgroundColor: C.sunk }]}>
                   <Text style={{ fontSize: 18, color: C.text }}>✕</Text>
-                </Pressable>
+                </PressScale>
               </View>
             ) : (
               <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>

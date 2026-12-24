@@ -1,23 +1,28 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/text';
 
 import { CameraScreen } from '@/components/camera-screen';
-import { Chip, Photo, chipRowInset } from '@/components/ui';
+import { Chip, Photo, PressScale, chipRowInset } from '@/components/ui';
 import { askLeaveRecord } from '@/lib/confirm';
 import { goBack } from '@/lib/nav';
 import { persistPhoto } from '@/lib/photos';
 import { usePlaces } from '@/lib/places-context';
 import { newId, useRecords } from '@/lib/records-context';
+import { useLeaveDown } from '@/lib/task-screen';
 import { useAutoTag } from '@/lib/use-auto-tag';
 import { camera } from '@/theme/tokens';
 import { makeStyles } from '@/theme/theme';
 
-/** 기록 3/3: 어디에 넣었는지 찍기. id가 없으면 물건 찍기를 건너뛴 경우라 여기서 기록을 만들어요. */
+/**
+ * 기록 3/3: 어디에 넣었는지 찍기. id가 없으면 물건 찍기를 건너뛴 경우라 여기서 기록을 만들어요.
+ * start: 홈의 '이어서 찍기'처럼 이 화면부터 시작할 때. 화면이 아래에서 올라와요 (_layout.tsx)
+ */
 export default function LocationCapture() {
   const s = useS();
+  useLeaveDown();
   const params = useLocalSearchParams<{ id?: string; wanted?: string; spotId?: string; cellId?: string }>();
   const { records, recentPlaces, createRecord, updateRecord, deleteRecord, removeWanted } = useRecords();
   const autoTag = useAutoTag();
@@ -105,7 +110,7 @@ export default function LocationCapture() {
       right={canSkipPhoto ? { label: '사진 없이 저장', onPress: saveWithoutLocationPhoto } : undefined}
       top={
         <View style={s.top}>
-          <Pressable
+          <PressScale
             accessibilityRole="button"
             accessibilityLabel="위치 고르기"
             disabled={!record}
@@ -116,9 +121,9 @@ export default function LocationCapture() {
               {record?.location || '아직 안 골랐어요'}
             </Text>
             <Text style={s.pickerAction}>{chosen ? '바꾸기 ›' : '고르기 ›'}</Text>
-          </Pressable>
+          </PressScale>
           {suggestion && record ? (
-            <Pressable
+            <PressScale
               accessibilityRole="button"
               accessibilityLabel={`지난번 넣은 곳 ${spotLabel(suggestion.spotId, suggestion.cellId)}, 여기로 정하기`}
               onPress={() =>
@@ -132,7 +137,7 @@ export default function LocationCapture() {
                 </Text>
               </View>
               <Text style={s.suggestAction}>여기예요</Text>
-            </Pressable>
+            </PressScale>
           ) : null}
           {chips.length > 0 && record ? (
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, ...chipRowInset }}>

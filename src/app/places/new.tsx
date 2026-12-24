@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import { KeyboardScrollView } from '@/components/keyboard-scroll';
 
 import { Text, TextInput } from '@/components/text';
@@ -8,7 +8,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ScreenHeader } from '@/components/screen-header';
 import { UpsellNotice } from '@/components/upsell';
-import { Button, Chip, Photo, SectionTitle, useStyles } from '@/components/ui';
+import { Button, Chip, Photo, PressScale, SectionTitle, useStyles } from '@/components/ui';
 import { useEntitlements } from '@/lib/entitlements-context';
 import { goBack } from '@/lib/nav';
 import { FREE_LIMITS } from '@/lib/plan';
@@ -125,7 +125,7 @@ function ModeCard({ selected, title, body, onPress }: { selected: boolean; title
   const C = useColors();
   const styles = useStyles();
   return (
-    <Pressable
+    <PressScale
       accessibilityRole="radio"
       aria-checked={selected}
       onPress={onPress}
@@ -135,6 +135,6 @@ function ModeCard({ selected, title, body, onPress }: { selected: boolean; title
       ]}>
       <Text style={{ fontSize: 15, fontWeight: '700', color: selected ? C.accentPressed : C.text }}>{title}</Text>
       <Text style={{ fontSize: 12, color: C.muted, lineHeight: 17 }}>{body}</Text>
-    </Pressable>
+    </PressScale>
   );
 }

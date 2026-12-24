@@ -2,7 +2,7 @@ import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/text';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -10,7 +10,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { camera, hit } from '@/theme/tokens';
 
 import { StepBar, type RecordStep } from './step-bar';
-import { Button } from './ui';
+import { Button, PressScale } from './ui';
 import { makeStyles } from '@/theme/theme';
 
 type Props = {
@@ -60,23 +60,24 @@ export function CameraScreen({ title, step, hint, onClose, onCaptured, top, bott
   return (
     <SafeAreaView style={s.root}>
       <View style={s.header}>
-        <Pressable accessibilityRole="button" accessibilityLabel="닫기" onPress={onClose} style={s.iconBtn}>
+        <PressScale accessibilityRole="button" accessibilityLabel="닫기" onPress={onClose} scaleTo={0.92} style={s.iconBtn}>
           <Text style={s.close}>✕</Text>
-        </Pressable>
+        </PressScale>
         <View style={{ alignItems: 'center', gap: 6 }}>
           <Text style={s.title}>{title}</Text>
           {step ? <StepBar step={step} tone="camera" /> : null}
         </View>
         {helpTopic ? (
-          <Pressable
+          <PressScale
             accessibilityRole="button"
             accessibilityLabel="도움말"
             onPress={() => router.push({ pathname: '/help', params: { topic: helpTopic } })}
+            scaleTo={0.92}
             style={s.iconBtn}>
             <View style={s.helpRing}>
               <Text style={s.helpGlyph}>?</Text>
             </View>
-          </Pressable>
+          </PressScale>
         ) : (
           <View style={s.iconBtn} />
         )}
@@ -106,27 +107,28 @@ export function CameraScreen({ title, step, hint, onClose, onCaptured, top, bott
       </View>
       {bottom}
       <View style={s.controls}>
-        <Pressable accessibilityRole="button" onPress={pickFromLibrary} style={s.side}>
+        <PressScale accessibilityRole="button" onPress={pickFromLibrary} scaleTo={0.95} style={s.side}>
           <View style={s.sideIcon}>
             <Text style={s.sideGlyph}>▦</Text>
           </View>
           <Text style={s.sideText}>사진첩</Text>
-        </Pressable>
-        <Pressable
+        </PressScale>
+        <PressScale
           accessibilityRole="button"
           accessibilityLabel="찍기"
           onPress={shoot}
           disabled={!ready || busy}
+          scaleTo={0.92}
           style={[s.shutter, (!ready || busy) && { opacity: 0.4 }]}>
           <View style={s.shutterInner} />
-        </Pressable>
+        </PressScale>
         {right ? (
-          <Pressable accessibilityRole="button" onPress={right.onPress} style={s.side}>
+          <PressScale accessibilityRole="button" onPress={right.onPress} scaleTo={0.95} style={s.side}>
             <View style={s.sideIcon}>
               <Text style={s.sideGlyph}>›</Text>
             </View>
             <Text style={s.sideText}>{right.label}</Text>
-          </Pressable>
+          </PressScale>
         ) : (
           <View style={s.side} />
         )}

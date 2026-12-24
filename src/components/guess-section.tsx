@@ -1,9 +1,9 @@
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/text';
-import { Button, Chip, Photo, SectionTitle, useStyles } from '@/components/ui';
+import { Button, Chip, Photo, PressScale, SectionTitle, useStyles } from '@/components/ui';
 import { tapSuccess } from '@/lib/haptics';
 import { categoryLabel, eul, guessPlaces, learnedRecord, learnIntoBundle, ro, similarNames, type HomeSpot, type PlaceGuess } from '@/lib/guess';
 import { splitPlace } from '@/lib/place-text';
@@ -115,7 +115,7 @@ export function GuessSection({
             <Text style={s.sub}>같이 꺼냈다가 다른 곳에 두셨을 수도 있어요.</Text>
           </View>
           {guesses.takenOut.map((r) => (
-            <Pressable
+            <PressScale
               key={r.id}
               accessibilityRole="button"
               onPress={() => router.push({ pathname: '/record/saved', params: { id: r.id } })}
@@ -130,7 +130,7 @@ export function GuessSection({
                 </Text>
               </View>
               <Text style={s.chevron}>›</Text>
-            </Pressable>
+            </PressScale>
           ))}
         </View>
       ) : null}
@@ -159,7 +159,7 @@ function PlaceCard({ place, onReject, onConfirm }: { place: PlaceGuess; onReject
 
   return (
     <View style={styles.card}>
-      <Pressable
+      <PressScale
         accessibilityRole="button"
         accessibilityLabel={`${place.location}, ${place.reason}, 자세히 보기`}
         onPress={open}
@@ -179,7 +179,7 @@ function PlaceCard({ place, onReject, onConfirm }: { place: PlaceGuess; onReject
             ))}
           </View>
         ) : null}
-      </Pressable>
+      </PressScale>
       <View style={{ flexDirection: 'row', gap: 8 }}>
         <Button label="아니에요" variant="neutral" style={{ flex: 1 }} onPress={onReject} />
         <Button label="여기 있었어요" variant="soft" style={{ flex: 1.4 }} onPress={onConfirm} />

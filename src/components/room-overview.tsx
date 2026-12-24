@@ -1,6 +1,6 @@
 import { router, useIsFocused } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 
 import { Text } from '@/components/text';
 
@@ -14,7 +14,7 @@ import { hit } from '@/theme/tokens';
 
 import { RoomLayoutView } from './room-layout-view';
 import { RoomPinView } from './room-pin-view';
-import { Button, Chip, SectionTitle, chipRowInset, useStyles } from './ui';
+import { Button, Chip, PressScale, SectionTitle, chipRowInset, useStyles } from './ui';
 
 /** 홈의 "우리집 한눈에": 방을 골라 수납장 전체를 보고, 수납장을 누르면 안에 뭐가 있는지 봐요 */
 export function RoomOverview() {
@@ -71,9 +71,9 @@ export function RoomOverview() {
     <View style={{ gap: 10 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <SectionTitle>우리집 한눈에</SectionTitle>
-        <Pressable accessibilityRole="button" onPress={edit} style={{ minHeight: hit.min, justifyContent: 'center', paddingHorizontal: 4 }}>
+        <PressScale accessibilityRole="button" onPress={edit} scaleTo={0.95} style={{ minHeight: hit.min, justifyContent: 'center', paddingHorizontal: 4 }}>
           <Text style={{ fontSize: 14, fontWeight: '600', color: C.textSub }}>{room.name} 고치기 ›</Text>
-        </Pressable>
+        </PressScale>
       </View>
 
       {rooms.length > 1 ? (
