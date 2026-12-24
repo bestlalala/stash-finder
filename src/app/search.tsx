@@ -8,6 +8,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { FoundCard } from '@/components/found-card';
 import { FoundChoice, foundDoneText, type FoundOutcome } from '@/components/found-choice';
 import { GuessSection } from '@/components/guess-section';
+import { Swap } from '@/components/swap';
 import { ActionRow, Button, Photo, SectionTitle, useStyles } from '@/components/ui';
 import { tapSuccess } from '@/lib/haptics';
 import { goBack } from '@/lib/nav';
@@ -51,6 +52,23 @@ export default function Search() {
     if (prev?.id === top.record.id && prev.out && !topOut) setBack(top.record.id);
     seen.current = { id: top.record.id, out: topOut };
   }, [top, topOut]);
+
+  // 아래쪽 버튼 자리에 지금 보여줄 것
+  const step = !top
+    ? 'ask'
+    : learned?.id === top.record.id
+      ? 'learned'
+      : back === top.record.id
+        ? 'back'
+        : outcome?.id === top.record.id
+          ? 'done'
+          : topOut
+            ? 'takenOut'
+            : found === top.record.id
+              ? 'choice'
+              : missing === top.record.id
+                ? 'missing'
+                : 'ask';
 
   // 이름이 없어서 검색에 안 걸리는 기록. 못 찾았을 때 사진으로 훑어보게 해요
   const unnamed = records.filter((r) => r.status === 'complete' && r.aiStatus !== 'pending' && needsName(r));
@@ -182,48 +200,50 @@ export default function Search() {
       {/* 찾았을 때 1차 행동은 엄지가 닿는 아래에 늘 보여요 */}
       {top ? (
         <View style={s.footer}>
-          {learned?.id === top.record.id ? (
-            <View>
-              <Text style={s.done} accessibilityLiveRegion="polite">
-                {learned.message}
-              </Text>
-              <Button label="홈으로" variant="primary" onPress={goBack} />
-            </View>
-          ) : back === top.record.id ? (
-            <View>
-              <Text style={s.done} accessibilityLiveRegion="polite">
-                ✓ 다시 넣었어요. 다음에도 여기서 찾으면 돼요.
-              </Text>
-              <Button label="홈으로" variant="primary" onPress={goBack} />
-            </View>
-          ) : outcome?.id === top.record.id ? (
-            // 할 일은 끝났어요. 뒤로 가기를 찾지 않게 엄지 자리에 바로 돌아가는 버튼을 둬요
-            <View>
-              <Text style={s.done} accessibilityLiveRegion="polite">
-                {foundDoneText(outcome.o)}
-              </Text>
-              <Button label="홈으로" variant="primary" onPress={goBack} />
-            </View>
-          ) : isTakenOut(top.record) ? (
-            // 꺼내 쓰는 중: 찾을 게 아니라 다시 넣을 차례예요
-            <Button
-              label="다시 넣기"
-              variant="primary"
-              onPress={() => router.push({ pathname: '/record/put-back', params: { id: top.record.id } })}
-            />
-          ) : found === top.record.id ? (
-            <FoundChoice record={top.record} onDone={(o) => onFound(top.record.id, o)} />
-          ) : missing === top.record.id ? (
-            <View>
-              <Text style={s.done}>✓ 홈에 ‘{query} 찾으셨어요?’ 카드를 남겨뒀어요.</Text>
-              <Button label="홈으로" variant="primary" onPress={goBack} />
-            </View>
-          ) : (
-            <ActionRow
-              secondary={{ label: '못 찾았어요', onPress: () => notFound(top.record.id) }}
-              primary={{ label: '✓ 찾았어요', onPress: () => onPressFound(top.record.id) }}
-            />
-          )}
+          <Swap id={step}>
+            {step === 'learned' && learned ? (
+              <View>
+                <Text style={s.done} accessibilityLiveRegion="polite">
+                  {learned.message}
+                </Text>
+                <Button label="홈으로" variant="primary" onPress={goBack} />
+              </View>
+            ) : step === 'back' ? (
+              <View>
+                <Text style={s.done} accessibilityLiveRegion="polite">
+                  ✓ 다시 넣었어요. 다음에도 여기서 찾으면 돼요.
+                </Text>
+                <Button label="홈으로" variant="primary" onPress={goBack} />
+              </View>
+            ) : step === 'done' && outcome ? (
+              // 할 일은 끝났어요. 뒤로 가기를 찾지 않게 엄지 자리에 바로 돌아가는 버튼을 둬요
+              <View>
+                <Text style={s.done} accessibilityLiveRegion="polite">
+                  {foundDoneText(outcome.o)}
+                </Text>
+                <Button label="홈으로" variant="primary" onPress={goBack} />
+              </View>
+            ) : step === 'takenOut' ? (
+              // 꺼내 쓰는 중: 찾을 게 아니라 다시 넣을 차례예요
+              <Button
+                label="다시 넣기"
+                variant="primary"
+                onPress={() => router.push({ pathname: '/record/put-back', params: { id: top.record.id } })}
+              />
+            ) : step === 'choice' ? (
+              <FoundChoice record={top.record} onDone={(o) => onFound(top.record.id, o)} />
+            ) : step === 'missing' ? (
+              <View>
+                <Text style={s.done}>✓ 홈에 ‘{query} 찾으셨어요?’ 카드를 남겨뒀어요.</Text>
+                <Button label="홈으로" variant="primary" onPress={goBack} />
+              </View>
+            ) : (
+              <ActionRow
+                secondary={{ label: '못 찾았어요', onPress: () => notFound(top.record.id) }}
+                primary={{ label: '✓ 찾았어요', onPress: () => onPressFound(top.record.id) }}
+              />
+            )}
+          </Swap>
         </View>
       ) : null}
     </SafeAreaView>

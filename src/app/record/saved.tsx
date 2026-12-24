@@ -12,6 +12,7 @@ import { AiStatusLine, MemoBox, NameNeeded } from '@/components/memo-box';
 import { MoreMenu } from '@/components/more-menu';
 import { PhotoViewer } from '@/components/photo-viewer';
 import { ScreenHeader } from '@/components/screen-header';
+import { Swap } from '@/components/swap';
 import { ActionRow, Button, Photo, SectionTitle, TagEditor, useStyles } from '@/components/ui';
 import { confirmDelete } from '@/lib/confirm';
 import { goBack } from '@/lib/nav';
@@ -78,185 +79,189 @@ export default function Saved() {
     const both = !!record.itemPhotoUri && !!record.locationPhotoUri;
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }}>
-        <ScreenHeader
-          title={name ?? '이름 없음'}
-          right={
-            <View style={{ flexDirection: 'row' }}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="수정"
-                onPress={() => setEditing(true)}
-                style={{ width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' }}>
-                <Text style={{ fontSize: 22, color: C.text }}>✎</Text>
-              </Pressable>
-              {menu}
-            </View>
-          }
-        />
-        <ScrollView contentContainerStyle={{ padding: 20, paddingTop: 8, gap: 20 }}>
-          {/* 태그·메모는 누르는 게 아니라 읽는 거라서, 제목 바로 아래에 글자로 보여줘요 */}
-          {record.tags.length > 0 || record.memo.trim() ? (
-            <View style={{ gap: 6 }}>
-              {record.tags.length > 0 ? (
-                <Text style={{ fontSize: 15, lineHeight: 22, fontWeight: '600', color: C.textSub }}>
-                  {/* 태그 하나가 두 줄로 갈라지지 않게 태그 안 띄어쓰기는 붙여요 */}
-                  {record.tags.map((t) => `#${t.replace(/ /g, '\u00A0')}`).join('  ')}
-                </Text>
-              ) : null}
-              {record.memo.trim() ? (
-                <Text style={{ fontSize: 16, lineHeight: 24, color: C.text }}>{record.memo.trim()}</Text>
-              ) : null}
-            </View>
-          ) : null}
-
-          <View style={{ flexDirection: 'row', gap: 10 }}>
-            {record.itemPhotoUri ? (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="물건 사진 크게 보기"
-                style={{ flex: 1 }}
-                onPress={() => setViewing({ uri: record.itemPhotoUri!, title: `${name ?? '물건'} · 물건 사진` })}>
-                <Photo uri={record.itemPhotoUri} label="물건" style={{ height: both ? 170 : 260 }} />
-              </Pressable>
-            ) : null}
-            {record.locationPhotoUri ? (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="위치 사진 크게 보기"
-                style={{ flex: 1 }}
-                onPress={() => setViewing({ uri: record.locationPhotoUri!, title: `${name ?? '물건'} · 위치 사진` })}>
-                <Photo uri={record.locationPhotoUri} label="위치" style={{ height: both ? 170 : 260 }} />
-              </Pressable>
-            ) : null}
-          </View>
-
-          <View style={{ gap: 10 }}>
-            <SectionTitle>어디에 있나요?</SectionTitle>
-            {record.takenOutAt ? (
-              <>
-                <Text style={{ fontSize: 20, fontWeight: '700', color: C.text }}>
-                  꺼내 쓰는 중이에요 ({takenOutLabel(record.takenOutAt)})
-                </Text>
-                {record.location ? (
-                  <Text style={{ fontSize: 14, color: C.muted }}>원래 자리 · {record.location}</Text>
+        <Swap id="view" style={{ flex: 1 }}>
+          <ScreenHeader
+            title={name ?? '이름 없음'}
+            right={
+              <View style={{ flexDirection: 'row' }}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="수정"
+                  onPress={() => setEditing(true)}
+                  style={{ width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' }}>
+                  <Text style={{ fontSize: 22, color: C.text }}>✎</Text>
+                </Pressable>
+                {menu}
+              </View>
+            }
+          />
+          <ScrollView contentContainerStyle={{ padding: 20, paddingTop: 8, gap: 20 }}>
+            {/* 태그·메모는 누르는 게 아니라 읽는 거라서, 제목 바로 아래에 글자로 보여줘요 */}
+            {record.tags.length > 0 || record.memo.trim() ? (
+              <View style={{ gap: 6 }}>
+                {record.tags.length > 0 ? (
+                  <Text style={{ fontSize: 15, lineHeight: 22, fontWeight: '600', color: C.textSub }}>
+                    {/* 태그 하나가 두 줄로 갈라지지 않게 태그 안 띄어쓰기는 붙여요 */}
+                    {record.tags.map((t) => `#${t.replace(/ /g, '\u00A0')}`).join('  ')}
+                  </Text>
                 ) : null}
-              </>
+                {record.memo.trim() ? (
+                  <Text style={{ fontSize: 16, lineHeight: 24, color: C.text }}>{record.memo.trim()}</Text>
+                ) : null}
+              </View>
+            ) : null}
+
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              {record.itemPhotoUri ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="물건 사진 크게 보기"
+                  style={{ flex: 1 }}
+                  onPress={() => setViewing({ uri: record.itemPhotoUri!, title: `${name ?? '물건'} · 물건 사진` })}>
+                  <Photo uri={record.itemPhotoUri} label="물건" style={{ height: both ? 170 : 260 }} />
+                </Pressable>
+              ) : null}
+              {record.locationPhotoUri ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="위치 사진 크게 보기"
+                  style={{ flex: 1 }}
+                  onPress={() => setViewing({ uri: record.locationPhotoUri!, title: `${name ?? '물건'} · 위치 사진` })}>
+                  <Photo uri={record.locationPhotoUri} label="위치" style={{ height: both ? 170 : 260 }} />
+                </Pressable>
+              ) : null}
+            </View>
+
+            <View style={{ gap: 10 }}>
+              <SectionTitle>어디에 있나요?</SectionTitle>
+              {record.takenOutAt ? (
+                <>
+                  <Text style={{ fontSize: 20, fontWeight: '700', color: C.text }}>
+                    꺼내 쓰는 중이에요 ({takenOutLabel(record.takenOutAt)})
+                  </Text>
+                  {record.location ? (
+                    <Text style={{ fontSize: 14, color: C.muted }}>원래 자리 · {record.location}</Text>
+                  ) : null}
+                </>
+              ) : (
+                <>
+                  <Text style={{ fontSize: 20, fontWeight: '700', color: record.location ? C.text : C.warnText }}>
+                    {record.location || '위치 미정'}
+                  </Text>
+                  <PlaceView spotId={record.spotId} cellId={record.cellId} />
+                  <Button label={record.location ? '다른 곳으로 옮기기' : '위치 정하기'} variant="soft" onPress={moveTo} />
+                </>
+              )}
+            </View>
+
+            <View style={{ gap: 4 }}>
+              <Text style={{ fontSize: 14, color: C.muted }}>
+                넣은 날 · {date(record.createdAt)} ({timeAgo(record.createdAt)})
+              </Text>
+              <Text style={{ fontSize: 14, color: C.muted }}>
+                {record.confirmedAt ? `마지막으로 확인한 날 · ${date(record.confirmedAt)}` : '아직 확인한 적 없어요'}
+              </Text>
+            </View>
+
+            {record.takenOutAt ? (
+              <Button
+                label="다시 넣기"
+                variant="primary"
+                onPress={() => router.push({ pathname: '/record/put-back', params: { id: record.id } })}
+              />
+            ) : confirmed ? (
+              <Text style={{ fontSize: 14, color: C.text, textAlign: 'center', paddingVertical: 14 }}>
+                ✓ 확인했어요. 기록 날짜를 오늘로 바꿨어요.
+              </Text>
             ) : (
-              <>
-                <Text style={{ fontSize: 20, fontWeight: '700', color: record.location ? C.text : C.warnText }}>
-                  {record.location || '위치 미정'}
-                </Text>
-                <PlaceView spotId={record.spotId} cellId={record.cellId} />
-                <Button label={record.location ? '다른 곳으로 옮기기' : '위치 정하기'} variant="soft" onPress={moveTo} />
-              </>
+              <Button
+                label="✓ 여기 있었어요"
+                variant="soft"
+                onPress={() => {
+                  confirmRecord(record.id);
+                  setConfirmed(true);
+                }}
+              />
             )}
-          </View>
-
-          <View style={{ gap: 4 }}>
-            <Text style={{ fontSize: 14, color: C.muted }}>
-              넣은 날 · {date(record.createdAt)} ({timeAgo(record.createdAt)})
-            </Text>
-            <Text style={{ fontSize: 14, color: C.muted }}>
-              {record.confirmedAt ? `마지막으로 확인한 날 · ${date(record.confirmedAt)}` : '아직 확인한 적 없어요'}
-            </Text>
-          </View>
-
-          {record.takenOutAt ? (
-            <Button
-              label="다시 넣기"
-              variant="primary"
-              onPress={() => router.push({ pathname: '/record/put-back', params: { id: record.id } })}
-            />
-          ) : confirmed ? (
-            <Text style={{ fontSize: 14, color: C.text, textAlign: 'center', paddingVertical: 14 }}>
-              ✓ 확인했어요. 기록 날짜를 오늘로 바꿨어요.
-            </Text>
-          ) : (
-            <Button
-              label="✓ 여기 있었어요"
-              variant="soft"
-              onPress={() => {
-                confirmRecord(record.id);
-                setConfirmed(true);
-              }}
-            />
-          )}
-        </ScrollView>
-        <AdSlot />
-        <PhotoViewer uri={viewing?.uri ?? null} title={viewing?.title} onClose={() => setViewing(null)} />
+          </ScrollView>
+          <AdSlot />
+          <PhotoViewer uri={viewing?.uri ?? null} title={viewing?.title} onClose={() => setViewing(null)} />
+        </Swap>
       </SafeAreaView>
     );
   }
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }}>
-      <KeyboardScrollView contentContainerStyle={{ padding: 20, gap: 20 }} keyboardShouldPersistTaps="handled">
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          {record.itemPhotoUri ? <Photo uri={record.itemPhotoUri} label="물건" size={64} /> : null}
-          {record.itemPhotoUri ? <Text style={{ color: C.muted }}>›</Text> : null}
-          {record.locationPhotoUri ? <Photo uri={record.locationPhotoUri} label="위치" size={64} /> : null}
-          <View style={{ flex: 1 }}>
-            <Text style={{ fontSize: 18, fontWeight: '700', color: C.text }}>{justSaved ? '✓ 저장했어요' : '기록 수정'}</Text>
-            <Text style={{ fontSize: 13, color: askName ? C.warnText : C.muted }}>
-              {askName ? '물건 이름만 하나 적어 주세요.' : justSaved ? '아래는 확인만 하세요.' : '고친 내용은 바로 저장돼요.'}
-            </Text>
+      <Swap id="edit" style={{ flex: 1 }}>
+        <KeyboardScrollView contentContainerStyle={{ padding: 20, gap: 20 }} keyboardShouldPersistTaps="handled">
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            {record.itemPhotoUri ? <Photo uri={record.itemPhotoUri} label="물건" size={64} /> : null}
+            {record.itemPhotoUri ? <Text style={{ color: C.muted }}>›</Text> : null}
+            {record.locationPhotoUri ? <Photo uri={record.locationPhotoUri} label="위치" size={64} /> : null}
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontSize: 18, fontWeight: '700', color: C.text }}>{justSaved ? '✓ 저장했어요' : '기록 수정'}</Text>
+              <Text style={{ fontSize: 13, color: askName ? C.warnText : C.muted }}>
+                {askName ? '물건 이름만 하나 적어 주세요.' : justSaved ? '아래는 확인만 하세요.' : '고친 내용은 바로 저장돼요.'}
+              </Text>
+            </View>
+            {menu}
           </View>
-          {menu}
-        </View>
 
-        {askName ? (
-          <NameNeeded>
-            <TagEditor tags={record.tags} onChange={(tags) => updateRecord(record.id, { tags })} autoFocus={nameFirst} />
-            <AiStatusLine record={record} />
-          </NameNeeded>
-        ) : (
+          {askName ? (
+            <NameNeeded>
+              <TagEditor tags={record.tags} onChange={(tags) => updateRecord(record.id, { tags })} autoFocus={nameFirst} />
+              <AiStatusLine record={record} />
+            </NameNeeded>
+          ) : (
+            <View style={{ gap: 10 }}>
+              <SectionTitle>
+                {record.aiStatus === 'done' ? (record.itemPhotoUri ? 'AI가 물건 사진에서 본 것' : 'AI가 위치 사진에서 본 것') : '태그'}
+              </SectionTitle>
+              <TagEditor tags={record.tags} onChange={(tags) => updateRecord(record.id, { tags })} />
+              <AiStatusLine record={record} />
+            </View>
+          )}
+
+          <MemoBox record={record} />
+
           <View style={{ gap: 10 }}>
-            <SectionTitle>
-              {record.aiStatus === 'done' ? (record.itemPhotoUri ? 'AI가 물건 사진에서 본 것' : 'AI가 위치 사진에서 본 것') : '태그'}
-            </SectionTitle>
-            <TagEditor tags={record.tags} onChange={(tags) => updateRecord(record.id, { tags })} />
-            <AiStatusLine record={record} />
+            <SectionTitle>어디에 넣었나요?</SectionTitle>
+            <PlaceView spotId={record.spotId} cellId={record.cellId} onPress={moveTo} />
+            {!record.locationPhotoUri ? (
+              <Button
+                label="위치 사진도 남기기"
+                variant="soft"
+                onPress={() => router.push({ pathname: '/record/location', params: { id: record.id, start: '1' } })}
+              />
+            ) : null}
+            <View style={[styles.card, { flexDirection: 'row', alignItems: 'center', paddingVertical: 4, paddingLeft: 16, paddingRight: 4 }]}>
+              <Text style={{ flex: 1, fontSize: 16, fontWeight: '600', color: record.location ? C.text : C.warnText }}>
+                {record.location || '위치 미정'}
+              </Text>
+              <Button
+                label={record.location ? '바꾸기' : '위치 고르기'}
+                variant="soft"
+                style={{ minHeight: hit.min }}
+                onPress={moveTo}
+              />
+            </View>
+          </View>
+
+        </KeyboardScrollView>
+        {justSaved ? (
+          <ActionRow
+            style={{ padding: 20 }}
+            secondary={{ label: '하나 더 넣기', onPress: () => router.replace('/record/item') }}
+            primary={{ label: '완료', onPress: () => router.dismissTo('/') }}
+          />
+        ) : (
+          <View style={{ padding: 20 }}>
+            {/* 이름을 적으러 바로 들어왔으면 적고 나서 원래 화면으로 돌아가요 */}
+            <Button label={nameFirst ? '완료' : '수정 끝'} variant="primary" onPress={nameFirst ? goBack : () => setEditing(false)} />
           </View>
         )}
-
-        <MemoBox record={record} />
-
-        <View style={{ gap: 10 }}>
-          <SectionTitle>어디에 넣었나요?</SectionTitle>
-          <PlaceView spotId={record.spotId} cellId={record.cellId} onPress={moveTo} />
-          {!record.locationPhotoUri ? (
-            <Button
-              label="위치 사진도 남기기"
-              variant="soft"
-              onPress={() => router.push({ pathname: '/record/location', params: { id: record.id, start: '1' } })}
-            />
-          ) : null}
-          <View style={[styles.card, { flexDirection: 'row', alignItems: 'center', paddingVertical: 4, paddingLeft: 16, paddingRight: 4 }]}>
-            <Text style={{ flex: 1, fontSize: 16, fontWeight: '600', color: record.location ? C.text : C.warnText }}>
-              {record.location || '위치 미정'}
-            </Text>
-            <Button
-              label={record.location ? '바꾸기' : '위치 고르기'}
-              variant="soft"
-              style={{ minHeight: hit.min }}
-              onPress={moveTo}
-            />
-          </View>
-        </View>
-
-      </KeyboardScrollView>
-      {justSaved ? (
-        <ActionRow
-          style={{ padding: 20 }}
-          secondary={{ label: '하나 더 넣기', onPress: () => router.replace('/record/item') }}
-          primary={{ label: '완료', onPress: () => router.dismissTo('/') }}
-        />
-      ) : (
-        <View style={{ padding: 20 }}>
-          {/* 이름을 적으러 바로 들어왔으면 적고 나서 원래 화면으로 돌아가요 */}
-          <Button label={nameFirst ? '완료' : '수정 끝'} variant="primary" onPress={nameFirst ? goBack : () => setEditing(false)} />
-        </View>
-      )}
+      </Swap>
     </SafeAreaView>
   );
 }
