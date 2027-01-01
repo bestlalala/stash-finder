@@ -10,6 +10,8 @@ import type { TagErrorCode, TagRequest, TagResult, TagUsage } from './tag-types'
  * 사진 → 태그.
  *
  * 사진을 줄여서 서버(/api/tag)에 보내고 결과만 받아요. API 키는 서버에만 있어요.
+ * 상대 주소는 웹에선 페이지 주소, 네이티브 개발 빌드에선 개발 서버, 네이티브 출시 빌드에선
+ * app.json `expo-router` 플러그인 `origin`(배포 서버) 기준으로 풀려요. 자세한 건 docs/ai-tagging.md.
  * 서버에 키가 없으면(not_configured) 개발 빌드에서만 예시 결과를 돌려줘요.
  */
 

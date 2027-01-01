@@ -38,7 +38,21 @@ npx expo export --platform web --no-ssg
 npx eas-cli@latest deploy
 ```
 - EAS 대시보드의 Hosting 환경 변수에 `ANTHROPIC_API_KEY`, `AI_TAG_MODEL`을 넣어요.
-- 앱이 배포된 서버를 부르도록 `app.json`의 `expo-router` 플러그인 `origin`을 배포 주소로 정하거나, `.env`에 `EXPO_UNSTABLE_DEPLOY_SERVER=1`을 두고 `eas build`해요 (알파 기능).
+
+### 앱이 부르는 서버 주소 (origin)
+`src/lib/tagger.ts`는 `fetch('/api/tag')`로 상대 주소를 불러요. 어디로 가는지는 실행 환경마다 달라요.
+
+| 환경 | `/api/tag`가 가는 곳 | 근거 |
+|---|---|---|
+| 웹 (개발·배포) | 지금 열린 페이지 주소 | 브라우저 기본 동작 |
+| 네이티브 개발 (`npx expo start`, Expo Go·개발 빌드) | 번들을 내려준 개발 서버 | `@expo/metro-runtime`이 개발 중엔 번들 주소를 먼저 써요 |
+| 네이티브 출시 (EAS preview·production, 스토어) | `https://stash-finder.expo.app` | `app.json` `expo-router` 플러그인 `origin` |
+
+- `app.json`에 `["expo-router", { "origin": "https://stash-finder.expo.app" }]`를 넣었어요. 플러그인이 이 값을 `extra.router.origin`에 넣고, 출시 빌드에서 `fetch`가 `/`로 시작하는 주소를 이 origin에 붙여 보내요.
+- `EXPO_UNSTABLE_DEPLOY_SERVER=1`(빌드할 때 서버를 자동 배포하고 origin을 미리보기 주소로 채우는 방식)은 Expo 문서에 알파 기능으로 적혀 있어서 쓰지 않아요. 이 방식은 `origin`이 비어 있어야 하고, 빌드마다 다른 미리보기 주소가 들어가요.
+- 그래서 **서버 배포(`eas deploy --prod`)를 먼저 하고 앱을 빌드**해요. 앱이 기대하는 `/api/tag` 요청·응답 모양이 바뀌면, 서버를 먼저 올린 뒤 앱 빌드를 내요. 이미 깔린 옛 앱도 같은 서버를 부르니 서버는 옛 요청을 계속 받아야 해요.
+- 배포 주소가 바뀌면(커스텀 도메인 등) `origin`을 고치고 **네이티브 빌드를 다시** 해요.
+- 개발 중에 출시 빌드로 로컬 서버를 시험하려고 `origin`을 `http://localhost:8081`로 바꿨다면 커밋하기 전에 되돌려요. `src/lib/app-config.test.ts`가 값이 바뀌면 실패해요.
 
 ## 비용
 
@@ -104,7 +118,7 @@ Haiku 5.5로 운영해요. 플러스(무제한) 사용자가 월 100회 써도 �
 - 값은 AsyncStorage `stash/ai-consent/v1`에 있어요 (`src/lib/ai-prefs.ts`).
 
 ## 테스트
-`npm test` — 태그 정리(`tag-clean`)와 검색(`search`)을 Node 내장 테스트로 확인해요.
+`npm test` — 태그 정리(`tag-clean`)와 검색(`search`), 출시 빌드 서버 주소(`app-config`)를 Node 내장 테스트로 확인해요.
 
 ## 검증하지 못한 것
 - SQL 함수는 PGlite(Postgres WASM)로 테스트했어요. 실제 Supabase에서의 동시 호출·권한은 프로젝트에 적용한 뒤 확인이 필요해요. (함수는 `UPDATE` 한 문장으로 한도를 확인하고 올려서 동시에 불러도 넘지 않는 구조예요.)
