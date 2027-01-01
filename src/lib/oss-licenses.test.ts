@@ -2,13 +2,13 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
-import { buildLicenses, OUTPUT, serialize } from '../../scripts/oss-licenses.mjs';
+import { buildLicenses, lockPathOf, OUTPUT, serialize } from '../../scripts/oss-licenses.mjs';
 import { isLicensesPath, licenseRows, missingTextNote, reflowLicense, type OssLicenseData } from './oss-licenses.ts';
 
 const committed = readFileSync(OUTPUT, 'utf8');
 const data = JSON.parse(committed) as OssLicenseData;
 
-test('라이선스 목록이 지금 의존성과 같아요 (다르면 npm run licenses로 다시 만들어 커밋)', () => {
+test('라이선스 목록이 지금 의존성 버전·원문과 같아요 (다르면 npm run licenses로 다시 만들어 커밋)', () => {
   assert.equal(serialize(buildLicenses()), committed);
 });
 
@@ -25,6 +25,26 @@ test('dev 의존성은 빠져 있어요', () => {
   for (const name of ['eslint', 'eslint-config-expo', '@playwright/test', '@electric-sql/pglite']) {
     assert.equal(data.packages.some((p) => p.name === name), false, `${name}이 들어 있어요`);
   }
+});
+
+test('서버 전용 패키지와 빌드 도구는 빠져 있어요 (사용자에게 배포되지 않아요)', () => {
+  for (const name of ['@anthropic-ai/sdk', 'zod', 'metro', '@babel/core', 'typescript', '@expo/cli']) {
+    assert.equal(data.packages.some((p) => p.name === name), false, `${name}이 들어 있어요`);
+  }
+});
+
+test('JS에서 안 불러도 네이티브로 링크되는 패키지는 들어 있어요', () => {
+  assert.ok(data.packages.some((p) => p.name === 'react-native-gesture-handler' && p.direct));
+});
+
+test('lockPathOf: 소스맵 경로에서 package-lock 경로를 뽑아요', () => {
+  assert.equal(lockPathOf('../app/node_modules/react/index.js'), 'node_modules/react');
+  assert.equal(lockPathOf('node_modules/@supabase/auth-js/dist/main.js'), 'node_modules/@supabase/auth-js');
+  assert.equal(
+    lockPathOf('/x/node_modules/react-native-web/node_modules/memoize-one/dist/a.js'),
+    'node_modules/react-native-web/node_modules/memoize-one',
+  );
+  assert.equal(lockPathOf('src/app/index.tsx'), null);
 });
 
 test('원문 번호가 모두 texts 안을 가리켜요', () => {
