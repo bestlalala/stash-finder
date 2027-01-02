@@ -3,7 +3,6 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Pressable, StyleSheet, View, useColorScheme } from 'react-native';
 import Animated, {
-  Easing,
   cancelAnimation,
   interpolate,
   useAnimatedStyle,
@@ -30,7 +29,8 @@ import {
   type MungMood,
   type SparkleSpec,
 } from '@/lib/mung-mood';
-import { mung as M } from '@/theme/tokens';
+import { EASE_IN_OUT, EASE_OUT } from '@/theme/easing';
+import { motion, mung as M } from '@/theme/tokens';
 
 /*
  * 3D 마스코트 뭉치.
@@ -48,11 +48,7 @@ const IMG_HAPPY = require('../../assets/images/mung/mung-happy.png');
 const IMG_CURIOUS = require('../../assets/images/mung/mung-curious.png');
 const IMG_PIN = require('../../assets/images/mung/mung-pin.png');
 
-const EASE_OUT = Easing.bezier(0.23, 1, 0.32, 1);
-const EASE_IN_OUT = Easing.bezier(0.77, 0, 0.175, 1);
-const SPRING_BOUNCE = { duration: 480, dampingRatio: 0.56 };
-const SPRING_SETTLE = { duration: 400, dampingRatio: 0.78 };
-const SPRING_PIN = { duration: 520, dampingRatio: 0.52 };
+const { bounce: SPRING_BOUNCE, settle: SPRING_SETTLE, pin: SPRING_PIN } = motion.mung;
 
 type Props = {
   size?: number;

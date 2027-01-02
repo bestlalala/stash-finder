@@ -1,12 +1,12 @@
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { Text } from '@/components/text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ArtCapture, ArtPlace, ArtRooms, ArtSearch } from '@/components/onboarding-art';
-import { ActionRow } from '@/components/ui';
+import { ActionRow, PressScale } from '@/components/ui';
 import { loadAiPrefs, saveAiPrefs } from '@/lib/ai-prefs';
 import { markOnboardingSeen } from '@/lib/onboarding';
 import { makeStyles, useColors } from '@/theme/theme';
@@ -82,9 +82,9 @@ export default function Onboarding() {
           {page + 1} / {PAGES.length}
         </Text>
         {!last ? (
-          <Pressable accessibilityRole="button" onPress={() => finish()} style={s.skip}>
+          <PressScale accessibilityRole="button" onPress={() => finish()} scaleTo={0.95} style={s.skip}>
             <Text style={s.skipText}>건너뛰기</Text>
-          </Pressable>
+          </PressScale>
         ) : null}
       </View>
 
@@ -168,7 +168,7 @@ export default function Onboarding() {
 function ChoiceCard({ selected, title, body, onPress }: { selected: boolean; title: string; body: string; onPress: () => void }) {
   const s = useS();
   return (
-    <Pressable
+    <PressScale
       accessibilityRole="radio"
       accessibilityState={{ selected, checked: selected }}
       accessibilityLabel={`${title}. ${body}`}
@@ -179,7 +179,7 @@ function ChoiceCard({ selected, title, body, onPress }: { selected: boolean; tit
         <Text style={s.choiceTitle}>{title}</Text>
         <Text style={s.choiceBody}>{body}</Text>
       </View>
-    </Pressable>
+    </PressScale>
   );
 }
 

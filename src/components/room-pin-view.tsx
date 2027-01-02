@@ -15,6 +15,7 @@ import { hit, pinHalo, shadow } from '@/theme/tokens';
 import { PinCard, PinSheet } from './pin-card';
 import { Dropping, MOVED_DELAY } from './pin-drop';
 import { makeStyles, useColors } from '@/theme/theme';
+import { photoTransition } from './ui';
 
 
 
@@ -141,7 +142,7 @@ export function RoomPinView({
           });
         }}>
         {room.photoUri ? (
-          <Image source={{ uri: room.photoUri }} style={StyleSheet.absoluteFill} contentFit="cover" />
+          <Image source={{ uri: room.photoUri }} style={StyleSheet.absoluteFill} contentFit="cover" transition={photoTransition} />
         ) : (
           <View style={s.empty}>
             <Text style={{ color: C.muted, fontSize: 13 }}>방 사진이 없어요</Text>
