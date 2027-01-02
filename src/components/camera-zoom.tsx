@@ -88,7 +88,7 @@ const s = StyleSheet.create({
   wrap: { position: 'absolute', left: 0, right: 0, bottom: 12, alignItems: 'center' },
   pill: { flexDirection: 'row', alignItems: 'center', borderRadius: hit.min / 2, backgroundColor: camera.tag },
   button: { width: hit.min, height: hit.min, alignItems: 'center', justifyContent: 'center' },
-  glyph: { color: camera.text, fontSize: 20, fontWeight: '700' },
+  glyph: { color: camera.text, fontSize: 30, lineHeight: 36, fontWeight: '700' },
   track: { width: 72, height: 4, borderRadius: 2, backgroundColor: camera.track, overflow: 'hidden' },
   fill: { height: 4, borderRadius: 2, backgroundColor: camera.text },
 });
