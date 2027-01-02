@@ -1,11 +1,12 @@
 import { Image } from 'expo-image';
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, View, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
-import Animated, { cubicBezier, useReducedMotion, type CSSStyle } from 'react-native-reanimated';
+import { Platform, Pressable, StyleSheet, View, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
+import Animated, { useReducedMotion, type CSSStyle } from 'react-native-reanimated';
 
 import { Text, TextInput } from '@/components/text';
 
 import { makeStyles, useColors, type Colors } from '@/theme/theme';
+import { CSS_EASE_OUT } from '@/theme/easing';
 import { camera, hit, motion, radius, type } from '@/theme/tokens';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
@@ -55,7 +56,7 @@ const pressMotion: { base: CSSStyle; dim: ViewStyle } = {
     transform: [{ scale: 1 }],
     transitionProperty: ['transform', 'opacity', 'backgroundColor'],
     transitionDuration: motion.press,
-    transitionTimingFunction: cubicBezier(0.23, 1, 0.32, 1),
+    transitionTimingFunction: CSS_EASE_OUT,
   },
   dim: { opacity: 0.7 },
 };
@@ -163,7 +164,7 @@ export function Chip({
   const C = useColors();
   const styles = useStyles();
   return (
-    <Pressable
+    <PressScale
       accessibilityRole="button"
       // 고르는 칩은 버튼이라 웹에서 aria-selected를 안 읽어요. '선택됨'을 이름에 붙여요
       accessibilityLabel={onRemove ? `${label} 빼기` : `${label}${selected ? ', 선택됨' : ''}`}
@@ -178,7 +179,7 @@ export function Chip({
         {label}
         {onRemove ? '  ×' : ''}
       </Text>
-    </Pressable>
+    </PressScale>
   );
 }
 
@@ -255,13 +256,20 @@ export function TagEditor({
   );
 }
 
+/**
+ * 사진이 늦게 읽히면 툭 나타나지 않게 짧게 흐려지며 보여요. 이미 메모리에 있으면 바로 보여요.
+ * 웹은 expo-image가 '메모리에 있으면 건너뛰기'를 몰라서 볼 때마다 흐려져요. 그래서 웹에서는 안 써요.
+ */
+export const photoTransition =
+  Platform.OS === 'web' ? null : ({ duration: motion.photo, effect: 'cross-dissolve', skipOnCacheHit: 'memory' } as const);
+
 export function Photo({ uri, label, size, style }: { uri: string | null; label?: string; size?: number; style?: StyleProp<ViewStyle> }) {
   const styles = useStyles();
   const box = size ? { width: size, height: size } : null;
   return (
     <View style={[styles.photo, box, style]}>
       {uri ? (
-        <Image source={{ uri }} style={StyleSheet.absoluteFill} contentFit="cover" />
+        <Image source={{ uri }} style={StyleSheet.absoluteFill} contentFit="cover" transition={photoTransition} />
       ) : null}
       {label ? (
         <View style={styles.photoLabel}>

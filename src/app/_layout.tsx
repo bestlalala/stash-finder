@@ -3,8 +3,8 @@ import * as SplashScreen from 'expo-splash-screen';
 import * as SystemUI from 'expo-system-ui';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useReducedMotion } from 'react-native-reanimated';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-
 
 import { isLegalPath } from '@/lib/legal';
 import { isLicensesPath } from '@/lib/oss-licenses';
@@ -12,6 +12,7 @@ import { hasSeenOnboarding, markOnboardingSeen } from '@/lib/onboarding';
 import { EntitlementsProvider } from '@/lib/entitlements-context';
 import { PlacesProvider, usePlaces } from '@/lib/places-context';
 import { RecordsProvider, useRecords } from '@/lib/records-context';
+import { useTaskAnimation } from '@/lib/task-screen';
 import { loadTextSize } from '@/lib/text-size';
 import { useColors } from '@/theme/theme';
 import { DialogHost } from '@/components/dialog';
@@ -56,6 +57,9 @@ function useMountedOnWeb() {
 export default function RootLayout() {
   const C = useColors();
   const mounted = useMountedOnWeb();
+  // 화면 전환 규칙은 src/lib/task-screen.ts에 적어 뒀어요
+  const step = useReducedMotion() ? 'fade' : 'default';
+  const task = useTaskAnimation();
   // 키보드·모달 전환 때 비치는 뿌리 배경도 지금 모드 색으로
   useEffect(() => {
     SystemUI.setBackgroundColorAsync(C.bg);
@@ -68,21 +72,26 @@ export default function RootLayout() {
         <PlacesProvider>
         <HideSplashWhenReady />
         <StatusBar style="auto" />
-        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.bg } }}>
+        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.bg }, animation: step }}>
           <Stack.Screen name="index" />
           <Stack.Screen name="search" />
-          <Stack.Screen name="record/item" options={{ animation: 'slide_from_bottom' }} />
+          <Stack.Screen name="record/item" options={{ animation: task }} />
           <Stack.Screen name="record/waiting" />
-          <Stack.Screen name="record/location" />
+          {/* 기록 흐름의 다음 단계면 옆에서, 이 화면부터 새로 시작하면(start) 아래에서 */}
+          <Stack.Screen
+            name="record/location"
+            options={({ route }) => ({ animation: (route.params as { start?: string } | undefined)?.start ? task : step })}
+          />
           <Stack.Screen name="record/saved" />
+          <Stack.Screen name="record/put-back" options={{ animation: task }} />
           <Stack.Screen name="places/index" />
           <Stack.Screen name="places/new" />
           <Stack.Screen name="places/[roomId]" />
           <Stack.Screen name="places/pick" />
           <Stack.Screen name="spot/[spotId]" />
-          {/* 모달로 열면 그 위로 여는 수납장·기록·위치 고르기도 모달이 돼서(경고가 떠요) 보통 화면으로 열고 아래에서 올라오게만 해요 */}
-          <Stack.Screen name="room/[roomId]" options={{ animation: 'slide_from_bottom' }} />
-          <Stack.Screen name="plus" options={{ animation: 'slide_from_bottom' }} />
+          {/* 모달로 열면 그 위로 여는 수납장·기록·위치 고르기도 모달이 돼서(경고가 떠요) 보통 화면으로 열어요. 칸·기록 보기처럼 안으로 들어가는 화면이라 전환도 기본 push예요 */}
+          <Stack.Screen name="room/[roomId]" />
+          <Stack.Screen name="plus" options={{ animation: task }} />
           <Stack.Screen name="settings" />
           <Stack.Screen name="help" />
           <Stack.Screen name="terms" />

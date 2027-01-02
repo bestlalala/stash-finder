@@ -1,12 +1,12 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { CameraScreen } from '@/components/camera-screen';
-import { Button, Chip, Photo, chipRowInset } from '@/components/ui';
+import { Button, Chip, Photo, PressScale, chipRowInset } from '@/components/ui';
 import { tapSuccess } from '@/lib/haptics';
 import { goBack } from '@/lib/nav';
 import { deletePhoto, persistPhoto } from '@/lib/photos';
@@ -76,7 +76,7 @@ export default function PutBack() {
       right={current.location ? { label: '사진 없이 넣기', onPress: () => finish(null) } : undefined}
       top={
         <View style={s.top}>
-          <Pressable
+          <PressScale
             accessibilityRole="button"
             accessibilityLabel={`넣은 곳 ${current.location || '아직 안 골랐어요'}, 바꾸기`}
             onPress={() => router.push({ pathname: '/places/pick', params: { recordId: record.id } })}
@@ -86,7 +86,7 @@ export default function PutBack() {
               {current.location || '아직 안 골랐어요'}
             </Text>
             <Text style={s.pickerAction}>{current.location ? '바꾸기 ›' : '고르기 ›'}</Text>
-          </Pressable>
+          </PressScale>
           {chips.length > 0 ? (
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, ...chipRowInset }}>
               {chips.map((p) => {

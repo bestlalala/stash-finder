@@ -1,13 +1,13 @@
 import { Redirect, useLocalSearchParams } from 'expo-router';
 import { openBrowserAsync } from 'expo-web-browser';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ScreenHeader } from '@/components/screen-header';
-import { Button, useStyles } from '@/components/ui';
+import { Button, PressScale, useStyles } from '@/components/ui';
 import { BILLING_IS_MOCK } from '@/lib/billing';
 import { notify } from '@/lib/confirm';
 import { useEntitlements } from '@/lib/entitlements-context';
@@ -101,7 +101,7 @@ function Paywall() {
             const p = PRODUCTS[id];
             const on = selected === id;
             return (
-              <Pressable
+              <PressScale
                 key={id}
                 accessibilityRole="radio"
                 aria-checked={on}
@@ -120,13 +120,13 @@ function Paywall() {
                   {p.note ? <Text style={{ fontSize: 12, color: C.muted }}>{p.note}</Text> : null}
                 </View>
                 <Text style={{ fontSize: 16, fontWeight: '700', color: C.text }}>{p.price}</Text>
-              </Pressable>
+              </PressScale>
             );
           })}
         </View>
 
         {!adFree ? (
-          <Pressable
+          <PressScale
             accessibilityRole="button"
             disabled={busy}
             onPress={() => buy('remove_ads')}
@@ -136,7 +136,7 @@ function Paywall() {
               <Text style={{ fontSize: 12, color: C.muted }}>구독 없이 {PRODUCTS.remove_ads.note}</Text>
             </View>
             <Text style={{ fontSize: 15, fontWeight: '700', color: C.text }}>{PRODUCTS.remove_ads.price} ›</Text>
-          </Pressable>
+          </PressScale>
         ) : null}
 
         <Text style={s.legal}>

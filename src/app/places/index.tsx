@@ -1,11 +1,11 @@
 import { router } from 'expo-router';
-import { Pressable, ScrollView, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 
 import { Text } from '@/components/text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { HelpButton, ScreenHeader } from '@/components/screen-header';
-import { Button, Photo, useStyles } from '@/components/ui';
+import { Button, Photo, PressScale, useStyles } from '@/components/ui';
 import { FurnitureView } from '@/components/furniture-view';
 import { roomMode, usePlaces } from '@/lib/places-context';
 import { useColors } from '@/theme/theme';
@@ -34,7 +34,7 @@ export default function Places() {
           const drawing = roomMode(room) === 'drawing';
           const thumb = roomSpots.find((sp) => sp.furniture)?.furniture;
           return (
-            <Pressable
+            <PressScale
               key={room.id}
               accessibilityRole="button"
               onPress={() => router.push({ pathname: '/places/[roomId]', params: { roomId: room.id } })}
@@ -57,7 +57,7 @@ export default function Places() {
                       : '핀을 꽂아 주세요'}</Text>
               </View>
               <Text style={{ fontSize: 20, color: C.muted }}>›</Text>
-            </Pressable>
+            </PressScale>
           );
         })}
         <Button label="+ 방 추가" variant="primary" onPress={() => router.push('/places/new')} />
