@@ -1,11 +1,11 @@
 import { openBrowserAsync } from 'expo-web-browser';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, View } from 'react-native';
+import { FlatList, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ScreenHeader } from '@/components/screen-header';
 import { Text } from '@/components/text';
-import { Button, SectionTitle, useStyles } from '@/components/ui';
+import { Button, PressScale, SectionTitle, useStyles } from '@/components/ui';
 import { ASSET_CREDITS, licenseRows, missingTextNote, reflowLicense, type OssLicenseData, type OssPackage, type OssRow } from '@/lib/oss-licenses';
 import { makeStyles, useColors } from '@/theme/theme';
 import { hit, radius, space, type } from '@/theme/tokens';
@@ -140,13 +140,13 @@ function PackageRow({
   const text = expanded && raw ? reflowLicense(raw) : null;
   return (
     <View style={[s.item, expanded && s.itemOpen]}>
-      <Pressable
+      <PressScale
         accessibilityRole="button"
         accessibilityLabel={`${pkg.name} ${pkg.version}, ${pkg.license}`}
         accessibilityHint={expanded ? '라이선스 원문을 접어요' : '라이선스 원문을 펼쳐요'}
         aria-expanded={expanded}
         onPress={onToggle}
-        style={({ pressed }) => [s.head, pressed && { backgroundColor: C.sunk }]}>
+        style={(pressed) => [s.head, pressed && { backgroundColor: C.sunk }]}>
         <View style={{ flex: 1, gap: 2 }}>
           <Text style={s.name}>{pkg.name}</Text>
           <Text style={s.meta}>
@@ -154,7 +154,7 @@ function PackageRow({
           </Text>
         </View>
         <Text style={s.toggle}>{expanded ? '접기 ▴' : '원문 ▾'}</Text>
-      </Pressable>
+      </PressScale>
       {expanded ? (
         <View style={s.panel}>
           {text ? (

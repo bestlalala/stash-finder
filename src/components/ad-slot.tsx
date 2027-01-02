@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { AppState, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { AppState, Platform, StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/text';
 
@@ -10,6 +10,7 @@ import { FREE_LIMITS, MONETIZATION_ENABLED } from '@/lib/plan';
 import { useRecords } from '@/lib/records-context';
 import { makeStyles } from '@/theme/theme';
 import { hit } from '@/theme/tokens';
+import { PressScale } from './ui';
 
 /**
  * 광고 자리.
@@ -83,9 +84,9 @@ function HouseAd() {
         <Text style={s.title}>광고 없이 쓰고 싶으세요?</Text>
         <Text style={s.body}>한 번만 사면 광고가 사라져요.</Text>
       </View>
-      <Pressable accessibilityRole="button" onPress={() => router.push('/plus')} style={s.cta}>
+      <PressScale accessibilityRole="button" onPress={() => router.push('/plus')} style={s.cta}>
         <Text style={s.ctaText}>광고 없애기</Text>
-      </Pressable>
+      </PressScale>
     </View>
   );
 }
