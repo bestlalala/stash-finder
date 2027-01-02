@@ -12,9 +12,8 @@ import { AiStatusLine, MemoBox, NameNeeded } from '@/components/memo-box';
 import { MoreMenu } from '@/components/more-menu';
 import { PhotoViewer } from '@/components/photo-viewer';
 import { ScreenHeader } from '@/components/screen-header';
-import { Swap } from '@/components/swap';
 import { ActionRow, Button, Photo, PressScale, SectionTitle, TagEditor, useStyles } from '@/components/ui';
-import { confirmDelete } from '@/lib/confirm';
+import { askYesNo, confirmDelete } from '@/lib/confirm';
 import { goBack } from '@/lib/nav';
 import { useRecords } from '@/lib/records-context';
 import { displayName, needsName, timeAgo } from '@/lib/search';
@@ -27,11 +26,12 @@ import { hit } from '@/theme/tokens';
  * 기록 하나.
  * - 방금 저장했을 때(fresh): 바로 고칠 수 있는 확인 화면
  * - 홈·검색·수납장 목록에서 열었을 때: 정보를 보기만 하는 화면. 고치려면 오른쪽 위 연필을 눌러요
+ * - 연필을 눌렀을 때(edit): 보기 위에 여는 수정 화면. 어떻게 뒤로 가도 보기로 돌아가요
  */
 export default function Saved() {
   const C = useColors();
   const styles = useStyles();
-  const { id, fresh } = useLocalSearchParams<{ id: string; fresh?: string }>();
+  const { id, fresh, edit } = useLocalSearchParams<{ id: string; fresh?: string; edit?: string }>();
   const { records, updateRecord, deleteRecord, confirmRecord } = useRecords();
   const record = records.find((r) => r.id === id);
   const justSaved = fresh === '1';
@@ -40,8 +40,8 @@ export default function Saved() {
   // AI가 보는 중이면 기다려요. 끝났는데도 이름이 없으면 적어 달라고 해요
   const askName = !!record && record.aiStatus !== 'pending' && needsName(record);
   // 이름 없이 저장한 기록을 열면 보기 화면 대신 바로 이름 적는 화면을 열어요. 이름이 없으면 검색에 안 나와서요
-  const [nameFirst] = useState(askName && !justSaved);
-  const [editing, setEditing] = useState(justSaved || nameFirst);
+  const [nameFirst] = useState(askName && !justSaved && edit !== '1');
+  const editing = justSaved || nameFirst || edit === '1';
   const [confirmed, setConfirmed] = useState(false);
   // 크게 보고 있는 사진
   const [viewing, setViewing] = useState<{ uri: string; title: string } | null>(null);
@@ -58,8 +58,16 @@ export default function Saved() {
   function askDelete() {
     confirmDelete('이 기록을 삭제할까요? 사진과 위치 정보가 함께 지워지고 되돌릴 수 없어요.', () => {
       deleteRecord(record!.id);
-      router.dismissTo('/');
+      // 방금 저장한 걸 지웠으면 기록이 끝난 거라 홈으로, 목록에서 열었으면 그 목록으로 돌아가요
+      if (justSaved || !router.canGoBack()) router.dismissTo('/');
+      // 수정은 보기 위에 떠 있어서, 지워진 기록의 보기 화면까지 두 장을 닫아요
+      else router.dismiss(edit === '1' ? 2 : 1);
     });
+  }
+
+  async function askClearPlace() {
+    const yes = await askYesNo('위치를 비울까요?', `‘${record!.location}’에 넣었다는 표시가 지워져요. 사진은 그대로 남아요.`, '위치 비우기', '취소');
+    if (yes) updateRecord(record!.id, { spotId: null, cellId: null, location: '' });
   }
 
   const moveTo = () => router.push({ pathname: '/places/pick', params: { recordId: record.id } });
@@ -68,6 +76,7 @@ export default function Saved() {
       label="기록 메뉴"
       items={[
         ...(record.takenOutAt ? [] : [{ label: '다른 곳으로 옮기기', onPress: moveTo }]),
+        ...(record.location && !record.takenOutAt ? [{ label: '위치 비우기', onPress: askClearPlace }] : []),
         { label: '이 기록 삭제', destructive: true, onPress: askDelete },
       ]}
     />
@@ -79,7 +88,7 @@ export default function Saved() {
     const both = !!record.itemPhotoUri && !!record.locationPhotoUri;
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }}>
-        <Swap id="view" style={{ flex: 1 }}>
+        <View style={{ flex: 1 }}>
           <ScreenHeader
             title={name ?? '이름 없음'}
             right={
@@ -87,7 +96,7 @@ export default function Saved() {
                 <PressScale
                   accessibilityRole="button"
                   accessibilityLabel="수정"
-                  onPress={() => setEditing(true)}
+                  onPress={() => router.push({ pathname: '/record/saved', params: { id: record.id, edit: '1' } })}
                   scaleTo={0.92}
                   style={{ width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' }}>
                   <Text style={{ fontSize: 22, color: C.text }}>✎</Text>
@@ -187,27 +196,40 @@ export default function Saved() {
           </ScrollView>
           <AdSlot />
           <PhotoViewer uri={viewing?.uri ?? null} title={viewing?.title} onClose={() => setViewing(null)} />
-        </Swap>
+        </View>
       </SafeAreaView>
     );
   }
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }}>
-      <Swap id="edit" style={{ flex: 1 }}>
+      <View style={{ flex: 1 }}>
+        {justSaved ? null : (
+          <ScreenHeader
+            title="기록 수정"
+            subtitle={askName ? '물건 이름만 하나 적어 주세요.' : '고친 내용은 바로 저장돼요.'}
+            right={menu}
+          />
+        )}
         <KeyboardScrollView contentContainerStyle={{ padding: 20, gap: 20 }} keyboardShouldPersistTaps="handled">
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            {record.itemPhotoUri ? <Photo uri={record.itemPhotoUri} label="물건" size={64} /> : null}
-            {record.itemPhotoUri ? <Text style={{ color: C.muted }}>›</Text> : null}
-            {record.locationPhotoUri ? <Photo uri={record.locationPhotoUri} label="위치" size={64} /> : null}
-            <View style={{ flex: 1 }}>
-              <Text style={{ fontSize: 18, fontWeight: '700', color: C.text }}>{justSaved ? '✓ 저장했어요' : '기록 수정'}</Text>
-              <Text style={{ fontSize: 13, color: askName ? C.warnText : C.muted }}>
-                {askName ? '물건 이름만 하나 적어 주세요.' : justSaved ? '아래는 확인만 하세요.' : '고친 내용은 바로 저장돼요.'}
-              </Text>
+          {justSaved || record.itemPhotoUri || record.locationPhotoUri ? (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              {record.itemPhotoUri ? <Photo uri={record.itemPhotoUri} label="물건" size={64} /> : null}
+              {record.itemPhotoUri && record.locationPhotoUri ? <Text style={{ color: C.muted }}>›</Text> : null}
+              {record.locationPhotoUri ? <Photo uri={record.locationPhotoUri} label="위치" size={64} /> : null}
+              {justSaved ? (
+                <>
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ fontSize: 18, fontWeight: '700', color: C.text }}>✓ 저장했어요</Text>
+                    <Text style={{ fontSize: 13, color: askName ? C.warnText : C.muted }}>
+                      {askName ? '물건 이름만 하나 적어 주세요.' : '아래는 확인만 하세요.'}
+                    </Text>
+                  </View>
+                  {menu}
+                </>
+              ) : null}
             </View>
-            {menu}
-          </View>
+          ) : null}
 
           {askName ? (
             <NameNeeded>
@@ -259,10 +281,10 @@ export default function Saved() {
         ) : (
           <View style={{ padding: 20 }}>
             {/* 이름을 적으러 바로 들어왔으면 적고 나서 원래 화면으로 돌아가요 */}
-            <Button label={nameFirst ? '완료' : '수정 끝'} variant="primary" onPress={nameFirst ? goBack : () => setEditing(false)} />
+            <Button label={nameFirst ? '완료' : '수정 끝'} variant="primary" onPress={goBack} />
           </View>
         )}
-      </Swap>
+      </View>
     </SafeAreaView>
   );
 }

@@ -45,7 +45,7 @@ export function FoundChoice({ record, onDone }: { record: StashRecord; onDone: (
     updateRecord(record.id, { confirmedAt: Date.now(), ...(record.location ? { locationPhotoUri: null } : {}) });
     if (record.location) deletePhoto(old);
     onDone('moved');
-    router.push({ pathname: '/places/pick', params: { recordId: record.id } });
+    router.push({ pathname: '/places/pick', params: { recordId: record.id, ...(record.location ? { notThere: '1' } : {}) } });
   }
 
   function leave() {

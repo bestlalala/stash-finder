@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 
 import { mergeRecords, mergeWanted } from './backup';
 import { findCell } from './furniture';
+import { isGhostRecord } from './ghost-records';
 import { deletePhoto } from './photos';
 import { loadRecords, loadWanted, saveRecords, saveWanted } from './storage';
 import type { StashRecord, WantedItem } from './types';
@@ -53,11 +54,12 @@ export function RecordsProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     Promise.all([loadRecords(), loadWanted()]).then(([loaded, w]) => {
       // 앱이 꺼지는 바람에 AI 응답을 못 받은 기록은 실패로 보여줘요 (계속 도는 표시 방지)
-      const r = loaded.map((x) => (x.aiStatus === 'pending' ? { ...x, aiStatus: 'failed' as const } : x));
+      const r = loaded.filter((x) => !isGhostRecord(x)).map((x) => (x.aiStatus === 'pending' ? { ...x, aiStatus: 'failed' as const } : x));
       recordsRef.current = r;
       setRecords(r);
       setWanted(w);
       setReady(true);
+      if (r.length !== loaded.length) saveRecords(r);
     });
   }, []);
 

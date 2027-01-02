@@ -26,11 +26,14 @@ import { pickRoomPhoto } from '@/lib/room-photo';
 import type { Spot } from '@/lib/types';
 import { useColors } from '@/theme/theme';
 
-/** 기록의 위치 고르기: 방 → 수납장(핀이나 그림) → 그림이 있으면 칸 */
+/**
+ * 기록의 위치 고르기: 방 → 수납장(핀이나 그림) → 그림이 있으면 칸.
+ * notThere: '다른 곳에 있었어요'로 왔을 때. 적힌 위치가 틀린 거라 '그대로 두기' 대신 '위치 미정으로 두기'를 보여요
+ */
 export default function PickSpot() {
   const C = useColors();
   const styles = useStyles();
-  const params = useLocalSearchParams<{ recordId: string; roomId?: string; afterShot?: string }>();
+  const params = useLocalSearchParams<{ recordId: string; roomId?: string; afterShot?: string; notThere?: string }>();
   const { rooms, spotsIn, getSpot, addSpot, updateRoom } = usePlaces();
   const { records, updateRecord } = useRecords();
   const { roomLimit } = useEntitlements();
@@ -254,14 +257,19 @@ export default function PickSpot() {
               </Text>
             ) : null}
 
-            <Button
-              label="위치 미정으로 두기"
-              variant="ghost"
-              onPress={() => {
-                updateRecord(record.id, { spotId: null, cellId: null, location: '' });
-                goBack();
-              }}
-            />
+            {record.location && !params.notThere ? (
+              // 이미 정한 위치를 한 번에 지우지 않아요. 비우기는 기록 보기의 ⋯ 메뉴에 있어요
+              <Button label="그대로 두기" variant="ghost" onPress={goBack} />
+            ) : (
+              <Button
+                label="위치 미정으로 두기"
+                variant="ghost"
+                onPress={() => {
+                  updateRecord(record.id, { spotId: null, cellId: null, location: '' });
+                  goBack();
+                }}
+              />
+            )}
           </>
         )}
       </KeyboardScrollView>

@@ -64,7 +64,7 @@ export async function recordFirstItem(page: Page, name: string) {
   await expect(page.getByText('저장했어요')).toBeVisible();
 }
 
-type SeedRecord = { id: string; tags: string[]; location: string; memo?: string; takenOutAt?: number | null };
+type SeedRecord = { id: string; tags: string[]; location: string; memo?: string; takenOutAt?: number | null; spotId?: string; cellId?: string };
 
 /** 온보딩을 본 상태로, 기록을 미리 넣고 시작해요 (웹은 AsyncStorage가 localStorage예요) */
 export async function seed(page: Page, records: SeedRecord[], places: { rooms: object[]; spots: object[] } | null = null) {

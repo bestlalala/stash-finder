@@ -14,7 +14,8 @@ import { ScreenHeader } from '@/components/screen-header';
 import { SpotNamer } from '@/components/spot-namer';
 import { Button, PressScale, SectionTitle, useStyles } from '@/components/ui';
 import { askDeleteRoom, confirmDelete as confirm } from '@/lib/confirm';
-import { placeLabel } from '@/lib/furniture';
+import { findCell, placeLabel } from '@/lib/furniture';
+import { goBack } from '@/lib/nav';
 import { roomMode, usePlaces } from '@/lib/places-context';
 import { useRecords } from '@/lib/records-context';
 import { centerOf, clampBox, CANVAS_H, CANVAS_W, scaleBox } from '@/lib/room-layout';
@@ -225,12 +226,17 @@ export default function RoomDetail() {
             title={`수정 · 기록 ${usedCount(editing.id)}건`}
             initial={editing.name}
             initialFurniture={editing.furniture ?? null}
-            submitLabel="저장"
+            submitLabel="완료"
+            autoSave
             onCancel={() => setEditingId(null)}
             onSubmit={(name, furniture) => {
               updateSpot(editing.id, { name, furniture });
               relabelSpot(editing.id, placeLabel(room.name, name), furniture);
-              setEditingId(null);
+            }}
+            warning={(furniture) => {
+              // 새 모양에 없는 칸은 기록에서 지워져요. 닫기 전에 알려서 원래 모양으로 되돌릴 수 있게 해요
+              const lost = records.filter((r) => r.spotId === editing.id && r.cellId && !findCell(furniture, r.cellId)).length;
+              return lost > 0 ? `이 모양에는 없는 칸이 있어서, 물건 ${lost}개는 칸 이름이 지워져요.` : null;
             }}
             onDelete={() => askDeleteSpot(editing)}
           />
@@ -283,10 +289,10 @@ export default function RoomDetail() {
           ) : null}
         </View>
       </KeyboardScrollView>
-      {/* 수납장을 추가·수정하는 중엔 그 카드의 저장·취소를 쓰니까 숨겨요 */}
+      {/* 수납장을 추가·수정하는 중엔 그 카드의 버튼을 쓰니까 숨겨요 */}
       {!draft && !editing ? (
         <View style={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: 12 }}>
-          <Button label="완료" variant="primary" onPress={() => router.dismissTo('/')} />
+          <Button label="완료" variant="primary" onPress={goBack} />
         </View>
       ) : null}
     </SafeAreaView>
