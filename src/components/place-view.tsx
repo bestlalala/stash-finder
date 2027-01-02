@@ -6,7 +6,7 @@ import { findCell } from '@/lib/furniture';
 import { roomMode, usePlaces } from '@/lib/places-context';
 
 import { FurnitureView } from './furniture-view';
-import { RoomPinView } from './room-pin-view';
+import { RecordRoomPhoto } from './record-room-photo';
 import { PressScale } from './ui';
 import { useColors } from '@/theme/theme';
 
@@ -16,16 +16,18 @@ import { useColors } from '@/theme/theme';
  * onPress를 주면 수납장 그림을 눌러 위치를 바꾸러 가요.
  */
 export function PlaceView({
+  recordId,
   spotId,
   cellId,
   onPress,
 }: {
+  recordId: string;
   spotId: string | null | undefined;
   cellId: string | null | undefined;
   onPress?: () => void;
 }) {
   const C = useColors();
-  const { getSpot, getRoom, spotsIn } = usePlaces();
+  const { getSpot, getRoom } = usePlaces();
   const spot = getSpot(spotId);
   const room = spot ? getRoom(spot.roomId) : undefined;
   if (!spot || !room) return null;
@@ -35,7 +37,7 @@ export function PlaceView({
 
   return (
     <View style={{ gap: 10 }}>
-      {showPhoto ? <RoomPinView room={room} spots={spotsIn(room.id)} highlightId={spot.id} showLabels={false} /> : null}
+      {showPhoto ? <RecordRoomPhoto room={room} spot={spot} recordId={recordId} viewingRecord /> : null}
       {spot.furniture ? (
         <PressScale
           disabled={!onPress}

@@ -149,7 +149,7 @@ export default function Saved() {
                   <Text style={{ fontSize: 20, fontWeight: '700', color: record.location ? C.text : C.warnText }}>
                     {record.location || '위치 미정'}
                   </Text>
-                  <PlaceView spotId={record.spotId} cellId={record.cellId} />
+                  <PlaceView recordId={record.id} spotId={record.spotId} cellId={record.cellId} />
                   <Button label={record.location ? '다른 곳으로 옮기기' : '위치 정하기'} variant="soft" onPress={moveTo} />
                 </>
               )}
@@ -228,7 +228,7 @@ export default function Saved() {
 
           <View style={{ gap: 10 }}>
             <SectionTitle>어디에 넣었나요?</SectionTitle>
-            <PlaceView spotId={record.spotId} cellId={record.cellId} onPress={moveTo} />
+            <PlaceView recordId={record.id} spotId={record.spotId} cellId={record.cellId} onPress={moveTo} />
             {!record.locationPhotoUri ? (
               <Button
                 label="위치 사진도 남기기"

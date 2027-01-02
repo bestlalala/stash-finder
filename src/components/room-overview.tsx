@@ -128,7 +128,7 @@ export function RoomOverview() {
 const ROOM_HINT = '핀을 누르면 그 자리 물건을 봐요. 빈 곳을 누르면 방을 크게 봐요.';
 
 /** 캔버스·사진 위 '크게 보기' 표시. 눌리는 건 그 아래 캔버스예요 */
-function BigBadge() {
+export function BigBadge() {
   const C = useColors();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, minHeight: 30, borderRadius: 15, backgroundColor: C.surface, borderWidth: 1, borderColor: C.line }}>

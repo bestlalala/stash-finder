@@ -38,6 +38,8 @@ type Props = {
   alwaysShowOpen?: boolean;
   /** 방금 이 자리로 옮긴 물건. 맨 위에 두고 '방금 옮겼어요'를 붙여요 */
   movedId?: string | null;
+  /** 지금 화면이 보여주고 있는 물건. 맨 위에 두고, 눌러도 같은 화면을 또 열지 않아요 */
+  currentId?: string | null;
 };
 
 /**
@@ -45,10 +47,10 @@ type Props = {
  * 오늘의집 사진 태그처럼, 핀 → 옆에 작은 카드 → 줄을 누르면 그 물건 기록으로 가요.
  * 여러 개면 최근 것부터 들어가는 만큼만 보여주고 나머지는 수납장에서 봐요.
  */
-export function PinCard({ spot, records: all, x, y, gap, canvasW, canvasH, onPressRecord, onMoveRecord, onPressSpot, alwaysShowOpen, movedId }: Props) {
+export function PinCard({ spot, records: all, x, y, gap, canvasW, canvasH, onPressRecord, onMoveRecord, onPressSpot, alwaysShowOpen, movedId, currentId }: Props) {
   const C = useColors();
   const s = useS();
-  const { moved, records } = movedFirst(all, movedId);
+  const { moved, records } = movedFirst(all, movedId, currentId);
   const cardW = Math.min(CARD_MAX_W, canvasW - 16);
   const left = Math.min(Math.max(8, x - cardW / 2), canvasW - cardW - 8);
   // 핀 위·아래 중 자리가 더 넓은 쪽으로 펼치고, 들어가는 만큼만 줄을 보여줘요 (홈의 작은 캔버스에서도 안 잘리게)
@@ -71,7 +73,7 @@ export function PinCard({ spot, records: all, x, y, gap, canvasW, canvasH, onPre
         </View>
       ) : null}
       {shown.map((r) => (
-        <RecordRow key={r.id} record={r} where={whereOf(spot, r)} moved={r === moved} onPress={onPressRecord} onMove={onMoveRecord} />
+        <RecordRow key={r.id} record={r} where={whereOf(spot, r)} moved={r === moved} current={r.id === currentId} onPress={onPressRecord} onMove={onMoveRecord} />
       ))}
       {more > 0 || alwaysShowOpen ? (
         <PressScale accessibilityRole="button" onPress={onPressSpot} style={(pressed) => [s.cardMore, pressed && { backgroundColor: C.sunk }]}>
@@ -90,10 +92,11 @@ const whereOf = (spot: Spot, r: StashRecord) => {
   return cell ? `${spot.name} › ${cell.label}` : spot.name;
 };
 
-/** 옮긴 물건이 '외 N개'에 묻히지 않게 맨 위로 올려요 */
-function movedFirst(all: StashRecord[], movedId?: string | null) {
+/** 옮긴 물건과 지금 보는 물건이 '외 N개'에 묻히지 않게 맨 위로 올려요 */
+function movedFirst(all: StashRecord[], movedId?: string | null, currentId?: string | null) {
   const moved = movedId ? all.find((r) => r.id === movedId) : undefined;
-  return { moved, records: moved ? [moved, ...all.filter((r) => r !== moved)] : all };
+  const current = currentId ? all.find((r) => r.id === currentId) : undefined;
+  return { moved, records: [...new Set([moved, current, ...all])].filter((r) => r !== undefined) };
 }
 
 /** 물건 한 줄: 누르면 기록 보기, 옆의 '옮기기'. 핀 카드와 사진 아래 펼침이 같이 써요 */
@@ -101,12 +104,14 @@ function RecordRow({
   record: r,
   where,
   moved,
+  current,
   onPress,
   onMove,
 }: {
   record: StashRecord;
   where: string;
   moved: boolean;
+  current?: boolean;
   onPress: (r: StashRecord) => void;
   onMove?: (r: StashRecord) => void;
 }) {
@@ -116,7 +121,8 @@ function RecordRow({
     <View style={[s.cardRowWrap, moved && s.movedRow]}>
       <PressScale
         accessibilityRole="button"
-        accessibilityLabel={`${displayName(r) ?? '이름 없는 물건'}, ${moved ? '방금 옮겼어요, ' : ''}${where}, 기록 보기`}
+        accessibilityLabel={`${displayName(r) ?? '이름 없는 물건'}, ${moved ? '방금 옮겼어요, ' : ''}${where}, ${current ? '지금 보는 물건' : '기록 보기'}`}
+        disabled={current}
         onPress={() => onPress(r)}
         style={(pressed) => [s.cardRow, pressed && { backgroundColor: C.sunk }]}>
         <Photo uri={photoOf(r)} size={44} />
@@ -127,10 +133,11 @@ function RecordRow({
           <Text style={s.cardSub} numberOfLines={1}>
             {/* 색만으로 구분하지 않게 글자로도 적어요 */}
             {moved ? <Text style={s.movedText}>✓ 방금 옮겼어요 · </Text> : null}
+            {current ? <Text style={s.currentText}>지금 보는 물건 · </Text> : null}
             {where}
           </Text>
         </View>
-        {onMove ? null : <Text style={s.cardChevron}>›</Text>}
+        {onMove || current ? null : <Text style={s.cardChevron}>›</Text>}
       </PressScale>
       {onMove ? (
         <PressScale
@@ -220,6 +227,7 @@ const useS = makeStyles((C) =>
     cardRowWrap: { flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 10 },
     movedRow: { backgroundColor: C.accentSoft },
     movedText: { fontWeight: '800', color: C.accentPressed },
+    currentText: { fontWeight: '700', color: C.textSub },
     cardRow: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: ROW_H, paddingHorizontal: 4, borderRadius: 10 },
     moveBtn: { minHeight: hit.min, paddingHorizontal: 10, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: C.sunk },
     moveText: { fontSize: 13, fontWeight: '700', color: C.text },

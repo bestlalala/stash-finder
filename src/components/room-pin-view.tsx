@@ -6,7 +6,7 @@ import { useIsFocused } from 'expo-router';
 
 import { FixedText, Text } from '@/components/text';
 
-import { useJustMoved } from '@/lib/moved';
+import { useJustMoved, type Moved } from '@/lib/moved';
 import type { SpotContents } from '@/lib/stash-map';
 import type { Room, Spot, StashRecord } from '@/lib/types';
 
@@ -51,6 +51,10 @@ type Props = {
    * 부모는 사진 아래에 남는 높이를 줘야 해요 (flex: 1인 세로 상자).
    */
   sheetBelow?: boolean;
+  /** 이 사진이 있는 화면이 이미 보여주고 있는 기록. 카드에서 '지금 보는 물건'으로 표시해요 */
+  currentRecordId?: string | null;
+  /** 물건을 옮긴 뒤 새 자리 카드를 열지. 없으면 늘 열어요 */
+  followMove?: (moved: Moved) => boolean;
 };
 
 const PIN = 30;
@@ -75,6 +79,8 @@ export function RoomPinView({
   onMovePin,
   selectedId,
   sheetBelow,
+  currentRecordId,
+  followMove,
 }: Props) {
   const C = useColors();
   const s = useS();
@@ -97,7 +103,7 @@ export function RoomPinView({
   const moved = useJustMoved();
   const focused = useIsFocused();
   const [flash, setFlash] = useState<{ spotId: string; recordId: string; at: number } | null>(null);
-  if (cardsOn && focused && moved && moved.at !== flash?.at) {
+  if (cardsOn && focused && moved && moved.at !== flash?.at && (!followMove || followMove(moved))) {
     const to = spots.find((sp) => sp.x !== null && sp.y !== null && contentsOf!(sp.id)?.all.some((r) => r.id === moved.recordId));
     if (to) {
       setFlash({ spotId: to.id, recordId: moved.recordId, at: moved.at });
@@ -200,7 +206,7 @@ export function RoomPinView({
                   accessibilityRole={pressable ? 'button' : 'image'}
                   accessibilityLabel={
                     cardsOn
-                      ? `${spot.name}, ${count > 0 ? `물건 ${count}개` : '빈 자리'} 보기`
+                      ? `${spot.name}, ${active ? '여기 있어요, ' : ''}${count > 0 ? `물건 ${count}개` : '빈 자리'} 보기`
                       : pressable
                         ? `${spot.name} 핀`
                         : hidden
@@ -244,6 +250,7 @@ export function RoomPinView({
           canvasH={size.h}
           alwaysShowOpen
           movedId={flash?.spotId === opened.id ? flash.recordId : null}
+          currentId={currentRecordId}
           onPressRecord={pickRecord}
           onMoveRecord={moveRecord}
           onPressSpot={openSpot}

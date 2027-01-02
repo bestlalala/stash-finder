@@ -15,7 +15,7 @@ import { hit, motion, radius, type } from '@/theme/tokens';
 
 import { FurnitureView } from './furniture-view';
 import { PhotoViewer } from './photo-viewer';
-import { RoomPinView } from './room-pin-view';
+import { RecordRoomPhoto } from './record-room-photo';
 import { Photo, PressScale } from './ui';
 
 /** 토마토색 물방울 핀. 앱 아이콘·방 사진 핀과 같은 모양 */
@@ -43,7 +43,7 @@ export function PinMark({ size = 18 }: { size?: number }) {
 export function FoundCard({ record, matchedTags = [] }: { record: StashRecord; matchedTags?: string[] }) {
   const C = useColors();
   const s = useS();
-  const { getSpot, getRoom, spotsIn } = usePlaces();
+  const { getSpot, getRoom } = usePlaces();
   const [more, setMore] = useState(false);
   const [viewing, setViewing] = useState<{ uri: string; title: string } | null>(null);
 
@@ -139,7 +139,7 @@ export function FoundCard({ record, matchedTags = [] }: { record: StashRecord; m
 
       {pinPhoto && room && spot ? (
         <View>
-          <RoomPinView room={room} spots={spotsIn(room.id)} highlightId={spot.id} showLabels={false} />
+          <RecordRoomPhoto room={room} spot={spot} recordId={record.id} />
           <Text style={s.caption}>{room.name} 전체 사진</Text>
         </View>
       ) : null}
