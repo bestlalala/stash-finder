@@ -2,7 +2,7 @@ import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/text';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -95,13 +95,15 @@ export function CameraScreen({ title, step, hint, onClose, onCaptured, top, bott
             onCameraReady={() => setReady(true)}
           />
         ) : (
-          <View style={s.permission}>
+          // 큰 글자에서는 좁은 카메라 영역을 넘칠 수 있어 스크롤되게 해요
+          <ScrollView contentContainerStyle={s.permission}>
             <Text style={s.permissionText}>사진을 찍으려면 카메라 권한이 필요해요.</Text>
             <Button label="카메라 허용하기" variant="primary" onPress={requestPermission} />
             <Text style={s.permissionHint}>또는 아래 사진첩 버튼으로 골라도 돼요.</Text>
-          </View>
+          </ScrollView>
         )}
-        <Text style={s.hint}>{hint}</Text>
+        {/* 권한이 없을 때는 찍는 방법 안내가 필요 없고, 권한 안내와 겹쳐요 (#138) */}
+        {permission?.granted ? <Text style={s.hint}>{hint}</Text> : null}
         {permission?.granted ? <ZoomControl level={zoom.level} onChange={zoom.setLevel} /> : null}
         {busy ? (
           <View style={s.busy}>
@@ -162,9 +164,9 @@ const useS = makeStyles((C) =>
     textShadowColor: camera.textShadow,
     textShadowRadius: 4,
   },
-  permission: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 14, padding: 24 },
+  permission: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: 14, padding: 24 },
   permissionText: { color: camera.text, fontSize: 15, textAlign: 'center' },
-  permissionHint: { color: camera.textSub, fontSize: 15 },
+  permissionHint: { color: camera.textSub, fontSize: 15, textAlign: 'center' },
   busy: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: camera.scrim, alignItems: 'center', justifyContent: 'center' },
   controls: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 32, paddingVertical: 20 },
   shutter: { width: 80, height: 80, borderRadius: 40, borderWidth: 4, borderColor: camera.text, alignItems: 'center', justifyContent: 'center' },
