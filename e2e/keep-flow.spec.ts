@@ -12,7 +12,7 @@ test.beforeEach(async ({ page }) => {
     ],
     {
       rooms: [{ id: 'r1', name: '안방', mode: 'drawing', photoUri: null, createdAt: Date.now() }],
-      spots: [{ id: 's1', roomId: 'r1', name: '서랍장', x: null, y: null, furniture: 'drawer3' }],
+      spots: [{ id: 's1', roomId: 'r1', name: '서랍장', x: null, y: null, furniture: 'drawers-3' }],
     },
   );
   await page.goto('/');
