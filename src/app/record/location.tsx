@@ -17,30 +17,43 @@ import { camera } from '@/theme/tokens';
 import { makeStyles } from '@/theme/theme';
 
 /**
- * 기록 3/3: 어디에 넣었는지 찍기. id가 없으면 물건 찍기를 건너뛴 경우라 여기서 기록을 만들어요.
+ * 기록 3/3: 어디에 넣었는지 찍기. id가 없으면 물건 찍기를 건너뛴 경우라, 사진을 찍거나 위치를 고르는 순간 기록을 만들어요.
  * start: 홈의 '이어서 찍기'처럼 이 화면부터 시작할 때. 화면이 아래에서 올라와요 (_layout.tsx)
  */
 export default function LocationCapture() {
   const s = useS();
   useLeaveDown();
   const params = useLocalSearchParams<{ id?: string; wanted?: string; spotId?: string; cellId?: string }>();
-  const { records, recentPlaces, createRecord, updateRecord, deleteRecord, removeWanted } = useRecords();
+  const { records, recentPlaces, getRecord, createRecord, updateRecord, deleteRecord, removeWanted } = useRecords();
   const autoTag = useAutoTag();
   const { spotLabel } = usePlaces();
   const [id, setId] = useState(params.id);
-  const createdHere = useRef(false);
+  // 이 화면에서 만든 기록. 사진을 못 찍고 나가면 지워요
+  const createdHere = useRef<string | null>(null);
   const record = id ? records.find((r) => r.id === id) : undefined;
 
-  // 물건 사진 없이 시작했으면 빈 기록을 먼저 만들어요 (핀 고르기 화면이 이 기록에 위치를 적어요)
-  useEffect(() => {
-    if (id || createdHere.current) return;
-    createdHere.current = true;
-    // 방 그림에서 칸을 눌러 들어왔으면 그 위치를 처음부터 넣어 둬요
-    const label = params.spotId ? spotLabel(params.spotId, params.cellId || null) : null;
-    const place = params.spotId && label ? { spotId: params.spotId, cellId: params.cellId || null, location: label } : {};
-    const created = createRecord({ tags: params.wanted ? [params.wanted] : [], ...place });
+  // 방 그림에서 칸을 눌러 들어왔으면 그 위치가 처음부터 정해져 있어요
+  const presetLabel = !id && params.spotId ? spotLabel(params.spotId, params.cellId || null) : null;
+  const preset = presetLabel ? { spotId: params.spotId, cellId: params.cellId || null, location: presetLabel } : null;
+  const place = record ?? preset;
+
+  /** 적을 기록. 아직 없으면 지금 만들어요. 열기만 했는데 빈 기록이 남지 않게 미리 만들지 않아요 */
+  function ensureRecord() {
+    if (record) return record;
+    const created = createRecord({ tags: params.wanted ? [params.wanted] : [], ...preset });
+    createdHere.current = created.id;
     setId(created.id);
-  }, [id, createRecord, params.wanted, params.spotId, params.cellId, spotLabel]);
+    return created;
+  }
+
+  // ✕ 말고 기기 뒤로 가기·밀어서 뒤로 가기로 나가도, 사진 없이 위치만 고른 기록은 남기지 않아요 (홈에서 안 보여요)
+  useEffect(
+    () => () => {
+      const mine = createdHere.current ? getRecord(createdHere.current) : undefined;
+      if (mine && mine.status !== 'complete' && !mine.itemPhotoUri && !mine.locationPhotoUri) deleteRecord(mine.id);
+    },
+    [getRecord, deleteRecord],
+  );
 
   async function close() {
     // 이미 저장한 기록에 위치 사진만 더하러 온 거면 그냥 돌아가요 (기록은 그대로)
@@ -48,9 +61,8 @@ export default function LocationCapture() {
       goBack();
       return;
     }
-    // 여기서 만든 빈 기록은 그냥 지워요
+    // 아직 사진이 없으면 그냥 나가요. 여기서 만든 기록은 화면이 닫히면서 지워져요
     if (!record?.itemPhotoUri) {
-      if (record && createdHere.current && !record.locationPhotoUri) deleteRecord(record.id);
       router.dismissTo('/');
       return;
     }
@@ -62,8 +74,10 @@ export default function LocationCapture() {
   }
 
   async function onCaptured(uri: string) {
-    if (!record) return;
+    const record = ensureRecord();
     const saved = await persistPhoto(uri, newId());
+    // 사진을 저장하는 사이에 화면을 나갔으면 기록도 이미 지워졌어요
+    if (!getRecord(record.id)) return;
     const alreadySaved = record.status === 'complete';
     updateRecord(record.id, { locationPhotoUri: saved, status: 'complete' });
     if (params.wanted) removeWanted(params.wanted);
@@ -92,10 +106,10 @@ export default function LocationCapture() {
   const canSkipPhoto = !!record?.itemPhotoUri && !!record.location && record.status !== 'complete';
 
   const quick = recentPlaces
-    .filter((p) => !(p.spotId === record?.spotId && p.cellId === (record?.cellId ?? null)) && spotLabel(p.spotId))
+    .filter((p) => !(p.spotId === place?.spotId && p.cellId === (place?.cellId ?? null)) && spotLabel(p.spotId))
     .slice(0, 3);
   // 위치를 아직 안 골랐으면 지난번 위치를 '제안'만 해요. 미리 채우면 다른 곳에 넣었을 때 모르고 저장돼요
-  const chosen = !!record?.location;
+  const chosen = !!place?.location;
   const suggestion = !chosen ? quick[0] : undefined;
   const chips = suggestion ? quick.slice(1) : quick;
 
@@ -113,21 +127,20 @@ export default function LocationCapture() {
           <PressScale
             accessibilityRole="button"
             accessibilityLabel="위치 고르기"
-            disabled={!record}
-            onPress={() => record && router.push({ pathname: '/places/pick', params: { recordId: record.id } })}
+            onPress={() => router.push({ pathname: '/places/pick', params: { recordId: ensureRecord().id } })}
             style={s.picker}>
             <Text style={s.pickerLabel}>위치</Text>
             <Text style={[s.pickerValue, !chosen && s.pickerEmpty]} numberOfLines={1}>
-              {record?.location || '아직 안 골랐어요'}
+              {place?.location || '아직 안 골랐어요'}
             </Text>
             <Text style={s.pickerAction}>{chosen ? '바꾸기 ›' : '고르기 ›'}</Text>
           </PressScale>
-          {suggestion && record ? (
+          {suggestion ? (
             <PressScale
               accessibilityRole="button"
               accessibilityLabel={`지난번 넣은 곳 ${spotLabel(suggestion.spotId, suggestion.cellId)}, 여기로 정하기`}
               onPress={() =>
-                updateRecord(record.id, { ...suggestion, location: spotLabel(suggestion.spotId, suggestion.cellId)! })
+                updateRecord(ensureRecord().id, { ...suggestion, location: spotLabel(suggestion.spotId, suggestion.cellId)! })
               }
               style={s.suggest}>
               <View style={{ flex: 1, gap: 2 }}>
@@ -139,7 +152,7 @@ export default function LocationCapture() {
               <Text style={s.suggestAction}>여기예요</Text>
             </PressScale>
           ) : null}
-          {chips.length > 0 && record ? (
+          {chips.length > 0 ? (
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, ...chipRowInset }}>
               {chips.map((p) => {
                 const label = spotLabel(p.spotId, p.cellId)!;
@@ -147,7 +160,7 @@ export default function LocationCapture() {
                   <Chip
                     key={`${p.spotId}/${p.cellId}`}
                     label={label}
-                    onPress={() => updateRecord(record.id, { ...p, location: label })}
+                    onPress={() => updateRecord(ensureRecord().id, { ...p, location: label })}
                   />
                 );
               })}
