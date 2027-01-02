@@ -9,6 +9,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { camera, hit } from '@/theme/tokens';
 
+import { useCameraZoom, ZoomControl } from './camera-zoom';
 import { StepBar, type RecordStep } from './step-bar';
 import { Button, PressScale } from './ui';
 import { makeStyles } from '@/theme/theme';
@@ -36,6 +37,7 @@ export function CameraScreen({ title, step, hint, onClose, onCaptured, top, bott
   const cameraRef = useRef<CameraView>(null);
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
+  const zoom = useCameraZoom();
 
   async function handle(uri: string) {
     setBusy(true);
@@ -83,12 +85,13 @@ export function CameraScreen({ title, step, hint, onClose, onCaptured, top, bott
         )}
       </View>
       {top}
-      <View style={s.viewfinder}>
+      <View style={s.viewfinder} {...zoom.panHandlers}>
         {!permission ? null : permission.granted ? (
           <CameraView
             ref={cameraRef}
             style={StyleSheet.absoluteFill}
             facing="back"
+            zoom={zoom.zoom}
             onCameraReady={() => setReady(true)}
           />
         ) : (
@@ -99,6 +102,7 @@ export function CameraScreen({ title, step, hint, onClose, onCaptured, top, bott
           </View>
         )}
         <Text style={s.hint}>{hint}</Text>
+        {permission?.granted ? <ZoomControl level={zoom.level} onChange={zoom.setLevel} /> : null}
         {busy ? (
           <View style={s.busy}>
             <ActivityIndicator color={camera.text} />
